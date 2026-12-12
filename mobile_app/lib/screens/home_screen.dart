@@ -34,17 +34,19 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const _kPermAccepted = 'notif_perm_accepted';
   static const _kPermNextOpen = 'notif_perm_next_open';
   static const _kAppOpenCount = 'app_open_count';
 
   StreamSubscription<Uri?>? _widgetClickSub;
   StreamSubscription<RemoteMessage>? _fcmOpenedSub;
+  bool _rescheduleOnResume = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     // Route notification taps (local notifications with hukamnama payload)
     Get.find<NotificationService>().onHukamnamaTap = _openHukamnamaDetail;
@@ -76,7 +78,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _rescheduleOnResume) {
+      _rescheduleOnResume = false;
+      if (Get.isRegistered<NotificationSettingsController>()) {
+        Get.find<NotificationSettingsController>().rescheduleAll();
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _widgetClickSub?.cancel();
     _fcmOpenedSub?.cancel();
     Get.find<NotificationService>().onHukamnamaTap = null;
@@ -149,6 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
         secondaryButtonText: 'Maybe Later',
         onPrimaryPressed: () {
           prefs.setBool(_kPermAccepted, true);
+          _rescheduleOnResume = true;
           Navigator.pop(context);
           Get.find<NotificationService>().requestBasicPermissions().then((_) {
             if (Get.isRegistered<NotificationSettingsController>()) {
