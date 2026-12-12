@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:nitnem/controllers/home_controller.dart';
 import 'package:nitnem/controllers/hukamnama_controller.dart';
 import 'package:nitnem/controllers/language_controller.dart';
+import 'package:nitnem/controllers/streak_controller.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/bani_tiles.dart';
@@ -199,11 +200,14 @@ class ListingScreen extends StatelessWidget {
                 }
 
                 final resolvedIconKey = item.iconKey ?? iconKey;
+                final isCompleted = Get.isRegistered<StreakController>() &&
+                    Get.find<StreakController>().isPrayerCompletedToday(item.id);
                 return BaniListTile(
                   gurmukhiTitle: primaryTitle,
                   englishTitle: subtitleTitle,
                   iconAsset: _getSvgAsset(resolvedIconKey),
                   iconUrl: item.iconUrl,
+                  isCompleted: isCompleted,
                   onTap: () => controller.onContentTap(item),
                 );
               },

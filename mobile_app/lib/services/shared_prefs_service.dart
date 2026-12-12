@@ -14,6 +14,11 @@ class SharedPrefsService {
     _prefs ??= await SharedPreferences.getInstance();
   }
 
+  @visibleForTesting
+  static Future<void> resetForTest() async {
+    _prefs = await SharedPreferences.getInstance();
+  }
+
   static SharedPreferences? _prefs;
 
   static SharedPreferences get instance {
