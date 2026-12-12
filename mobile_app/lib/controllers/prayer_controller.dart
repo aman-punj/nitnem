@@ -9,10 +9,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../controllers/mini_player_controller.dart';
+import '../controllers/streak_controller.dart';
 import '../models/content_item.dart';
 import '../bindings/di.dart';
 import '../models/transcript_segment.dart';
 import '../services/local_content_service.dart';
+import '../services/prayer_completion_tracker.dart';
 import '../services/transcript_parser.dart';
 import '../services/transcript_sync_engine.dart';
 import '../services/transcript_sync_service.dart';
@@ -21,20 +23,26 @@ import '../core/design_system/widgets/sacred_snack_bar.dart';
 
 enum PrimaryMode { audio, focus }
 
-class PrayerController extends GetxController {
+class PrayerController extends GetxController with WidgetsBindingObserver {
   PrayerController({
     required this.transcriptSyncEngine,
     TranscriptSyncService? syncService,
     LocalContentService? localContentService,
     Future<void>? audioReady,
+    StreakController? streakController,
+    DateTime Function()? nowProvider,
   })  : _syncService = syncService,
         _localContentService = localContentService,
-        _audioReady = audioReady;
+        _audioReady = audioReady,
+        _streakController = streakController,
+        _nowProvider = nowProvider ?? DateTime.now;
 
   final TranscriptSyncEngine transcriptSyncEngine;
   final TranscriptSyncService? _syncService;
   final LocalContentService? _localContentService;
   final Future<void>? _audioReady;
+  final StreakController? _streakController;
+  final DateTime Function() _nowProvider;
 
   // Shared singleton player from DI — NOT disposed by this controller.
   late final AudioPlaybackService _playbackService;
@@ -69,6 +77,15 @@ class PrayerController extends GetxController {
   final RxBool hasShownSyncWarning = false.obs;
   Timer? _headerHideTimer;
   Timer? _seekDebounce;
+  Timer? _focusCompletionTimer;
+
+  PrayerCompletionTracker? _completionTracker;
+  bool _pageMounted = false;
+  bool _isExpanded = true;
+  bool _appInForeground = true;
+
+  @visibleForTesting
+  PrayerCompletionTracker? get completionTracker => _completionTracker;
 
   bool _contentLoaded = false;
   bool _isLoadingContent = false;
@@ -81,6 +98,7 @@ class PrayerController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
 
     _playbackService = Get.find<AudioPlaybackService>();
     currentPosition.value = _playbackService.currentPosition.value;
@@ -88,14 +106,33 @@ class PrayerController extends GetxController {
     isPlaying.value = _playbackService.isPlaying.value;
     playbackSpeed.value = _playbackService.playbackSpeed.value;
 
+    if (Get.isRegistered<MiniPlayerController>()) {
+      final miniCtrl = Get.find<MiniPlayerController>();
+      _isExpanded = miniCtrl.isExpanded.value;
+      _subs.add(miniCtrl.isExpanded.listen((expanded) {
+        _isExpanded = expanded;
+        _syncCompletionActivity();
+      }));
+    }
+
     _subs.add(_playbackService.currentPosition.listen((position) {
       currentPosition.value = position;
       if (!isUserSeeking.value && primaryMode.value == PrimaryMode.audio && hasTimings.value) {
         _updateCurrentSegment(position);
       }
+      if (primaryMode.value == PrimaryMode.audio && hasAudio.value) {
+        _completionTracker?.recordAudioProgress(
+          position: position,
+          total: totalDuration.value,
+          completed: _playbackService.isCompleted.value,
+        );
+        _evaluateCompletion();
+      }
     }));
     _subs.add(_playbackService.totalDuration.listen((duration) {
       totalDuration.value = duration;
+      _completionTracker?.updateAudioDuration(duration);
+      _syncCompletionActivity();
     }));
     _subs.add(_playbackService.isPlaying.listen((playing) {
       isPlaying.value = playing;
@@ -104,12 +141,42 @@ class PrayerController extends GetxController {
       } else {
         showHeader();
       }
+      _syncCompletionActivity();
+      _evaluateCompletion();
+    }));
+    _subs.add(_playbackService.isCompleted.listen((completed) {
+      if (completed && primaryMode.value == PrimaryMode.audio && hasAudio.value) {
+        _completionTracker?.recordAudioProgress(
+          position: currentPosition.value,
+          total: totalDuration.value,
+          completed: true,
+        );
+        _evaluateCompletion();
+      }
     }));
     _subs.add(_playbackService.playbackSpeed.listen((speed) {
       playbackSpeed.value = speed;
     }));
 
     itemPositionsListener.itemPositions.addListener(_onScroll);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appInForeground = state == AppLifecycleState.resumed;
+    _syncCompletionActivity();
+  }
+
+  void setPageMounted(bool mounted) {
+    _pageMounted = mounted;
+    if (mounted && primaryMode.value == PrimaryMode.focus && segments.isNotEmpty) {
+      _completionTracker?.recordVisibleBounds(
+        minVisibleSegment: centerFocusIndex.value >= 0 ? centerFocusIndex.value : 0,
+        maxVisibleSegment: centerFocusIndex.value >= 0 ? centerFocusIndex.value : 0,
+        sawTop: centerFocusIndex.value <= 2,
+      );
+    }
+    _syncCompletionActivity();
   }
 
   Future<Uri?> _resolveArtworkUri() async {
@@ -134,7 +201,41 @@ class PrayerController extends GetxController {
     if (primaryMode.value == PrimaryMode.focus) {
       _updateCenterFocusIndex();
     }
+    _recordVisibleSegmentsForCompletion();
     showHeader();
+  }
+
+  void _recordVisibleSegmentsForCompletion() {
+    final positions = itemPositionsListener.itemPositions.value;
+    if (positions.isEmpty || segments.isEmpty) return;
+
+    var sawTop = false;
+    var sawBottom = false;
+    var minSeg = segments.length;
+    var maxSeg = -1;
+
+    for (final pos in positions) {
+      if (pos.itemTrailingEdge <= 0.0 || pos.itemLeadingEdge >= 1.0) continue;
+      if (pos.index == 0) {
+        sawTop = true;
+      } else if (pos.index == segments.length + 1) {
+        sawBottom = true;
+      } else {
+        final segIdx = pos.index - 1;
+        if (segIdx < minSeg) minSeg = segIdx;
+        if (segIdx > maxSeg) maxSeg = segIdx;
+      }
+    }
+
+    if (sawTop || sawBottom || maxSeg >= 0) {
+      _completionTracker?.recordVisibleBounds(
+        minVisibleSegment: minSeg < segments.length ? minSeg : -1,
+        maxVisibleSegment: maxSeg,
+        sawTop: sawTop,
+        sawBottom: sawBottom,
+      );
+      _evaluateCompletion();
+    }
   }
 
   void showHeader() {
@@ -221,6 +322,7 @@ class PrayerController extends GetxController {
       }
     }
     showHeader();
+    _syncCompletionActivity();
   }
 
   void _scrollToCenter(int index) {
@@ -256,6 +358,7 @@ class PrayerController extends GetxController {
       totalDuration.value = _playbackService.totalDuration.value;
       currentPosition.value = _playbackService.currentPosition.value;
       isPlaying.value = _playbackService.isPlaying.value;
+      _syncCompletionActivity();
       return;
     }
 
@@ -360,6 +463,11 @@ class PrayerController extends GetxController {
       _loadedContentKey = resolvedKey;
       _loadedLang = currentLang;
       _contentLoaded = true;
+
+      _initCompletionTracker(
+        prayerId: item?.id.isNotEmpty == true ? item!.id : resolvedKey,
+      );
+      _syncCompletionActivity();
 
       // Keep MiniPlayerController's navArgs up to date with resolved paths
       // without resetting active/playback state.
@@ -475,16 +583,113 @@ class PrayerController extends GetxController {
     return '$minutes:$seconds';
   }
 
+  void _initCompletionTracker({required String prayerId}) {
+    if (prayerId.isEmpty) return;
+
+    Duration? inferredDuration;
+    if (totalDuration.value > Duration.zero) {
+      inferredDuration = totalDuration.value;
+    } else if (hasTimings.value && segments.isNotEmpty && segments.last.end > 0) {
+      inferredDuration = Duration(milliseconds: (segments.last.end * 1000).round());
+    }
+
+    if (_completionTracker != null && _completionTracker!.prayerId == prayerId) {
+      _completionTracker!.updateSegmentsCount(segments.length);
+      if (inferredDuration != null) {
+        _completionTracker!.updateAudioDuration(inferredDuration);
+      }
+      return;
+    }
+
+    _completionTracker = PrayerCompletionTracker(
+      prayerId: prayerId,
+      totalSegments: segments.length,
+      audioDuration: inferredDuration,
+      nowProvider: _nowProvider,
+    );
+
+    if (primaryMode.value == PrimaryMode.focus && segments.isNotEmpty) {
+      _completionTracker!.recordVisibleBounds(
+        minVisibleSegment: 0,
+        maxVisibleSegment: 0,
+        sawTop: true,
+      );
+    }
+  }
+
+  void _syncCompletionActivity() {
+    final tracker = _completionTracker;
+    if (tracker == null) {
+      _focusCompletionTimer?.cancel();
+      _focusCompletionTimer = null;
+      return;
+    }
+
+    final isListening = primaryMode.value == PrimaryMode.audio &&
+        hasAudio.value &&
+        isPlaying.value;
+    final isReading = primaryMode.value == PrimaryMode.focus &&
+        _pageMounted &&
+        _isExpanded &&
+        _appInForeground &&
+        segments.isNotEmpty;
+
+    tracker.setActive(isListening || isReading);
+
+    _focusCompletionTimer?.cancel();
+    _focusCompletionTimer = null;
+
+    if (isReading && !tracker.isCompleted) {
+      final remaining = tracker.remainingRequiredTime;
+      final delay = remaining > Duration.zero
+          ? remaining + const Duration(milliseconds: 50)
+          : const Duration(milliseconds: 50);
+      _focusCompletionTimer = Timer(delay, _evaluateCompletion);
+    }
+  }
+
+  void _evaluateCompletion() {
+    final tracker = _completionTracker;
+    if (tracker == null || tracker.isCompleted) return;
+    if (!tracker.checkAndMarkCompleted()) return;
+
+    _focusCompletionTimer?.cancel();
+    _focusCompletionTimer = null;
+
+    final streakCtrl = _streakController ??
+        (Get.isRegistered<StreakController>() ? Get.find<StreakController>() : null);
+    if (streakCtrl == null) return;
+
+    streakCtrl.recordPrayerCompletion(tracker.prayerId).then((result) {
+      if (!result.newlyCompletedPrayerToday) return;
+      final ctx = Get.context;
+      if (ctx == null) return;
+      final title = prayerTitle.value.isNotEmpty ? prayerTitle.value : 'Prayer';
+      final msg = result.streakIncremented
+          ? '$title completed • ${result.newStreak} day streak'
+          : '$title completed';
+      showSacredSnackBar(
+        ctx,
+        msg,
+        icon: Icons.check_circle_outline_rounded,
+        duration: const Duration(seconds: 3),
+      );
+    });
+  }
+
   @override
   void onClose() {
     // Cancel stream subscriptions from this controller instance.
     // Do NOT dispose _player — it is a permanent singleton shared across pages.
+    WidgetsBinding.instance.removeObserver(this);
+    _completionTracker?.setActive(false);
     for (final sub in _subs) {
       sub.cancel();
     }
     itemPositionsListener.itemPositions.removeListener(_onScroll);
     _seekDebounce?.cancel();
     _headerHideTimer?.cancel();
+    _focusCompletionTimer?.cancel();
     super.onClose();
   }
 }

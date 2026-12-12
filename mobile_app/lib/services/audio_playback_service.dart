@@ -11,6 +11,7 @@ class AudioPlaybackService extends GetxService {
   Timer? _seekDebounce;
 
   final RxBool isPlaying = false.obs;
+  final RxBool isCompleted = false.obs;
   final Rx<Duration> currentPosition = Duration.zero.obs;
   final Rx<Duration> totalDuration = Duration.zero.obs;
   final RxDouble playbackSpeed = 1.0.obs;
@@ -41,6 +42,14 @@ class AudioPlaybackService extends GetxService {
     }));
     _subs.add(_player.playingStream.listen((playing) {
       isPlaying.value = playing;
+      if (_player.processingState == ProcessingState.completed) {
+        isCompleted.value = true;
+      }
+    }));
+    _subs.add(_player.processingStateStream.listen((state) {
+      if (state == ProcessingState.completed) {
+        isCompleted.value = true;
+      }
     }));
     _subs.add(_player.speedStream.listen((speed) {
       playbackSpeed.value = speed;
@@ -69,6 +78,7 @@ class AudioPlaybackService extends GetxService {
       }
 
       // Stop any previous prayer before loading the new source so it never auto-plays.
+      isCompleted.value = false;
       await _player.stop();
       if (gen != _loadGeneration) return false;
 
@@ -124,6 +134,7 @@ class AudioPlaybackService extends GetxService {
     if (_player.processingState == ProcessingState.completed) {
       await _player.seek(Duration.zero);
     }
+    isCompleted.value = false;
     unawaited(_player.play());
   }
 
@@ -132,16 +143,19 @@ class AudioPlaybackService extends GetxService {
   Future<void> stopAndClear() async {
     _loadGeneration++;
     _currentContentKey = null;
+    isCompleted.value = false;
     await _player.stop();
     currentPosition.value = Duration.zero;
     totalDuration.value = Duration.zero;
   }
 
   void seek(Duration position) {
+    isCompleted.value = false;
     _player.seek(position);
   }
 
   void seekToWithDebounce(Duration position) {
+    isCompleted.value = false;
     _player.seek(position);
     _seekDebounce?.cancel();
     _seekDebounce = Timer(const Duration(milliseconds: 250), () {

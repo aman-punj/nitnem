@@ -12,6 +12,7 @@ import 'package:nitnem/controllers/preference_controller.dart';
 import 'package:nitnem/controllers/language_controller.dart';
 import 'package:nitnem/controllers/theme_controller.dart';
 import 'package:nitnem/controllers/settings_controller.dart';
+import 'package:nitnem/controllers/streak_controller.dart';
 import 'package:nitnem/services/audio_playback_service.dart';
 import 'package:nitnem/services/cache_service.dart';
 import 'package:nitnem/services/firebase_content_service.dart';
@@ -62,6 +63,7 @@ class DependencyInjection {
     Get.put(PreferenceController());
     Get.put(LanguageController());
     Get.put(ThemeController());
+    Get.put(StreakController());
     Get.put(CacheService());
     Get.put(SettingsController());
     try {

@@ -17,6 +17,7 @@ class FakeAudioPlayer extends Fake implements AudioPlayer {
   final _durationController = StreamController<Duration?>.broadcast();
   final _playingController = StreamController<bool>.broadcast();
   final _speedController = StreamController<double>.broadcast();
+  final _processingStateController = StreamController<ProcessingState>.broadcast();
 
   bool _playing = false;
   ProcessingState _processingState = ProcessingState.idle;
@@ -44,6 +45,9 @@ class FakeAudioPlayer extends Fake implements AudioPlayer {
   Stream<double> get speedStream => _speedController.stream;
 
   @override
+  Stream<ProcessingState> get processingStateStream => _processingStateController.stream;
+
+  @override
   bool get playing => _playing;
 
   @override
@@ -60,6 +64,7 @@ class FakeAudioPlayer extends Fake implements AudioPlayer {
   void setCompleted() {
     _playing = false;
     _processingState = ProcessingState.completed;
+    _processingStateController.add(ProcessingState.completed);
     _playingController.add(false);
   }
 
@@ -126,6 +131,7 @@ class FakeAudioPlayer extends Fake implements AudioPlayer {
     await _durationController.close();
     await _playingController.close();
     await _speedController.close();
+    await _processingStateController.close();
   }
 }
 

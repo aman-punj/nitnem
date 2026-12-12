@@ -88,6 +88,7 @@ class _PrayerPageState extends State<PrayerPage> {
   void initState() {
     super.initState();
     controller = _resolveController();
+    controller.setPageMounted(true);
     _scheduleLoadContent();
   }
 
@@ -96,7 +97,9 @@ class _PrayerPageState extends State<PrayerPage> {
     super.didUpdateWidget(oldWidget);
     final newTag = widget.contentItem?.id ?? widget.title;
     if (newTag != _controllerTag) {
+      controller.setPageMounted(false);
       controller = _resolveController();
+      controller.setPageMounted(true);
     }
     if (oldWidget.title != widget.title ||
         oldWidget.audioPath != widget.audioPath ||
@@ -105,6 +108,12 @@ class _PrayerPageState extends State<PrayerPage> {
         oldWidget.contentItem?.id != widget.contentItem?.id) {
       _scheduleLoadContent();
     }
+  }
+
+  @override
+  void dispose() {
+    controller.setPageMounted(false);
+    super.dispose();
   }
 
   @override

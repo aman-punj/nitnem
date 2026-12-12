@@ -8,13 +8,18 @@ import 'package:get/get.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:nitnem/controllers/app_info_controller.dart';
 import 'package:nitnem/controllers/hukamnama_controller.dart';
+import 'package:nitnem/controllers/streak_controller.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
+import 'package:nitnem/core/design_system/tokens/radius.dart';
+import 'package:nitnem/core/design_system/tokens/spacing.dart';
+import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_sheet.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_update_sheet.dart';
 import 'package:nitnem/models/hukamnama_model.dart';
 import 'package:nitnem/screens/hukamnama_screen.dart';
 import 'package:nitnem/screens/listing_screen.dart';
 import 'package:nitnem/screens/settings_screen.dart';
+import 'package:nitnem/screens/streak_screen.dart';
 import 'package:nitnem/core/design_system/widgets/expandable_player_overlay.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
 import 'package:nitnem/controllers/notification_settings_controller.dart';
@@ -197,11 +202,20 @@ class _HomeScreenState extends State<HomeScreen> {
             fontSize: 24,
             color: c.primary,
           ),
+          leading: IconButton(
+            icon: Icon(Icons.settings_rounded, color: c.primary),
+            onPressed: () => Get.to(() => const SettingsScreen()),
+          ),
           actions: [
-            IconButton(
-              icon: Icon(Icons.settings_rounded, color: c.primary),
-              onPressed: () => Get.to(() => const SettingsScreen()),
-            ),
+            if (Get.isRegistered<StreakController>())
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: SacredSpacing.base),
+                  child: _StreakAppBarPill(
+                    onTap: () => Get.to(() => const StreakScreen()),
+                  ),
+                ),
+              ),
           ],
         ),
         body: const ListingScreen(),
@@ -211,5 +225,62 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void onShareApp() {
     Get.find<ShareService>().shareApp(context);
+  }
+}
+
+class _StreakAppBarPill extends StatelessWidget {
+  const _StreakAppBarPill({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SacredColors.of(context);
+    final streakCtrl = Get.find<StreakController>();
+
+    return Obx(() {
+      final streak = streakCtrl.currentStreak.value;
+      final isDone = streakCtrl.isCompletedToday.value;
+      final accent = isDone ? c.primaryAccent : c.textSecondary;
+
+      return Semantics(
+        button: true,
+        label: 'Nitnem streak: $streak days',
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SacredSpacing.sm,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              color: isDone
+                  ? c.primaryAccent.withValues(alpha: 0.14)
+                  : c.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(SacredRadius.full),
+              border: Border.all(
+                color: isDone ? c.primaryAccent : c.borderGold,
+                width: 0.5,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.spa_rounded, size: 15, color: accent),
+                const SizedBox(width: 4),
+                Text(
+                  '$streak',
+                  style: SacredTypography.labelSm.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
   }
 }
