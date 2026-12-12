@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -7,8 +6,6 @@ import 'package:nitnem/controllers/app_info_controller.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_sheet.dart';
-import 'package:nitnem/core/design_system/widgets/sacred_update_sheet.dart';
-import 'package:nitnem/core/design_system/widgets/sacred_maintenance_sheet.dart';
 import 'package:nitnem/bindings/di.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 
@@ -27,10 +24,19 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _fadeAnimation;
   late AnimationController _loadingController;
   bool _isOperationalBlocked = false;
+  bool _initCompleted = false;
+  bool _hasNavigatedHome = false;
+  Worker? _appConfigWorker;
 
   @override
   void initState() {
     super.initState();
+    if (Get.isRegistered<AppInfoController>()) {
+      _appConfigWorker = ever(
+        Get.find<AppInfoController>().appConfig,
+        (_) => _onAppConfigUpdated(),
+      );
+    }
     _initApp();
 
     _fadeController = AnimationController(
@@ -76,8 +82,35 @@ class _SplashScreenState extends State<SplashScreen>
       ]);
     }
 
+    _initCompleted = true;
+    if (Get.isRegistered<AppInfoController>()) {
+      final controller = Get.find<AppInfoController>();
+      if (controller.isUnderMaintenance || await controller.shouldForceUpdate()) {
+        _isOperationalBlocked = true;
+        return;
+      }
+    }
+
     if (_isOperationalBlocked) return;
-    if (!mounted) return;
+    _navigateToHome();
+  }
+
+  void _onAppConfigUpdated() {
+    if (!_initCompleted || _hasNavigatedHome || !mounted) return;
+    if (!Get.isRegistered<AppInfoController>()) return;
+
+    final controller = Get.find<AppInfoController>();
+    final blocked =
+        controller.isUnderMaintenance || controller.isForceUpdateRequired.value;
+    if (_isOperationalBlocked && !blocked) {
+      _isOperationalBlocked = false;
+      _navigateToHome();
+    }
+  }
+
+  void _navigateToHome() {
+    if (_hasNavigatedHome || !mounted) return;
+    _hasNavigatedHome = true;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
@@ -120,6 +153,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _appConfigWorker?.dispose();
     _fadeController.dispose();
     _loadingController.dispose();
     super.dispose();
@@ -304,46 +338,9 @@ class _SplashScreenState extends State<SplashScreen>
     final controller = Get.find<AppInfoController>();
     await controller.loadAppInfo();
 
-    if (_isOperationalBlocked || !mounted) return;
-
-    final config = controller.appConfig.value;
-    final storeUrl =
-        Platform.isIOS ? config?.storeUrl.ios ?? '' : config?.storeUrl.android ?? '';
-
-    if (controller.isUnderMaintenance) {
-      if (mounted) {
-        setState(() => _isOperationalBlocked = true);
-        showModalBottomSheet(
-          context: context,
-          isDismissible: false,
-          builder: (_) => SacredMaintenanceSheet(
-            title: config?.messages.maintenance?.title ?? 'Maintenance',
-            body: config?.messages.maintenance?.body ?? 'Under maintenance.',
-            primaryButtonText:
-                config?.messages.maintenance?.primaryButton ?? 'Close',
-          ),
-        );
-      }
-      return;
-    }
-
-    if (await controller.shouldForceUpdate()) {
-      if (mounted) {
-        setState(() => _isOperationalBlocked = true);
-        showModalBottomSheet(
-          context: context,
-          isDismissible: false,
-          builder: (_) => SacredUpdateSheet(
-            title: config?.messages.forceUpdate?.title ?? 'Update Required',
-            body: config?.messages.forceUpdate?.body ?? 'Please update.',
-            primaryButtonText:
-                config?.messages.forceUpdate?.primaryButton ?? 'Update',
-            storeUrl: storeUrl,
-          ),
-        );
-      }
-      return;
-    }
-
+    if (!mounted) return;
+    if (controller.isUnderMaintenance || await controller.shouldForceUpdate()) {
+      _isOperationalBlocked = true;
     }
   }
+}

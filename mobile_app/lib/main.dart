@@ -14,6 +14,8 @@ import 'package:nitnem/screens/splash_screen.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 import 'package:nitnem/core/design_system/models/theme_config.dart';
 import 'package:nitnem/core/design_system/theme/app_theme.dart';
+import 'package:nitnem/core/design_system/widgets/operational_status_overlay.dart';
+import 'package:nitnem/core/utils/app_route_observer.dart';
 import 'package:nitnem/bindings/di.dart';
 import 'package:nitnem/core/utils/mock_config.dart';
 import 'package:nitnem/firebase_options.dart';
@@ -79,6 +81,15 @@ class MyApp extends StatelessWidget {
         themeMode: themeController.themeMode.value,
         theme: AppTheme.resolve(const ThemeConfig(themeId: 'sacred_radiance_light', amoled: false)),
         darkTheme: AppTheme.resolve(const ThemeConfig(amoled: true)),
+        navigatorObservers: [appRouteObserver],
+        builder: (context, child) {
+          return Stack(
+            children: [
+              if (child != null) child,
+              const OperationalStatusOverlay(),
+            ],
+          );
+        },
         home: const SplashScreen(),
       );
     });

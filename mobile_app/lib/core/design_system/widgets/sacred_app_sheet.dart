@@ -131,7 +131,8 @@ class SacredAppSheet extends StatelessWidget {
                   onPressed: onPrimaryPressed,
                   fullWidth: true,
                 ),
-                if (secondaryButtonText != null) ...[
+                if (secondaryButtonText != null &&
+                    secondaryButtonText!.trim().isNotEmpty) ...[
                   const SizedBox(height: SacredSpacing.gutter),
                   TextButton(
                     onPressed: onSecondaryPressed ?? () => Navigator.pop(context),

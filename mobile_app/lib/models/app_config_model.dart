@@ -1,3 +1,17 @@
+int? _parseOptionalInt(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value.trim());
+  return null;
+}
+
+Map<String, dynamic> _asStringMap(dynamic value) {
+  if (value is Map<String, dynamic>) return value;
+  if (value is Map) return Map<String, dynamic>.from(value);
+  return const {};
+}
+
 class AppConfig {
   final Versions versions;
   final Messages messages;
@@ -17,11 +31,11 @@ class AppConfig {
 
   factory AppConfig.fromMap(Map<String, dynamic> map) {
     return AppConfig(
-      versions: Versions.fromMap(map['versions'] ?? {}),
-      messages: Messages.fromMap(map['messages'] ?? {}),
-      maintenance: Maintenance.fromMap(map['maintenance'] ?? {}),
-      storeUrl: StoreUrl.fromMap(map['storeUrl'] ?? {}),
-      features: Features.fromMap(map['features'] ?? {}),
+      versions: Versions.fromMap(_asStringMap(map['versions'])),
+      messages: Messages.fromMap(_asStringMap(map['messages'])),
+      maintenance: Maintenance.fromMap(_asStringMap(map['maintenance'])),
+      storeUrl: StoreUrl.fromMap(_asStringMap(map['storeUrl'])),
+      features: Features.fromMap(_asStringMap(map['features'])),
       backendUrl: (map['backendUrl'] as String?) ?? '',
     );
   }
@@ -40,9 +54,9 @@ class Versions {
 
   factory Versions.fromMap(Map<String, dynamic> map) {
     return Versions(
-      latest: (map['latest'] ?? 0) as int,
-      minorUpdate: map['minorUpdate'] as int?,
-      forceUpdate: map['forceUpdate'] as int?,
+      latest: _parseOptionalInt(map['latest']) ?? 0,
+      minorUpdate: _parseOptionalInt(map['minorUpdate']),
+      forceUpdate: _parseOptionalInt(map['forceUpdate']),
     );
   }
 }
@@ -59,10 +73,13 @@ class Messages {
   });
 
   factory Messages.fromMap(Map<String, dynamic> map) {
+    final minorMap = _asStringMap(map['minorUpdate']);
+    final forceMap = _asStringMap(map['forceUpdate']);
+    final maintenanceMap = _asStringMap(map['maintenance']);
     return Messages(
-      minorUpdate: map['minorUpdate'] != null ? UpdateMessage.fromMap(map['minorUpdate']) : null,
-      forceUpdate: map['forceUpdate'] != null ? UpdateMessage.fromMap(map['forceUpdate']) : null,
-      maintenance: map['maintenance'] != null ? UpdateMessage.fromMap(map['maintenance']) : null,
+      minorUpdate: map['minorUpdate'] != null ? UpdateMessage.fromMap(minorMap) : null,
+      forceUpdate: map['forceUpdate'] != null ? UpdateMessage.fromMap(forceMap) : null,
+      maintenance: map['maintenance'] != null ? UpdateMessage.fromMap(maintenanceMap) : null,
     );
   }
 }
@@ -82,9 +99,9 @@ class UpdateMessage {
 
   factory UpdateMessage.fromMap(Map<String, dynamic> map) {
     return UpdateMessage(
-      title: map['title'] ?? '',
-      body: map['body'] ?? '',
-      primaryButton: map['primaryButton'] ?? '',
+      title: (map['title'] as String?) ?? '',
+      body: (map['body'] as String?) ?? '',
+      primaryButton: (map['primaryButton'] as String?) ?? '',
       secondaryButton: map['secondaryButton'] as String?,
     );
   }
@@ -99,7 +116,7 @@ class Maintenance {
 
   factory Maintenance.fromMap(Map<String, dynamic> map) {
     return Maintenance(
-      enabled: map['enabled'] ?? false,
+      enabled: map['enabled'] == true,
     );
   }
 }

@@ -15,6 +15,7 @@ import 'package:nitnem/core/design_system/tokens/spacing.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_sheet.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_update_sheet.dart';
+import 'package:nitnem/core/utils/app_route_observer.dart';
 import 'package:nitnem/models/hukamnama_model.dart';
 import 'package:nitnem/screens/hukamnama_screen.dart';
 import 'package:nitnem/screens/listing_screen.dart';
@@ -34,19 +35,36 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+class _HomeScreenState extends State<HomeScreen>
+    with WidgetsBindingObserver, RouteAware {
   static const _kPermAccepted = 'notif_perm_accepted';
   static const _kPermNextOpen = 'notif_perm_next_open';
   static const _kAppOpenCount = 'app_open_count';
 
   StreamSubscription<Uri?>? _widgetClickSub;
   StreamSubscription<RemoteMessage>? _fcmOpenedSub;
+  Worker? _appConfigWorker;
+  ModalRoute<void>? _subscribedRoute;
   bool _rescheduleOnResume = false;
+  bool _startupSequenceDone = false;
+  bool _isMinorUpdateSheetOpen = false;
+  int? _shownMinorUpdateBuild;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+
+    if (Get.isRegistered<AppInfoController>()) {
+      _appConfigWorker = ever(
+        Get.find<AppInfoController>().appConfig,
+        (_) {
+          if (_startupSequenceDone) {
+            _maybeShowMinorUpdateSheet();
+          }
+        },
+      );
+    }
 
     // Route notification taps (local notifications with hukamnama payload)
     Get.find<NotificationService>().onHukamnamaTap = _openHukamnamaDetail;
@@ -88,7 +106,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null && route != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        appRouteObserver.unsubscribe(this);
+      }
+      _subscribedRoute = route;
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPopNext() {
+    if (_startupSequenceDone) {
+      _maybeShowMinorUpdateSheet();
+    }
+  }
+
+  @override
   void dispose() {
+    if (_subscribedRoute != null) {
+      appRouteObserver.unsubscribe(this);
+    }
+    _appConfigWorker?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _widgetClickSub?.cancel();
     _fcmOpenedSub?.cancel();
@@ -114,6 +156,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     await _maybeShowPermissionSheet();
     if (!mounted) return;
+    _startupSequenceDone = true;
     await _maybeShowMinorUpdateSheet();
   }
 
@@ -180,27 +223,58 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _maybeShowMinorUpdateSheet() async {
+    if (!mounted || !_startupSequenceDone || _isMinorUpdateSheetOpen) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!Get.isRegistered<AppInfoController>()) return;
+
     final controller = Get.find<AppInfoController>();
-    if (await controller.shouldRecommendUpdate()) {
-      final config = controller.appConfig.value;
-      final message = config?.messages.minorUpdate;
-      if (message != null && mounted) {
-        final storeUrl = Platform.isIOS
-            ? config?.storeUrl.ios ?? ''
-            : config?.storeUrl.android ?? '';
-        await showModalBottomSheet<void>(
-          context: context,
-          backgroundColor: Colors.transparent,
-          isScrollControlled: true,
-          builder: (_) => SacredUpdateSheet(
-            title: message.title,
-            body: message.body,
-            primaryButtonText: message.primaryButton,
-            secondaryButtonText: message.secondaryButton,
-            storeUrl: storeUrl,
-          ),
-        );
-      }
+    if (controller.isUnderMaintenance || await controller.shouldForceUpdate()) {
+      return;
+    }
+    if (!await controller.shouldRecommendUpdate()) return;
+    if (!mounted || _isMinorUpdateSheetOpen) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+
+    final config = controller.appConfig.value;
+    final targetBuild = config?.versions.minorUpdate;
+    if (targetBuild == null || _shownMinorUpdateBuild == targetBuild) return;
+
+    final message = config?.messages.minorUpdate;
+    final title = (message?.title.trim().isNotEmpty == true)
+        ? message!.title.trim()
+        : 'Update Available';
+    final body = (message?.body.trim().isNotEmpty == true)
+        ? message!.body.trim()
+        : 'New improvements and fixes are available.';
+    final primaryButton = (message?.primaryButton.trim().isNotEmpty == true)
+        ? message!.primaryButton.trim()
+        : 'Update';
+    final secondaryButton =
+        (message?.secondaryButton?.trim().isNotEmpty == true)
+            ? message!.secondaryButton!.trim()
+            : 'Skip for now';
+    final storeUrl = Platform.isIOS
+        ? config?.storeUrl.ios ?? ''
+        : config?.storeUrl.android ?? '';
+
+    _isMinorUpdateSheetOpen = true;
+    _shownMinorUpdateBuild = targetBuild;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (_) => SacredUpdateSheet(
+          title: title,
+          body: body,
+          primaryButtonText: primaryButton,
+          secondaryButtonText: secondaryButton,
+          storeUrl: storeUrl,
+          dismissOnPrimary: true,
+        ),
+      );
+    } finally {
+      _isMinorUpdateSheetOpen = false;
     }
   }
 

@@ -47,6 +47,24 @@ class FirebaseAppInfoService implements AppInfoService {
   }
 
   @override
+  Stream<AppConfig?> watchAppInfo() {
+    return firestore
+        .collection('app_config')
+        .doc('mobile')
+        .snapshots()
+        .map((doc) {
+      final data = doc.data();
+      if (data == null) return null;
+      appLogs(
+        'Realtime Firestore app config update: app_config/mobile',
+        data: data,
+        tag: 'FIRESTORE',
+      );
+      return AppConfig.fromMap(data);
+    });
+  }
+
+  @override
   Future<Menu?> fetchMenuSettings() async {
     try {
       final doc = await firestore

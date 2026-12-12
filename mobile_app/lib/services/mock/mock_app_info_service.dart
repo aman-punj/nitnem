@@ -27,6 +27,11 @@ class MockAppInfoService implements AppInfoService {
   }
 
   @override
+  Stream<AppConfig?> watchAppInfo() async* {
+    yield await fetchAppInfo();
+  }
+
+  @override
   Future<Menu?> fetchMenuSettings() async {
     try {
       final raw = await rootBundle.loadString(_settingsAsset);
