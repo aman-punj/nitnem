@@ -66,15 +66,12 @@ class DependencyInjection {
     Get.put(StreakController());
     Get.put(CacheService());
     Get.put(SettingsController());
+    final notificationService = NotificationService();
+    Get.put(notificationService);
     try {
-      await Get.putAsync(
-        () => NotificationService().init().timeout(const Duration(seconds: 8)),
-      );
+      await notificationService.init().timeout(const Duration(seconds: 8));
     } catch (e) {
       debugPrint('NotificationService init failed: $e');
-      if (!Get.isRegistered<NotificationService>()) {
-        Get.put(NotificationService());
-      }
     }
 
     Get.put(PrayerStorageService());
@@ -159,17 +156,12 @@ class DependencyInjection {
   /// Initializes notification scheduling after runApp() so it doesn't block
   /// Flutter's first frame. Firestore sync inside can take up to 5 s.
   static Future<void> initNotificationSettings() async {
+    final controller = NotificationSettingsController();
+    Get.put(controller);
     try {
-      await Get.putAsync(
-        () => NotificationSettingsController()
-            .init()
-            .timeout(const Duration(seconds: 8)),
-      );
+      await controller.init().timeout(const Duration(seconds: 8));
     } catch (e) {
       debugPrint('NotificationSettingsController init failed: $e');
-      if (!Get.isRegistered<NotificationSettingsController>()) {
-        Get.put(NotificationSettingsController());
-      }
     } finally {
       if (!_notifSettingsReady.isCompleted) {
         _notifSettingsReady.complete();

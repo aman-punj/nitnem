@@ -46,6 +46,8 @@ class _NotificationsSettingsScreenState
   }
 
   Future<void> _checkPermissions() async {
+    final wasNotifOk = _notificationsEnabled;
+    final wasAlarmOk = _canScheduleExact;
     final notifOk = await _svc.areNotificationsEnabled();
     final alarmOk = await _svc.canScheduleExact();
     final permanentlyDenied = !notifOk
@@ -58,6 +60,10 @@ class _NotificationsSettingsScreenState
         _permPermanentlyDenied = permanentlyDenied;
       });
     }
+    if (((!wasNotifOk && notifOk) || (!wasAlarmOk && alarmOk)) &&
+        Get.isRegistered<NotificationSettingsController>()) {
+      await Get.find<NotificationSettingsController>().rescheduleAll();
+    }
   }
 
   Future<void> _requestPermission() async {
@@ -65,6 +71,16 @@ class _NotificationsSettingsScreenState
     if (Get.isRegistered<NotificationSettingsController>()) {
       await Get.find<NotificationSettingsController>().rescheduleAll();
     }
+    await _checkPermissions();
+  }
+
+  Future<void> _openAppSettings() async {
+    await _svc.openAppSettings();
+    await _checkPermissions();
+  }
+
+  Future<void> _openAlarmSettings() async {
+    await _svc.openAlarmSettings();
     await _checkPermissions();
   }
 
@@ -92,7 +108,7 @@ class _NotificationsSettingsScreenState
               actionLabel:
                   _permPermanentlyDenied ? 'Open Settings' : 'Enable Notifications',
               onAction:
-                  _permPermanentlyDenied ? _svc.openAppSettings : _requestPermission,
+                  _permPermanentlyDenied ? _openAppSettings : _requestPermission,
             ),
           if (_notificationsEnabled && !_canScheduleExact)
             _PermissionBanner(
@@ -101,7 +117,7 @@ class _NotificationsSettingsScreenState
               body:
                   'Exact alarm permission is needed to deliver reminders at the exact time you set.',
               actionLabel: 'Enable Alarms',
-              onAction: _svc.openAlarmSettings,
+              onAction: _openAlarmSettings,
             ),
           FrostedSettingsCard(
             title: 'DAILY PRAYERS',
