@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../models/content_item.dart';
+import '../services/audio_playback_service.dart';
 import '../services/shared_prefs_service.dart';
 
 class PrayerNavArgs {
@@ -39,9 +40,14 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
   final Rx<Duration> position = Duration.zero.obs;
   final Rx<Duration> totalDuration = Duration.zero.obs;
   final RxBool allowBackgroundPlay = true.obs;
+  final RxBool isExpanded = false.obs;
+  final RxDouble expandProgress = 0.0.obs;
+  final RxBool hasPlayedEnough = false.obs;
 
-  PrayerNavArgs? _navArgs;
-  PrayerNavArgs? get navArgs => _navArgs;
+  AnimationController? animationController;
+
+  final Rxn<PrayerNavArgs> _navArgs = Rxn<PrayerNavArgs>();
+  PrayerNavArgs? get navArgs => _navArgs.value;
 
   late final AudioPlayer _player;
   final List<StreamSubscription<dynamic>> _subs = [];
@@ -53,7 +59,15 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
     _player = Get.find<AudioPlayer>();
 
     _subs.add(_player.playingStream.listen((v) => isPlaying.value = v));
-    _subs.add(_player.positionStream.listen((v) => position.value = v));
+    _subs.add(_player.positionStream.listen((v) {
+      position.value = v;
+      if (_navArgs.value != null &&
+          _player.playing &&
+          v.inMilliseconds >= 1000 &&
+          !hasPlayedEnough.value) {
+        markPlayedMoreThan1Sec();
+      }
+    }));
     _subs.add(_player.durationStream.listen((v) {
       if (v != null) totalDuration.value = v;
     }));
@@ -62,24 +76,110 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
         SharedPrefsService.instance.getBool(_kBgPlay) ?? true;
   }
 
+  bool _isSamePrayer(PrayerNavArgs a, PrayerNavArgs b) {
+    final aId = a.contentItem?.id;
+    final bId = b.contentItem?.id;
+    if (aId != null && bId != null) {
+      return aId == bId && a.currentLang == b.currentLang;
+    }
+    return a.title == b.title &&
+        a.audioPath == b.audioPath &&
+        a.currentLang == b.currentLang;
+  }
+
   void setCurrentPrayer({
     required String title,
     required bool hasAudio,
     required PrayerNavArgs navArgs,
     String? thumbnailUrl,
   }) {
+    final existing = _navArgs.value;
+    if (existing != null && _isSamePrayer(existing, navArgs)) {
+      prayerTitle.value = title;
+      this.thumbnailUrl.value = thumbnailUrl ?? '';
+      _navArgs.value = navArgs;
+      return;
+    }
+
+    // Switching to a different prayer: stop any previous playback first.
+    if (existing != null) {
+      if (Get.isRegistered<AudioPlaybackService>()) {
+        Get.find<AudioPlaybackService>().stopAndClear();
+      } else {
+        _player.stop();
+      }
+      position.value = Duration.zero;
+      totalDuration.value = Duration.zero;
+    }
+
     prayerTitle.value = title;
     this.thumbnailUrl.value = thumbnailUrl ?? '';
-    _navArgs = navArgs;
-    isActive.value = hasAudio;
+    _navArgs.value = navArgs;
+    hasPlayedEnough.value = false;
+    // Don't show mini-player bar until audio playback reaches > 1 sec
+    isActive.value = false;
+  }
+
+  void updateLoadedNavArgs(PrayerNavArgs navArgs) {
+    _navArgs.value = navArgs;
+  }
+
+  void markPlayedMoreThan1Sec() {
+    hasPlayedEnough.value = true;
+    isActive.value = true;
+  }
+
+  void expand() {
+    isExpanded.value = true;
+    if (animationController != null) {
+      animationController!.animateTo(
+        1.0,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      expandProgress.value = 1.0;
+    }
+  }
+
+  void collapse() {
+    isExpanded.value = false;
+    if (!hasPlayedEnough.value) {
+      isActive.value = false;
+    }
+    if (animationController != null) {
+      animationController!.animateTo(
+        0.0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      expandProgress.value = 0.0;
+    }
+  }
+
+  void toggleExpand() {
+    if (isExpanded.value) {
+      collapse();
+    } else {
+      expand();
+    }
   }
 
   void dismiss() {
-    _player.pause();
+    if (Get.isRegistered<AudioPlaybackService>()) {
+      Get.find<AudioPlaybackService>().stopAndClear();
+    } else {
+      _player.stop();
+    }
+    hasPlayedEnough.value = false;
     isActive.value = false;
+    position.value = Duration.zero;
+    totalDuration.value = Duration.zero;
     prayerTitle.value = '';
     thumbnailUrl.value = '';
-    _navArgs = null;
+    _navArgs.value = null;
+    collapse();
   }
 
   void toggleBackgroundPlay() {
@@ -88,7 +188,9 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
   }
 
   void togglePlayback() {
-    if (_player.playing) {
+    if (Get.isRegistered<AudioPlaybackService>()) {
+      Get.find<AudioPlaybackService>().togglePlayback();
+    } else if (_player.playing) {
       _player.pause();
     } else {
       _player.play();
@@ -116,6 +218,8 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
     for (final sub in _subs) {
       sub.cancel();
     }
+    animationController = null;
     super.onClose();
   }
 }
+

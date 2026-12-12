@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../controllers/mini_player_controller.dart';
+import '../../../screens/prayer_page.dart';
+import '../tokens/colors.dart';
+import 'mini_player_bar.dart';
+
+class ExpandablePlayerOverlay extends StatefulWidget {
+  final Widget child;
+
+  const ExpandablePlayerOverlay({
+    super.key,
+    required this.child,
+  });
+
+  @override
+  State<ExpandablePlayerOverlay> createState() => _ExpandablePlayerOverlayState();
+}
+
+class _ExpandablePlayerOverlayState extends State<ExpandablePlayerOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animCtrl;
+  late final MiniPlayerController _playerCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _playerCtrl = Get.find<MiniPlayerController>();
+
+    _animCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+      value: _playerCtrl.isExpanded.value ? 1.0 : 0.0,
+    );
+
+    _animCtrl.addListener(() {
+      _playerCtrl.expandProgress.value = _animCtrl.value;
+      if (_animCtrl.value == 0.0) {
+        _playerCtrl.isExpanded.value = false;
+      } else if (_animCtrl.value == 1.0) {
+        _playerCtrl.isExpanded.value = true;
+      }
+    });
+
+    _playerCtrl.animationController = _animCtrl;
+  }
+
+  @override
+  void dispose() {
+    if (_playerCtrl.animationController == _animCtrl) {
+      _playerCtrl.animationController = null;
+    }
+    _animCtrl.dispose();
+    super.dispose();
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details, double dragDistance) {
+    if (_playerCtrl.navArgs == null || dragDistance <= 0) return;
+    final delta = (details.primaryDelta ?? 0.0) / dragDistance;
+    _animCtrl.value = (_animCtrl.value - delta).clamp(0.0, 1.0);
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    if (_playerCtrl.navArgs == null) return;
+    final velocity = details.primaryVelocity ?? 0.0;
+    if (velocity < -300) {
+      _playerCtrl.expand();
+    } else if (velocity > 300) {
+      _playerCtrl.collapse();
+    } else {
+      _snapToNearest();
+    }
+  }
+
+  void _handleDragCancel() {
+    if (_playerCtrl.navArgs == null) return;
+    if (_animCtrl.value > 0.0 && _animCtrl.value < 1.0) {
+      _snapToNearest();
+    }
+  }
+
+  void _snapToNearest() {
+    final threshold = _playerCtrl.isExpanded.value ? 0.6 : 0.2;
+    if (_animCtrl.value < threshold) {
+      _playerCtrl.collapse();
+    } else {
+      _playerCtrl.expand();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SacredColors.of(context);
+    final mediaQuery = MediaQuery.of(context);
+    final screenWidth = mediaQuery.size.width;
+    final screenHeight = mediaQuery.size.height;
+    final bottomPadding = mediaQuery.padding.bottom;
+    final totalMiniHeight = MiniPlayerBar.barHeight + bottomPadding;
+
+    return Obx(() {
+      final isActive = _playerCtrl.isActive.value;
+      final navArgs = _playerCtrl.navArgs;
+      final hasDock = isActive &&
+          _playerCtrl.hasPlayedEnough.value &&
+          navArgs != null;
+      final dragDistance = hasDock
+          ? (screenHeight - totalMiniHeight).clamp(1.0, screenHeight)
+          : screenHeight;
+
+      return PopScope(
+        canPop: !_playerCtrl.isExpanded.value,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop && _playerCtrl.isExpanded.value) {
+            _playerCtrl.collapse();
+          }
+        },
+        child: Material(
+          color: c.backgroundPrimary,
+          child: Stack(
+            children: [
+              // 1. Main home view with bottom inset while mini-player dock is active
+              AnimatedPadding(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                padding: EdgeInsets.only(
+                  bottom: hasDock ? totalMiniHeight : 0,
+                ),
+                child: widget.child,
+              ),
+
+              // 2. Unified YouTube-Music-style expandable player / docked mini bar
+              if (navArgs != null)
+                AnimatedBuilder(
+                  animation: _animCtrl,
+                  child: PrayerPage(
+                    key: ValueKey(
+                      '${navArgs.contentItem?.id ?? navArgs.title}_${navArgs.currentLang ?? ''}',
+                    ),
+                    title: navArgs.title,
+                    gurmukhiTitle: navArgs.gurmukhiTitle,
+                    audioPath: navArgs.audioPath,
+                    transcriptPath: navArgs.transcriptPath,
+                    audioIsLocalFile: navArgs.audioIsLocalFile,
+                    transcriptIsLocalFile: navArgs.transcriptIsLocalFile,
+                    contentItem: navArgs.contentItem,
+                    currentLang: navArgs.currentLang,
+                    onCollapse: _playerCtrl.collapse,
+                    onDragUpdate: (d) => _handleDragUpdate(d, dragDistance),
+                    onDragEnd: _handleDragEnd,
+                    onDragCancel: _handleDragCancel,
+                  ),
+                  builder: (context, child) {
+                    final progress = _animCtrl.value;
+
+                    if (hasDock) {
+                      final topOffset =
+                          (1.0 - progress) * (screenHeight - totalMiniHeight);
+                      final currentHeight = totalMiniHeight +
+                          progress * (screenHeight - totalMiniHeight);
+                      final miniOpacity =
+                          (1.0 - (progress / 0.25)).clamp(0.0, 1.0);
+                      final fullOpacity =
+                          ((progress - 0.10) / 0.40).clamp(0.0, 1.0);
+                      final isCollapsed =
+                          progress <= 0.0 && !_playerCtrl.isExpanded.value;
+                      final surfaceColor = Color.lerp(
+                        c.surfaceContainerLowest,
+                        c.backgroundPrimary,
+                        progress,
+                      )!;
+
+                      return Positioned(
+                        top: topOffset,
+                        left: 0,
+                        right: 0,
+                        height: currentHeight,
+                        child: ColoredBox(
+                          color: surfaceColor,
+                          child: ClipRect(
+                            child: Stack(
+                              children: [
+                                OverflowBox(
+                                  alignment: Alignment.topCenter,
+                                  minWidth: screenWidth,
+                                  maxWidth: screenWidth,
+                                  minHeight: screenHeight,
+                                  maxHeight: screenHeight,
+                                  child: Visibility(
+                                    visible: !isCollapsed,
+                                    maintainState: true,
+                                    child: IgnorePointer(
+                                      ignoring: isCollapsed || progress < 0.2,
+                                      child: Opacity(
+                                        opacity: fullOpacity,
+                                        child: child!,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                // Keep MiniPlayerBar mounted throughout the drag gesture
+                                // so upward drags past miniOpacity == 0 still receive onDragEnd.
+                                Positioned(
+                                  top: 0,
+                                  left: 0,
+                                  right: 0,
+                                  child: IgnorePointer(
+                                    ignoring: progress > 0.05,
+                                    child: Opacity(
+                                      opacity: miniOpacity,
+                                      child: MiniPlayerBar(
+                                        onTap: _playerCtrl.expand,
+                                        onVerticalDragUpdate: (d) =>
+                                            _handleDragUpdate(d, dragDistance),
+                                        onVerticalDragEnd: _handleDragEnd,
+                                        onVerticalDragCancel: _handleDragCancel,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
+                    final isHidden =
+                        progress <= 0.0 && !_playerCtrl.isExpanded.value;
+                    final topOffset = (1.0 - progress) * screenHeight;
+
+                    return Positioned(
+                      top: topOffset,
+                      left: 0,
+                      right: 0,
+                      height: screenHeight,
+                      child: Visibility(
+                        visible: !isHidden,
+                        maintainState: true,
+                        child: child!,
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+}

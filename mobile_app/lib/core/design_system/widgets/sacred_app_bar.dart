@@ -3,11 +3,18 @@ import 'package:flutter/material.dart';
 import '../tokens/colors.dart';
 
 class SacredDsAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const SacredDsAppBar({super.key, required this.title, this.actions, this.appBarStyle});
+  const SacredDsAppBar({
+    super.key,
+    required this.title,
+    this.actions,
+    this.appBarStyle,
+    this.leading,
+  });
 
   final String title;
   final List<Widget>? actions;
   final TextStyle? appBarStyle;
+  final Widget? leading;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -28,8 +35,11 @@ class SacredDsAppBar extends StatelessWidget implements PreferredSizeWidget {
       child: AppBar(
         backgroundColor: Colors.transparent,
         foregroundColor: c.textPrimary,
+        leading: leading,
         title: Text(
           title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: appBarStyle ?? const TextStyle(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
