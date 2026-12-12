@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/home_controller.dart';
 import 'package:nitnem/controllers/hukamnama_controller.dart';
 import 'package:nitnem/controllers/language_controller.dart';
+import 'package:nitnem/controllers/settings_controller.dart';
 import 'package:nitnem/controllers/streak_controller.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
@@ -71,8 +73,8 @@ class ListingScreen extends StatelessWidget {
               parent: BouncingScrollPhysics(),
             ),
             slivers: [
-              // ─── Hukamnama Card ───────────────────────────────────────────
-              SliverToBoxAdapter(child: _HukamnamaCard()),
+              // ─── Minimal Hukamnama Strip (optional via Settings) ───────────
+              const SliverToBoxAdapter(child: _MinimalHukamnamaBar()),
 
               // ─── Search Bar ───────────────────────────────────────────────
               // SliverToBoxAdapter(
@@ -161,18 +163,44 @@ class ListingScreen extends StatelessWidget {
           ContentGroupingService.getCategoryDisplayTitle(categoryId, category);
       final iconKey = category?.iconKey;
 
+      final prayerItems =
+          items.where((item) => item.type == ContentType.prayer).toList();
+
       sections.add(
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
-            child: Text(
-              title,
-              style: SacredTypography.headlineMd.copyWith(
-                color: c.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.5,
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: SacredTypography.headlineMd.copyWith(
+                      color: c.textPrimary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+                if (prayerItems.isNotEmpty &&
+                    Get.isRegistered<StreakController>())
+                  Obx(() {
+                    final completedIds =
+                        Get.find<StreakController>().todayCompletedPrayerIds;
+                    final doneCount = prayerItems
+                        .where((p) => completedIds.contains(p.id))
+                        .length;
+                    return Text(
+                      'Today · $doneCount/${prayerItems.length}',
+                      style: SacredTypography.meta.copyWith(
+                        color: doneCount == prayerItems.length
+                            ? c.primary
+                            : c.textSecondary,
+                      ),
+                    );
+                  }),
+              ],
             ),
           ),
         ),
@@ -316,135 +344,132 @@ class _QuoteCard extends StatelessWidget {
   }
 }
 
-// ── Hukamnama card ────────────────────────────────────────────────────────────
+// ── Minimal Hukamnama bar ─────────────────────────────────────────────────────
 
-class _HukamnamaCard extends StatelessWidget {
-  const _HukamnamaCard();
+class _MinimalHukamnamaBar extends StatelessWidget {
+  const _MinimalHukamnamaBar();
 
   @override
   Widget build(BuildContext context) {
+    if (!Get.isRegistered<HukamnamaController>()) {
+      return const SizedBox.shrink();
+    }
     final c = SacredColors.of(context);
     final ctrl = Get.find<HukamnamaController>();
 
     return Obx(() {
       if (!ctrl.isEnabled.value) return const SizedBox.shrink();
-      final data = ctrl.hukamnama.value;
+
+      final showOnHome = !Get.isRegistered<SettingsController>() ||
+          Get.find<SettingsController>().showHukamnamaOnHome.value;
+      if (!showOnHome) return const SizedBox.shrink();
+
+      final HukamnamaModel? data = ctrl.hukamnama.value;
+      final firstLine = data?.gurmukhi
+          .split('\n')
+          .map((l) => l.trim())
+          .firstWhere((l) => l.isNotEmpty, orElse: () => '');
 
       return Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-        child: GestureDetector(
-          onTap: data != null
-              ? () => Get.to(() => HukamnamaScreen(data: data))
-              : null,
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: c.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: c.borderGold.withValues(alpha: 0.25)),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+        child: Material(
+          color: c.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(SacredRadius.md),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(SacredRadius.md),
+            onTap: data != null
+                ? () => Get.to(() => HukamnamaScreen(data: data))
+                : null,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(SacredRadius.md),
+                border: Border.all(color: c.borderGold.withValues(alpha: 0.25)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: c.primaryAccent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(SacredRadius.sm),
+                    ),
+                    child: SvgPicture.asset(
+                      'assets/icons/ic_hukamnama.svg',
+                      colorFilter:
+                          ColorFilter.mode(c.primaryAccent, BlendMode.srcIn),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Hukamnama Sahib',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: SacredTypography.labelSm.copyWith(
+                                  color: c.primary,
+                                ),
+                              ),
+                            ),
+                            if (data != null) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                data.date,
+                                style: SacredTypography.labelSm.copyWith(
+                                  color: c.textSecondary,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          (firstLine != null && firstLine.isNotEmpty)
+                              ? firstLine
+                              : 'Loading today\'s Hukamnama...',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SacredTypography.bodySm.copyWith(
+                            color: firstLine != null
+                                ? c.textPrimary
+                                : c.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (data == null)
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.5,
+                        color: c.primaryAccent,
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: c.primaryAccent,
+                    ),
+                ],
+              ),
             ),
-            child: data == null ? _buildLoading(c) : _buildContent(c, data),
           ),
         ),
       );
     });
-  }
-
-  Widget _buildLoading(SacredColors c) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              'Hukamnama Sahib',
-              style: SacredTypography.bodySm.copyWith(
-                color: c.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const Spacer(),
-            SizedBox(
-              width: 12,
-              height: 12,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.5,
-                color: c.primaryAccent,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 13,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: c.outlineVariant.withValues(alpha: 0.25),
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-        const SizedBox(height: 7),
-        Container(
-          height: 13,
-          width: 180,
-          decoration: BoxDecoration(
-            color: c.outlineVariant.withValues(alpha: 0.25),
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildContent(SacredColors c, HukamnamaModel data) {
-    final lines =
-        data.gurmukhi.split('\n').where((l) => l.trim().isNotEmpty).toList();
-    final preview = lines.take(2).join('\n');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              'Hukamnama Sahib',
-              style: SacredTypography.bodySm.copyWith(
-                color: c.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              data.date,
-              style: SacredTypography.bodySm.copyWith(color: c.textSecondary),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Text(
-          preview,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 15,
-            height: 1.7,
-            color: c.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            Text(
-              'Read full',
-              style: SacredTypography.bodySm.copyWith(color: c.primaryAccent),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.arrow_forward_rounded, size: 14, color: c.primaryAccent),
-          ],
-        ),
-      ],
-    );
   }
 }

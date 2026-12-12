@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -108,15 +109,21 @@ class StreakController extends GetxController with WidgetsBindingObserver {
     final yesterdayKey = dateKeyFor(DateTime(today.year, today.month, today.day - 1));
 
     final completedToday = completedDates.contains(todayKey);
-    isCompletedToday.value = completedToday;
-    todayCompletedPrayerIds.assignAll(
-      _completedPrayersByDate[todayKey] ?? const [],
-    );
+    if (isCompletedToday.value != completedToday) {
+      isCompletedToday.value = completedToday;
+    }
 
-    if (_lastCompletedDate == todayKey || _lastCompletedDate == yesterdayKey) {
-      currentStreak.value = _storedStreak;
-    } else {
-      currentStreak.value = 0;
+    final nextIds = _completedPrayersByDate[todayKey] ?? const <String>[];
+    if (!listEquals(todayCompletedPrayerIds, nextIds)) {
+      todayCompletedPrayerIds.assignAll(nextIds);
+    }
+
+    final nextStreak =
+        (_lastCompletedDate == todayKey || _lastCompletedDate == yesterdayKey)
+            ? _storedStreak
+            : 0;
+    if (currentStreak.value != nextStreak) {
+      currentStreak.value = nextStreak;
     }
   }
 

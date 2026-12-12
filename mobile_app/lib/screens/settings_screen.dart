@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/app_info_controller.dart';
 import 'package:nitnem/controllers/font_size_controller.dart';
+import 'package:nitnem/controllers/hukamnama_controller.dart';
 import 'package:nitnem/controllers/language_controller.dart';
 import 'package:nitnem/controllers/quote_controller.dart';
 import 'package:nitnem/controllers/theme_controller.dart';
@@ -61,10 +62,8 @@ class SettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: SacredSpacing.marginMobile, vertical: SacredSpacing.sm),
             children: [
               ...groupedItems.entries.map((entry) {
-                return FrostedSettingsCard(
-                  title: entry.key.name.toUpperCase(),
-                  children: entry.value.map((item) {
-                    if (item.id == 'theme') {
+                final sectionChildren = entry.value.map((item) {
+                  if (item.id == 'theme') {
                       // Obx ensures the indicator updates immediately on tap
                       return Obx(() => Padding(
                         padding: const EdgeInsets.fromLTRB(SacredSpacing.marginMobile, SacredSpacing.base, SacredSpacing.marginMobile, SacredSpacing.marginMobile),
@@ -190,9 +189,22 @@ class SettingsScreen extends StatelessWidget {
                       iconAsset: item.iconAsset,
                       onTap: () => _handleMenuAction(context, item),
                     );
-                  }).toList(),
+                }).toList();
+
+                if (entry.key == SettingsSection.experience) {
+                  sectionChildren.add(_buildHomeHukamnamaToggle(c, settingsController));
+                }
+
+                return FrostedSettingsCard(
+                  title: entry.key.name.toUpperCase(),
+                  children: sectionChildren,
                 );
               }),
+              if (!groupedItems.containsKey(SettingsSection.experience))
+                FrostedSettingsCard(
+                  title: SettingsSection.experience.name.toUpperCase(),
+                  children: [_buildHomeHukamnamaToggle(c, settingsController)],
+                ),
               const SizedBox(height: SacredSpacing.marginMobile),
               Center(
                 child: Text('Version $version', style: SacredTypography.labelSm.copyWith(color: c.textSecondary)),
@@ -270,6 +282,31 @@ class SettingsScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Widget _buildHomeHukamnamaToggle(
+    SacredColors c,
+    SettingsController settingsController,
+  ) {
+    return Obx(() {
+      final featureEnabled = !Get.isRegistered<HukamnamaController>() ||
+          Get.find<HukamnamaController>().isEnabled.value;
+      if (!featureEnabled) return const SizedBox.shrink();
+
+      return SettingsTile(
+        title: 'Show Hukamnama on Home',
+        icon: Icons.auto_stories_rounded,
+        iconAsset: 'assets/icons/ic_hukamnama.svg',
+        onTap: () => settingsController.toggleShowHukamnamaOnHome(
+          !settingsController.showHukamnamaOnHome.value,
+        ),
+        trailing: Switch(
+          value: settingsController.showHukamnamaOnHome.value,
+          onChanged: settingsController.toggleShowHukamnamaOnHome,
+          activeThumbColor: c.primaryAccent,
+        ),
+      );
+    });
   }
 
   String _themeModeToString(ThemeMode mode) {

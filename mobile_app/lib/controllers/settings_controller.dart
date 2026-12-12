@@ -5,7 +5,10 @@ import 'package:nitnem/services/shared_prefs_service.dart';
 import 'package:nitnem/services/cache_service.dart';
 
 class SettingsController extends GetxController {
+  static const String _kShowHukamnamaOnHome = 'show_hukamnama_on_home';
+
   final RxBool isKeepAwakeEnabled = false.obs;
+  final RxBool showHukamnamaOnHome = true.obs;
   final RxBool isClearingCache = false.obs;
   final RxString storageUsage = 'Calculating...'.obs;
   final CacheService _cacheService = Get.find<CacheService>();
@@ -14,6 +17,8 @@ class SettingsController extends GetxController {
   void onInit() {
     super.onInit();
     isKeepAwakeEnabled.value = SharedPrefsService.getBool('keep_awake', defaultValue: false);
+    showHukamnamaOnHome.value =
+        SharedPrefsService.getBool(_kShowHukamnamaOnHome, defaultValue: true);
     refreshStorageUsage();
   }
 
@@ -31,6 +36,11 @@ class SettingsController extends GetxController {
     isKeepAwakeEnabled.value = enabled;
     SharedPrefsService.setBool('keep_awake', enabled);
     _applyKeepAwake(enabled);
+  }
+
+  void toggleShowHukamnamaOnHome(bool enabled) {
+    showHukamnamaOnHome.value = enabled;
+    SharedPrefsService.setBool(_kShowHukamnamaOnHome, enabled);
   }
 
   void _applyKeepAwake(bool enabled) {

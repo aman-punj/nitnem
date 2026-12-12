@@ -42,9 +42,11 @@ class _StreakScreenState extends State<StreakScreen> {
     super.initState();
     final now = DateTime.now();
     _displayedMonth = DateTime(now.year, now.month);
-    if (Get.isRegistered<StreakController>()) {
-      Get.find<StreakController>().refreshForToday();
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && Get.isRegistered<StreakController>()) {
+        Get.find<StreakController>().refreshForToday();
+      }
+    });
   }
 
   void _previousMonth() {

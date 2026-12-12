@@ -18,10 +18,10 @@ import 'package:nitnem/core/design_system/widgets/sacred_update_sheet.dart';
 import 'package:nitnem/models/hukamnama_model.dart';
 import 'package:nitnem/screens/hukamnama_screen.dart';
 import 'package:nitnem/screens/listing_screen.dart';
-import 'package:nitnem/screens/settings_screen.dart';
 import 'package:nitnem/screens/streak_screen.dart';
 import 'package:nitnem/core/design_system/widgets/expandable_player_overlay.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
+import 'package:nitnem/core/design_system/widgets/sacred_home_drawer.dart';
 import 'package:nitnem/controllers/notification_settings_controller.dart';
 import 'package:nitnem/services/notification_service.dart';
 import 'package:nitnem/services/share_service.dart';
@@ -196,15 +196,19 @@ class _HomeScreenState extends State<HomeScreen> {
     return ExpandablePlayerOverlay(
       child: Scaffold(
         backgroundColor: c.backgroundPrimary,
+        drawer: const SacredHomeDrawer(),
         appBar: SacredDsAppBar(
           title: 'Bani Sagar',
           appBarStyle: TextStyle(
             fontSize: 24,
             color: c.primary,
           ),
-          leading: IconButton(
-            icon: Icon(Icons.settings_rounded, color: c.primary),
-            onPressed: () => Get.to(() => const SettingsScreen()),
+          leading: Builder(
+            builder: (ctx) => IconButton(
+              icon: Icon(Icons.menu_rounded, color: c.primary),
+              tooltip: 'Open menu',
+              onPressed: () => Scaffold.of(ctx).openDrawer(),
+            ),
           ),
           actions: [
             if (Get.isRegistered<StreakController>())
