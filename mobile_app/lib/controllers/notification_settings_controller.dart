@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:nitnem/services/analytics_service.dart';
@@ -51,6 +54,18 @@ class CustomReminder {
 }
 
 class NotificationSettingsController extends GetxService {
+  NotificationSettingsController({
+    NotificationService? notificationService,
+    FirebaseFirestore? firestore,
+    AnalyticsService? analyticsService,
+  })  : _svcOverride = notificationService,
+        _firestoreOverride = firestore,
+        _analyticsOverride = analyticsService;
+
+  final NotificationService? _svcOverride;
+  final FirebaseFirestore? _firestoreOverride;
+  final AnalyticsService? _analyticsOverride;
+
   // SharedPrefs keys
   static const _kMorningEnabled = 'notif_morning_enabled';
   static const _kMorningTime = 'notif_morning_time';
@@ -89,13 +104,37 @@ class NotificationSettingsController extends GetxService {
   String _morningMsg = 'Time for your morning Nitnem';
   String _eveningMsg = 'Time for your evening Nitnem';
 
-  NotificationService get _svc => Get.find<NotificationService>();
+  NotificationService get _svc => _svcOverride ?? Get.find<NotificationService>();
 
-  Future<NotificationSettingsController> init() async {
+  FirebaseFirestore? get _firestore {
+    if (_firestoreOverride != null) return _firestoreOverride;
+    if (Firebase.apps.isEmpty) return null;
+    return FirebaseFirestore.instance;
+  }
+
+  AnalyticsService? get _analytics {
+    if (_analyticsOverride != null) return _analyticsOverride;
+    return Get.isRegistered<AnalyticsService>() ? Get.find<AnalyticsService>() : null;
+  }
+
+  Future<NotificationSettingsController> init({bool syncRemote = true}) async {
     _loadFromPrefs();
-    await _syncFromFirestore();
-    await _applyAllSchedules();
+    // Apply local notification schedules immediately so offline startup or
+    // slow Firestore/FCM calls never block or drop user reminders.
+    await _applyLocalSchedules();
+    if (syncRemote) {
+      await _syncRemoteAndReschedule();
+    }
     return this;
+  }
+
+  Future<void> _syncRemoteAndReschedule() async {
+    final changed = await _syncFromFirestore();
+    if (changed) {
+      await _safeRun('reschedule morning after sync', _applyMorning);
+      await _safeRun('reschedule evening after sync', _applyEvening);
+    }
+    await _applyFcmSubscriptions();
   }
 
   void _loadFromPrefs() {
@@ -130,35 +169,52 @@ class NotificationSettingsController extends GetxService {
 
   // Syncs server-defined defaults. Message text always updates.
   // Notification times only update if the user has not customised them.
-  Future<void> _syncFromFirestore() async {
+  Future<bool> _syncFromFirestore() async {
+    final firestore = _firestore;
+    if (firestore == null) return false;
     try {
-      final doc = await FirebaseFirestore.instance
+      final doc = await firestore
           .collection('settings')
           .doc('notifications')
           .get()
           .timeout(const Duration(seconds: 5));
-      if (!doc.exists) return;
+      if (!doc.exists) return false;
       final data = doc.data()!;
       final prefs = SharedPrefsService.instance;
+      var changed = false;
 
-      if (data['morning_message'] is String) {
+      if (data['morning_message'] is String &&
+          data['morning_message'] != _morningMsg) {
         _morningMsg = data['morning_message'] as String;
         await prefs.setString(_kMorningMsg, _morningMsg);
+        changed = true;
       }
-      if (data['evening_message'] is String) {
+      if (data['evening_message'] is String &&
+          data['evening_message'] != _eveningMsg) {
         _eveningMsg = data['evening_message'] as String;
         await prefs.setString(_kEveningMsg, _eveningMsg);
+        changed = true;
       }
       if (!morningUserSetTime.value && data['morning_time'] is String) {
-        morningTime.value = _parseTime(data['morning_time'] as String);
+        final next = _parseTime(data['morning_time'] as String);
+        if (next != morningTime.value) {
+          morningTime.value = next;
+          changed = true;
+        }
         await prefs.setString(_kMorningTime, data['morning_time'] as String);
       }
       if (!eveningUserSetTime.value && data['evening_time'] is String) {
-        eveningTime.value = _parseTime(data['evening_time'] as String);
+        final next = _parseTime(data['evening_time'] as String);
+        if (next != eveningTime.value) {
+          eveningTime.value = next;
+          changed = true;
+        }
         await prefs.setString(_kEveningTime, data['evening_time'] as String);
       }
+      return changed;
     } catch (e) {
       debugPrint('Notification settings Firestore sync failed: $e');
+      return false;
     }
   }
 
@@ -168,7 +224,7 @@ class NotificationSettingsController extends GetxService {
     morningEnabled.value = val;
     await SharedPrefsService.setBool(_kMorningEnabled, val);
     await _applyMorning();
-    Get.find<AnalyticsService>().logReminderToggled(type: 'morning', enabled: val);
+    _analytics?.logReminderToggled(type: 'morning', enabled: val);
   }
 
   Future<void> setMorningTime(TimeOfDay time) async {
@@ -184,7 +240,7 @@ class NotificationSettingsController extends GetxService {
     eveningEnabled.value = val;
     await SharedPrefsService.setBool(_kEveningEnabled, val);
     await _applyEvening();
-    Get.find<AnalyticsService>().logReminderToggled(type: 'evening', enabled: val);
+    _analytics?.logReminderToggled(type: 'evening', enabled: val);
   }
 
   Future<void> setEveningTime(TimeOfDay time) async {
@@ -200,7 +256,7 @@ class NotificationSettingsController extends GetxService {
     kumnaamaEnabled.value = val;
     await SharedPrefsService.setBool(_kKumnaamaEnabled, val);
     await _applyKumnama();
-    Get.find<AnalyticsService>().logReminderToggled(type: 'kumnama', enabled: val);
+    _analytics?.logReminderToggled(type: 'kumnama', enabled: val);
   }
 
   Future<void> setAnnouncementEnabled(bool val) async {
@@ -223,13 +279,31 @@ class NotificationSettingsController extends GetxService {
   // ── Schedule helpers ──────────────────────────────────────────────────────
 
   Future<void> _applyAllSchedules() async {
-    await _applyMorning();
-    await _applyEvening();
-    await _applyKumnama();
-    await _applyAnnouncement();
-    await _applyLive();
+    await _applyLocalSchedules();
+    await _applyFcmSubscriptions();
+  }
+
+  Future<void> _applyLocalSchedules() async {
+    await _safeRun('morning reminder', _applyMorning);
+    await _safeRun('evening reminder', _applyEvening);
     for (final r in customReminders) {
-      await _applyCustomReminder(r);
+      await _safeRun('custom reminder ${r.id}', () => _applyCustomReminder(r));
+    }
+  }
+
+  Future<void> _applyFcmSubscriptions() async {
+    await Future.wait([
+      _safeRun('hukamnama topic', _applyKumnama),
+      _safeRun('announcement topic', _applyAnnouncement),
+      _safeRun('live topic', _applyLive),
+    ]);
+  }
+
+  Future<void> _safeRun(String label, Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e) {
+      debugPrint('Failed $label: $e');
     }
   }
 
@@ -312,7 +386,12 @@ class NotificationSettingsController extends GetxService {
   }
 
   int _nextCustomId() {
-    final next = (SharedPrefsService.instance.getInt(_kCustomIdCounter) ?? 99) + 1;
+    final stored = SharedPrefsService.instance.getInt(_kCustomIdCounter) ?? 99;
+    final maxExisting = customReminders.fold<int>(
+      99,
+      (prev, r) => math.max(prev, r.id),
+    );
+    final next = math.max(stored, maxExisting) + 1;
     SharedPrefsService.instance.setInt(_kCustomIdCounter, next);
     return next;
   }
@@ -327,7 +406,7 @@ class NotificationSettingsController extends GetxService {
     customReminders.add(r);
     await _saveCustomReminders();
     await _applyCustomReminder(r);
-    Get.find<AnalyticsService>().logCustomReminderAdded();
+    _analytics?.logCustomReminderAdded();
   }
 
   Future<void> toggleCustomReminder(int id) async {
