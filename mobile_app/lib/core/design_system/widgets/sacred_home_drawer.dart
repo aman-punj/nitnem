@@ -21,37 +21,12 @@ import '../tokens/typography.dart';
 class SacredHomeDrawer extends StatelessWidget {
   const SacredHomeDrawer({super.key});
 
-  static const _weekdayNames = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
-
-  static const _monthNames = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final c = SacredColors.of(context);
     final now = DateTime.now();
     final drawerWidth =
-        (MediaQuery.sizeOf(context).width * 0.84).clamp(280.0, 336.0);
+        (MediaQuery.sizeOf(context).width * 0.80).clamp(276.0, 324.0);
 
     return Drawer(
       width: drawerWidth,
@@ -76,19 +51,19 @@ class SacredHomeDrawer extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildHeader(context, c, now),
+              _buildHeader(context, c),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(
                     SacredSpacing.gutter,
-                    SacredSpacing.xs,
+                    0,
                     SacredSpacing.gutter,
-                    SacredSpacing.gutter,
+                    SacredSpacing.sm,
                   ),
                   children: [
                     if (Get.isRegistered<StreakController>()) ...[
                       _DrawerStreakCard(now: now),
-                      const SizedBox(height: SacredSpacing.sm),
+                      const SizedBox(height: 10),
                     ],
                     if (Get.isRegistered<HukamnamaController>())
                       const _DrawerHukamnamaCard(),
@@ -103,29 +78,27 @@ class SacredHomeDrawer extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, SacredColors c, DateTime now) {
+  Widget _buildHeader(BuildContext context, SacredColors c) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateText =
-        '${_weekdayNames[now.weekday - 1]}, ${now.day} ${_monthNames[now.month - 1]}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         SacredSpacing.gutter,
+        SacredSpacing.base,
+        SacredSpacing.gutter,
         SacredSpacing.sm,
-        SacredSpacing.gutter,
-        SacredSpacing.gutter,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 42,
-            height: 42,
-            padding: const EdgeInsets.all(6),
+            width: 34,
+            height: 34,
+            padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(SacredRadius.md),
+              borderRadius: BorderRadius.circular(SacredRadius.sm),
               color: c.surfaceContainerLow,
               border: Border.all(
-                color: c.borderGold.withValues(alpha: 0.28),
+                color: c.borderGold.withValues(alpha: 0.25),
               ),
             ),
             child: Image.asset(
@@ -136,37 +109,21 @@ class SacredHomeDrawer extends StatelessWidget {
               errorBuilder: (context, error, stackTrace) => Icon(
                 Icons.spa_rounded,
                 color: c.primaryAccent,
-                size: 22,
+                size: 18,
               ),
             ),
           ),
-          const SizedBox(width: SacredSpacing.sm),
+          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Bani Sagar',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SacredTypography.headlineLgMobile.copyWith(
-                    color: c.primary,
-                    fontWeight: FontWeight.w600,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  dateText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SacredTypography.meta.copyWith(
-                    color: c.textSecondary,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
+            child: Text(
+              'Bani Sagar',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: SacredTypography.headlineLgMobile.copyWith(
+                color: c.primary,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(width: SacredSpacing.base),
@@ -174,8 +131,8 @@ class SacredHomeDrawer extends StatelessWidget {
             borderRadius: BorderRadius.circular(SacredRadius.full),
             onTap: () => Navigator.of(context).pop(),
             child: Container(
-              width: 32,
-              height: 32,
+              width: 30,
+              height: 30,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: c.surfaceContainerLow,
@@ -183,7 +140,7 @@ class SacredHomeDrawer extends StatelessWidget {
               child: Icon(
                 Icons.close_rounded,
                 color: c.textSecondary,
-                size: 18,
+                size: 17,
               ),
             ),
           ),
@@ -198,7 +155,7 @@ class SacredHomeDrawer extends StatelessWidget {
         SacredSpacing.gutter,
         SacredSpacing.xs,
         SacredSpacing.gutter,
-        SacredSpacing.sm,
+        SacredSpacing.base,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -215,7 +172,7 @@ class SacredHomeDrawer extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: SacredSpacing.base),
+          const SizedBox(height: SacredSpacing.xs),
           _DrawerNavItem(
             iconAsset: 'assets/icons/ic_bell.svg',
             label: 'Reminders',
@@ -260,14 +217,14 @@ class _DrawerNavItem extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: SacredSpacing.base,
-            vertical: 10,
+            vertical: 8,
           ),
           child: Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
-                padding: const EdgeInsets.all(8),
+                width: 30,
+                height: 30,
+                padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
                   color: c.primaryAccent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(SacredRadius.sm),
@@ -278,21 +235,21 @@ class _DrawerNavItem extends StatelessWidget {
                       ColorFilter.mode(c.primaryAccent, BlendMode.srcIn),
                 ),
               ),
-              const SizedBox(width: SacredSpacing.sm),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   label,
                   style: SacredTypography.bodyMd.copyWith(
                     color: c.textPrimary,
                     fontWeight: FontWeight.w500,
-                    fontSize: 15,
+                    fontSize: 14,
                   ),
                 ),
               ),
               Icon(
                 Icons.chevron_right_rounded,
                 color: c.textSecondary,
-                size: 20,
+                size: 18,
               ),
             ],
           ),
@@ -352,9 +309,9 @@ class _DrawerStreakCard extends StatelessWidget {
             Get.to(() => const StreakScreen());
           },
           child: Container(
-            padding: const EdgeInsets.all(SacredSpacing.gutter),
+            padding: const EdgeInsets.all(SacredSpacing.sm),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(SacredRadius.lg),
+              borderRadius: BorderRadius.circular(SacredRadius.md),
               border: Border.all(
                 color: c.borderGold.withValues(alpha: 0.28),
               ),
@@ -365,19 +322,19 @@ class _DrawerStreakCard extends StatelessWidget {
                 Row(
                   children: [
                     Container(
-                      width: 36,
-                      height: 36,
+                      width: 30,
+                      height: 30,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: c.primaryAccent.withValues(alpha: 0.14),
                       ),
                       child: Icon(
                         Icons.spa_rounded,
-                        size: 18,
+                        size: 16,
                         color: c.primaryAccent,
                       ),
                     ),
-                    const SizedBox(width: SacredSpacing.sm),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,20 +345,18 @@ class _DrawerStreakCard extends StatelessWidget {
                                 : 'Start Your Streak',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: SacredTypography.bodyMd.copyWith(
+                            style: SacredTypography.bodySm.copyWith(
                               color: c.textPrimary,
                               fontWeight: FontWeight.w600,
-                              fontSize: 15,
                             ),
                           ),
-                          const SizedBox(height: 1),
                           Text(
                             completionLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: SacredTypography.meta.copyWith(
                               color: c.textSecondary,
-                              fontSize: 12.5,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -410,21 +365,21 @@ class _DrawerStreakCard extends StatelessWidget {
                     Icon(
                       Icons.chevron_right_rounded,
                       color: c.primaryAccent,
-                      size: 20,
+                      size: 18,
                     ),
                   ],
                 ),
-                const SizedBox(height: SacredSpacing.sm),
+                const SizedBox(height: 10),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(SacredRadius.full),
                   child: LinearProgressIndicator(
                     value: progress,
-                    minHeight: 4,
+                    minHeight: 3,
                     backgroundColor: c.surfaceContainerHigh,
                     valueColor: AlwaysStoppedAnimation<Color>(c.primaryAccent),
                   ),
                 ),
-                const SizedBox(height: SacredSpacing.sm),
+                const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: List.generate(7, (index) {
@@ -441,8 +396,8 @@ class _DrawerStreakCard extends StatelessWidget {
                     return Column(
                       children: [
                         Container(
-                          width: 26,
-                          height: 26,
+                          width: 22,
+                          height: 22,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: isDone
@@ -451,23 +406,23 @@ class _DrawerStreakCard extends StatelessWidget {
                             border: isToday && !isDone
                                 ? Border.all(
                                     color: c.primaryAccent,
-                                    width: 1.4,
+                                    width: 1.3,
                                   )
                                 : null,
                           ),
                           child: isDone
                               ? Icon(
                                   Icons.check_rounded,
-                                  size: 14,
+                                  size: 13,
                                   color: c.onPrimary,
                                 )
                               : null,
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 4),
                         Text(
                           _dayLetters[index],
                           style: SacredTypography.labelSm.copyWith(
-                            fontSize: 10.5,
+                            fontSize: 10,
                             fontWeight:
                                 isToday ? FontWeight.w700 : FontWeight.w500,
                             color: isToday ? c.primary : c.textSecondary,
@@ -516,9 +471,9 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                 }
               : null,
           child: Container(
-            padding: const EdgeInsets.all(SacredSpacing.gutter),
+            padding: const EdgeInsets.all(SacredSpacing.sm),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(SacredRadius.lg),
+              borderRadius: BorderRadius.circular(SacredRadius.md),
               border: Border.all(
                 color: c.borderGold.withValues(alpha: 0.22),
               ),
@@ -530,12 +485,12 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                   children: [
                     SvgPicture.asset(
                       'assets/icons/ic_hukamnama.svg',
-                      width: 15,
-                      height: 15,
+                      width: 14,
+                      height: 14,
                       colorFilter:
                           ColorFilter.mode(c.primary, BlendMode.srcIn),
                     ),
-                    const SizedBox(width: 7),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         'HUKAMNAMA SAHIB',
@@ -543,8 +498,8 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: SacredTypography.labelSm.copyWith(
                           color: c.primary,
-                          fontSize: 11,
-                          letterSpacing: 1.1,
+                          fontSize: 10.5,
+                          letterSpacing: 1.0,
                         ),
                       ),
                     ),
@@ -555,7 +510,7 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                         style: SacredTypography.labelSm.copyWith(
                           color: c.textSecondary,
                           fontWeight: FontWeight.w400,
-                          fontSize: 11,
+                          fontSize: 10.5,
                         ),
                       )
                     else
@@ -569,20 +524,20 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: SacredSpacing.sm),
+                const SizedBox(height: 6),
                 Text(
                   previewLines ?? 'Loading today\'s Hukamnama...',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 15,
-                    height: 1.65,
+                    fontSize: 14,
+                    height: 1.55,
                     color:
                         previewLines != null ? c.textPrimary : c.textSecondary,
                   ),
                 ),
                 if (data != null) ...[
-                  const SizedBox(height: SacredSpacing.sm),
+                  const SizedBox(height: 6),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -590,13 +545,13 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                         'Read full Hukamnama',
                         style: SacredTypography.meta.copyWith(
                           color: c.primaryAccent,
-                          fontSize: 12.5,
+                          fontSize: 12,
                         ),
                       ),
                       const SizedBox(width: 4),
                       Icon(
                         Icons.arrow_forward_rounded,
-                        size: 14,
+                        size: 13,
                         color: c.primaryAccent,
                       ),
                     ],
