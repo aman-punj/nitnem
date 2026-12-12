@@ -8,7 +8,7 @@ import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/focus_transcript_line.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_loader.dart';
-import 'package:nitnem/core/design_system/widgets/sacred_segmented_control.dart';
+import 'package:nitnem/core/design_system/widgets/sacred_mode_toggle.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../controllers/prayer_controller.dart';
@@ -17,7 +17,7 @@ import '../services/local_content_service.dart';
 import '../services/transcript_sync_engine.dart';
 import '../services/transcript_sync_service.dart';
 
-class PrayerPage extends StatelessWidget {
+class PrayerPage extends StatefulWidget {
   final String title;
   final String? gurmukhiTitle;
   final String audioPath;
@@ -26,6 +26,10 @@ class PrayerPage extends StatelessWidget {
   final bool transcriptIsLocalFile;
   final ContentItem? contentItem;
   final String? currentLang;
+  final VoidCallback? onCollapse;
+  final GestureDragUpdateCallback? onDragUpdate;
+  final GestureDragEndCallback? onDragEnd;
+  final GestureDragCancelCallback? onDragCancel;
 
   const PrayerPage({
     super.key,
@@ -37,60 +41,128 @@ class PrayerPage extends StatelessWidget {
     this.transcriptIsLocalFile = false,
     this.contentItem,
     this.currentLang,
+    this.onCollapse,
+    this.onDragUpdate,
+    this.onDragEnd,
+    this.onDragCancel,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final c = SacredColors.of(context);
-    // Never replace an existing controller — it carries _contentLoaded = true
-    // and the live audio state. Replacing it (which Get.put does on re-builds
-    // during page transition animations) resets that flag and restarts audio.
-    final controller = Get.isRegistered<PrayerController>(tag: title)
-        ? Get.find<PrayerController>(tag: title)
+  State<PrayerPage> createState() => _PrayerPageState();
+}
+
+class _PrayerPageState extends State<PrayerPage> {
+  late PrayerController controller;
+  late String _controllerTag;
+
+  PrayerController _resolveController() {
+    _controllerTag = widget.contentItem?.id ?? widget.title;
+    return Get.isRegistered<PrayerController>(tag: _controllerTag)
+        ? Get.find<PrayerController>(tag: _controllerTag)
         : Get.put<PrayerController>(
             PrayerController(
               transcriptSyncEngine: const TranscriptSyncEngine(),
               syncService: Get.find<TranscriptSyncService>(),
               localContentService: Get.find<LocalContentService>(),
             ),
-            tag: title,
+            tag: _controllerTag,
           );
+  }
 
+  void _scheduleLoadContent() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.prayerTitle.value = title;
+      if (!mounted) return;
+      controller.prayerTitle.value = widget.title;
       controller.loadContent(
-        audioPath: audioPath,
-        transcriptPath: transcriptPath,
-        audioIsLocalFile: audioIsLocalFile,
-        transcriptIsLocalFile: transcriptIsLocalFile,
-        item: contentItem,
-        currentLang: currentLang,
+        audioPath: widget.audioPath,
+        transcriptPath: widget.transcriptPath,
+        audioIsLocalFile: widget.audioIsLocalFile,
+        transcriptIsLocalFile: widget.transcriptIsLocalFile,
+        item: widget.contentItem,
+        currentLang: widget.currentLang,
       );
     });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    controller = _resolveController();
+    _scheduleLoadContent();
+  }
+
+  @override
+  void didUpdateWidget(covariant PrayerPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final newTag = widget.contentItem?.id ?? widget.title;
+    if (newTag != _controllerTag) {
+      controller = _resolveController();
+    }
+    if (oldWidget.title != widget.title ||
+        oldWidget.audioPath != widget.audioPath ||
+        oldWidget.transcriptPath != widget.transcriptPath ||
+        oldWidget.currentLang != widget.currentLang ||
+        oldWidget.contentItem?.id != widget.contentItem?.id) {
+      _scheduleLoadContent();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SacredColors.of(context);
+
+    final handleClose = widget.onCollapse ?? () {
+      if (Get.isRegistered<MiniPlayerController>()) {
+        Get.find<MiniPlayerController>().collapse();
+      } else {
+        Navigator.maybePop(context);
+      }
+    };
 
     return Scaffold(
       backgroundColor: c.backgroundPrimary,
-      appBar: SacredDsAppBar(
-        title: title,
-        appBarStyle: SacredTypography.headlineMd.copyWith(
-          color: c.primaryAccent,
-          fontWeight: FontWeight.w700,
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: SacredSpacing.base),
-            child: Obx(() => SacredSegmentedControl<PrimaryMode>(
-              segments: const {
-                PrimaryMode.audio: 'Audio',
-                PrimaryMode.focus: 'Focus',
-              },
-              selected: controller.primaryMode.value,
-              onSelected: controller.setPrimaryMode,
-              isSecondary: true,
-            )),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: GestureDetector(
+          onVerticalDragUpdate: widget.onDragUpdate,
+          onVerticalDragEnd: widget.onDragEnd,
+          onVerticalDragCancel: widget.onDragCancel,
+          behavior: HitTestBehavior.opaque,
+          child: SacredDsAppBar(
+            title: widget.title,
+            leading: IconButton(
+              icon: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 28,
+                color: c.primaryAccent,
+              ),
+              onPressed: handleClose,
+            ),
+            appBarStyle: SacredTypography.headlineMd.copyWith(
+              color: c.primaryAccent,
+              fontWeight: FontWeight.w700,
+            ),
+            actions: [
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: SacredSpacing.base),
+                  child: Obx(() {
+                    final isAudio =
+                        controller.primaryMode.value == PrimaryMode.audio;
+                    return SacredModeToggle(
+                      isAudio: isAudio,
+                      onToggle: () => controller.setPrimaryMode(
+                        isAudio ? PrimaryMode.focus : PrimaryMode.audio,
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
+
       body: Obx(() {
         if (controller.isLoading.value) {
           return SacredLoader(text: controller.loadingMessage.value);
@@ -102,7 +174,7 @@ class PrayerPage extends StatelessWidget {
 
             return Column(
               children: [
-                Flexible(
+                Expanded(
                   child: Stack(
                     children: [
                       ScrollablePositionedList.builder(
@@ -205,25 +277,30 @@ class PrayerPage extends StatelessWidget {
   }
 
   Widget _buildPlayer(BuildContext context, SacredColors c, PrayerController controller) {
-    return Container(
+    return GestureDetector(
       key: const ValueKey('audio_player'),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.surfaceContainerLowest,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(SacredRadius.lg)),
-        border: Border(
-          top: BorderSide(color: c.primaryAccent.withValues(alpha: 0.12), width: 0.5),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: c.primaryAccent.withValues(alpha: 0.08),
-            blurRadius: 32,
-            spreadRadius: -4,
-            offset: const Offset(0, -8),
+      onVerticalDragUpdate: widget.onDragUpdate,
+      onVerticalDragEnd: widget.onDragEnd,
+      onVerticalDragCancel: widget.onDragCancel,
+      behavior: HitTestBehavior.translucent,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: c.surfaceContainerLowest,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(SacredRadius.lg)),
+          border: Border(
+            top: BorderSide(color: c.primaryAccent.withValues(alpha: 0.12), width: 0.5),
           ),
-        ],
-      ),
-      child: SafeArea(
+          boxShadow: [
+            BoxShadow(
+              color: c.primaryAccent.withValues(alpha: 0.08),
+              blurRadius: 32,
+              spreadRadius: -4,
+              offset: const Offset(0, -8),
+            ),
+          ],
+        ),
+        child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -235,34 +312,42 @@ class PrayerPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Progress slider — inherits SliderTheme from ThemeData
-              Slider(
-                min: 0,
-                max: controller.totalDuration.value.inMilliseconds.toDouble(),
-                value: controller.currentPosition.value.inMilliseconds
-                    .clamp(0, controller.totalDuration.value.inMilliseconds)
-                    .toDouble(),
-                onChanged: (value) => controller.seekToWithDebounce(
-                    Duration(milliseconds: value.toInt())),
-              ),
-
-              // Time labels
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: SacredSpacing.xs),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Progress slider + time labels
+              Obx(() {
+                final totalMs = controller.totalDuration.value.inMilliseconds;
+                final posMs = controller.currentPosition.value.inMilliseconds
+                    .clamp(0, totalMs > 0 ? totalMs : 0);
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      controller.formatDuration(controller.currentPosition.value),
-                      style: SacredTypography.labelSm.copyWith(color: c.textSecondary),
+                    Slider(
+                      min: 0,
+                      max: totalMs > 0 ? totalMs.toDouble() : 0.0,
+                      value: posMs.toDouble(),
+                      onChanged: totalMs > 0
+                          ? (value) => controller.seekToWithDebounce(
+                              Duration(milliseconds: value.toInt()))
+                          : null,
                     ),
-                    Text(
-                      controller.formatDuration(controller.totalDuration.value),
-                      style: SacredTypography.labelSm.copyWith(color: c.textSecondary),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: SacredSpacing.xs),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            controller.formatDuration(controller.currentPosition.value),
+                            style: SacredTypography.labelSm.copyWith(color: c.textSecondary),
+                          ),
+                          Text(
+                            controller.formatDuration(controller.totalDuration.value),
+                            style: SacredTypography.labelSm.copyWith(color: c.textSecondary),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                ),
-              ),
+                );
+              }),
               const SizedBox(height: SacredSpacing.sm),
 
               // Playback controls
@@ -274,7 +359,7 @@ class PrayerPage extends StatelessWidget {
                     children: [
                       _iconBtn(Icons.replay_10_rounded, c.textPrimary, 26, controller.skipBackward),
                       const SizedBox(width: SacredSpacing.xxl),
-                      _playPauseButton(c, controller),
+                      Obx(() => _playPauseButton(c, controller)),
                       const SizedBox(width: SacredSpacing.xxl),
                       _iconBtn(Icons.forward_10_rounded, c.textPrimary, 26, controller.skipForward),
                     ],
@@ -293,6 +378,7 @@ class PrayerPage extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

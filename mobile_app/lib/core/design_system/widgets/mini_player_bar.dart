@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../controllers/mini_player_controller.dart';
-import '../../../screens/prayer_page.dart';
 import '../tokens/colors.dart';
 import '../tokens/radius.dart';
 import '../tokens/spacing.dart';
@@ -11,7 +10,20 @@ import '../tokens/typography.dart';
 import 'cached_svg_image.dart';
 
 class MiniPlayerBar extends StatelessWidget {
-  const MiniPlayerBar({super.key});
+  static const double barHeight = 60.0;
+
+  final VoidCallback? onTap;
+  final GestureDragUpdateCallback? onVerticalDragUpdate;
+  final GestureDragEndCallback? onVerticalDragEnd;
+  final GestureDragCancelCallback? onVerticalDragCancel;
+
+  const MiniPlayerBar({
+    super.key,
+    this.onTap,
+    this.onVerticalDragUpdate,
+    this.onVerticalDragEnd,
+    this.onVerticalDragCancel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,130 +39,97 @@ class MiniPlayerBar extends StatelessWidget {
           : 0.0;
 
       return GestureDetector(
-        onTap: () => _openPrayerPage(context, ctrl),
+        onTap: onTap ?? ctrl.expand,
+        onVerticalDragUpdate: onVerticalDragUpdate,
+        onVerticalDragEnd: onVerticalDragEnd,
+        onVerticalDragCancel: onVerticalDragCancel,
         behavior: HitTestBehavior.opaque,
-        child: Container(
-          decoration: BoxDecoration(
-            color: c.surfaceContainerLowest,
-            border: Border(
-              top: BorderSide(
-                color: c.primaryAccent.withValues(alpha: 0.12),
-                width: 0.5,
-              ),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: c.primaryAccent.withValues(alpha: 0.08),
-                blurRadius: 28,
-                spreadRadius: -4,
-                offset: const Offset(0, -8),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Progress bar
-              _ProgressBar(progress: progress, c: c),
-
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    SacredSpacing.gutter,
-                    SacredSpacing.sm,
-                    SacredSpacing.gutter,
-                    SacredSpacing.sm,
-                  ),
-                  child: Row(
-                    children: [
-                      _Thumbnail(url: ctrl.thumbnailUrl.value, c: c),
-                      const SizedBox(width: SacredSpacing.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              ctrl.prayerTitle.value,
-                              style: SacredTypography.bodyMd.copyWith(
-                                color: c.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${ctrl.formatDuration(ctrl.position.value)}'
-                              ' / '
-                              '${ctrl.formatDuration(ctrl.totalDuration.value)}',
-                              style: SacredTypography.meta.copyWith(
-                                color: c.textSecondary.withValues(alpha: 0.7),
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: SacredSpacing.sm),
-                      _PlayPauseButton(ctrl: ctrl, c: c),
-                      const SizedBox(width: 4),
-                      GestureDetector(
-                        onTap: ctrl.dismiss,
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: c.textSecondary.withValues(alpha: 0.5),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+        child: Material(
+          color: c.surfaceContainerLowest,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: c.primaryAccent.withValues(alpha: 0.14),
+                  width: 0.5,
                 ),
               ),
-            ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Top Mini Progress bar
+                _ProgressBar(progress: progress, c: c),
+
+                SafeArea(
+                  top: false,
+                  child: SizedBox(
+                    height: barHeight - 2,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SacredSpacing.gutter,
+                      ),
+                      child: Row(
+                        children: [
+                          _Thumbnail(url: ctrl.thumbnailUrl.value, c: c),
+                          const SizedBox(width: SacredSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  ctrl.prayerTitle.value,
+                                  style: SacredTypography.bodyMd.copyWith(
+                                    color: c.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${ctrl.formatDuration(ctrl.position.value)}'
+                                  ' / '
+                                  '${ctrl.formatDuration(ctrl.totalDuration.value)}',
+                                  style: SacredTypography.meta.copyWith(
+                                    color: c.textSecondary.withValues(alpha: 0.7),
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: SacredSpacing.sm),
+                          _PlayPauseButton(ctrl: ctrl, c: c),
+                          const SizedBox(width: 4),
+                          GestureDetector(
+                            onTap: ctrl.dismiss,
+                            behavior: HitTestBehavior.opaque,
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: c.textSecondary.withValues(alpha: 0.5),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
     });
   }
-
-  void _openPrayerPage(BuildContext context, MiniPlayerController ctrl) {
-    final args = ctrl.navArgs;
-    if (args == null) return;
-
-    Navigator.of(context).push(
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => PrayerPage(
-          title: args.title,
-          gurmukhiTitle: args.gurmukhiTitle,
-          audioPath: args.audioPath,
-          transcriptPath: args.transcriptPath,
-          audioIsLocalFile: args.audioIsLocalFile,
-          transcriptIsLocalFile: args.transcriptIsLocalFile,
-          contentItem: args.contentItem,
-          currentLang: args.currentLang,
-        ),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 1),
-              end: Offset.zero,
-            ).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-            ),
-            child: child,
-          );
-        },
-        transitionDuration: const Duration(milliseconds: 380),
-      ),
-    );
-  }
 }
+
 
 class _ProgressBar extends StatelessWidget {
   const _ProgressBar({required this.progress, required this.c});

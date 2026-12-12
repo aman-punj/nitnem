@@ -58,6 +58,7 @@ class SacredSegmentedControl<T> extends StatelessWidget {
                       : null,
                 ),
                 child: Center(
+                  heightFactor: 1.0,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(

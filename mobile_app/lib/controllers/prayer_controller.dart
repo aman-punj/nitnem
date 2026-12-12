@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:just_audio_background/just_audio_background.dart' show MediaItem;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
@@ -18,6 +17,7 @@ import '../services/transcript_parser.dart';
 import '../services/transcript_sync_engine.dart';
 import '../services/transcript_sync_service.dart';
 import '../services/audio_playback_service.dart';
+import '../core/design_system/widgets/sacred_snack_bar.dart';
 
 enum PrimaryMode { audio, focus }
 
@@ -26,12 +26,15 @@ class PrayerController extends GetxController {
     required this.transcriptSyncEngine,
     TranscriptSyncService? syncService,
     LocalContentService? localContentService,
+    Future<void>? audioReady,
   })  : _syncService = syncService,
-        _localContentService = localContentService;
+        _localContentService = localContentService,
+        _audioReady = audioReady;
 
   final TranscriptSyncEngine transcriptSyncEngine;
   final TranscriptSyncService? _syncService;
   final LocalContentService? _localContentService;
+  final Future<void>? _audioReady;
 
   // Shared singleton player from DI — NOT disposed by this controller.
   late final AudioPlaybackService _playbackService;
@@ -68,6 +71,10 @@ class PrayerController extends GetxController {
   Timer? _seekDebounce;
 
   bool _contentLoaded = false;
+  bool _isLoadingContent = false;
+  String? _loadedAudioPath;
+  String? _loadedContentKey;
+  String? _loadedLang;
 
   AudioPlayer get player => _playbackService.player;
 
@@ -76,6 +83,10 @@ class PrayerController extends GetxController {
     super.onInit();
 
     _playbackService = Get.find<AudioPlaybackService>();
+    currentPosition.value = _playbackService.currentPosition.value;
+    totalDuration.value = _playbackService.totalDuration.value;
+    isPlaying.value = _playbackService.isPlaying.value;
+    playbackSpeed.value = _playbackService.playbackSpeed.value;
 
     _subs.add(_playbackService.currentPosition.listen((position) {
       currentPosition.value = position;
@@ -175,15 +186,15 @@ class PrayerController extends GetxController {
     if (mode == PrimaryMode.audio) {
       if (!hasTimings.value && !hasShownSyncWarning.value) {
         hasShownSyncWarning.value = true;
-        Get.snackbar(
-          'Sync Unavailable',
-          'Lyric synchronization is not available for this prayer.',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.black.withValues(alpha: 0.7),
-          colorText: Colors.white,
-          margin: const EdgeInsets.all(20),
-          duration: const Duration(seconds: 3),
-        );
+        final ctx = Get.context;
+        if (ctx != null) {
+          showSacredSnackBar(
+            ctx,
+            'Lyric synchronization is not available for this prayer.',
+            icon: Icons.music_off_rounded,
+            duration: const Duration(seconds: 3),
+          );
+        }
       }
 
       // Sync audio to what was centered in Focus mode
@@ -230,39 +241,31 @@ class PrayerController extends GetxController {
     ContentItem? item,
     String? currentLang,
   }) async {
-    if (_contentLoaded) return;
+    if (_isLoadingContent) return;
 
-    // skipAudio=true means the audio is already running in the player (same
-    // prayer re-opened from mini bar). We still need to load the transcript.
-    bool skipAudio = false;
+    final candidateKey = item?.id ??
+        (_loadedAudioPath?.isNotEmpty == true ? _loadedAudioPath! : audioPath);
 
-    if (Get.isRegistered<MiniPlayerController>()) {
-      final mini = Get.find<MiniPlayerController>();
-      if (mini.isActive.value) {
-        if (mini.navArgs?.audioPath == audioPath) {
-          if (segments.isNotEmpty) {
-            // Controller is fully intact — nothing to do.
-            _contentLoaded = true;
-            isLoading.value = false;
-            hasAudio.value = true;
-            return;
-          }
-          // Controller was recreated by GetX — transcript is gone but audio
-          // is still playing. Load transcript only, skip setAudioSource.
-          skipAudio = true;
-        } else {
-          // Different prayer — stop old audio immediately.
-          mini.dismiss();
-        }
-      }
+    if (_contentLoaded &&
+        segments.isNotEmpty &&
+        _loadedLang == currentLang &&
+        candidateKey.isNotEmpty &&
+        _playbackService.isLoadedFor(_loadedContentKey ?? candidateKey)) {
+      isLoading.value = false;
+      hasAudio.value = true;
+      totalDuration.value = _playbackService.totalDuration.value;
+      currentPosition.value = _playbackService.currentPosition.value;
+      isPlaying.value = _playbackService.isPlaying.value;
+      return;
     }
 
+    _isLoadingContent = true;
     isLoading.value = true;
     loadingMessage.value = 'Preparing prayer...';
 
     try {
       // Ensure JustAudioBackground initialization completed before player setup.
-      await DependencyInjection.audioBackgroundReady;
+      await (_audioReady ?? DependencyInjection.audioBackgroundReady);
 
       String finalAudioPath = audioPath;
       String finalTranscriptPath = transcriptPath;
@@ -295,21 +298,37 @@ class PrayerController extends GetxController {
         }
       }
 
-      loadingMessage.value = 'Loading transcript...';
-      // 2. Load Transcript
-      if (finalTranscriptPath.isNotEmpty) {
-        final transcriptContent = finalTranscriptIsLocal
-            ? await File(finalTranscriptPath).readAsString()
-            : await rootBundle.loadString(finalTranscriptPath);
-        segments.value = TranscriptParser.parseJsonString(transcriptContent);
+      // Fallback: If local audio path is empty, check remote track audio URL directly
+      if (finalAudioPath.isEmpty && item != null && item.tracks.isNotEmpty) {
+        final track = item.tracks[item.activeTrackId] ?? item.tracks.values.first;
+        final remoteUrl = track.audio?.url;
+        if (remoteUrl != null && remoteUrl.isNotEmpty) {
+          finalAudioPath = remoteUrl;
+          finalAudioIsLocal = false;
+        }
       }
 
+      // 2. Load Transcript (only if not already loaded for this language)
+      if (segments.isEmpty || _loadedLang != currentLang) {
+        loadingMessage.value = 'Loading transcript...';
+        if (finalTranscriptPath.isNotEmpty) {
+          final transcriptContent = finalTranscriptIsLocal
+              ? await File(finalTranscriptPath).readAsString()
+              : await rootBundle.loadString(finalTranscriptPath);
+          segments.value = TranscriptParser.parseJsonString(transcriptContent);
+        }
+      }
+
+      // 3. Load Audio into the singleton player unless this prayer is already loaded.
       loadingMessage.value = 'Loading audio...';
-      // 3. Load Audio
-      // Skip setAudioSource when resuming the same prayer — audio is already
-      // running in the singleton player, reloading it would restart from zero.
-      bool audioLoaded = skipAudio;
-      if (!skipAudio && finalAudioPath.isNotEmpty) {
+      final resolvedKey = item?.id ?? finalAudioPath;
+      bool audioLoaded = resolvedKey.isNotEmpty && _playbackService.isLoadedFor(resolvedKey);
+
+      if (audioLoaded) {
+        totalDuration.value = _playbackService.totalDuration.value;
+        currentPosition.value = _playbackService.currentPosition.value;
+        isPlaying.value = _playbackService.isPlaying.value;
+      } else if (finalAudioPath.isNotEmpty) {
         final artUri = await _resolveArtworkUri();
         audioLoaded = await _playbackService.loadAudio(
           audioPath: finalAudioPath,
@@ -318,6 +337,12 @@ class PrayerController extends GetxController {
           artworkUri: artUri,
           contentId: item?.id,
         );
+        if (audioLoaded) {
+          // Explicitly ensure player stays PAUSED on initial load (NO auto-play)
+          await _playbackService.pause();
+          totalDuration.value = _playbackService.totalDuration.value;
+          currentPosition.value = _playbackService.currentPosition.value;
+        }
       }
       hasAudio.value = audioLoaded;
 
@@ -331,18 +356,19 @@ class PrayerController extends GetxController {
         primaryMode.value = PrimaryMode.focus;
       }
 
+      _loadedAudioPath = finalAudioPath;
+      _loadedContentKey = resolvedKey;
+      _loadedLang = currentLang;
       _contentLoaded = true;
 
-      // Notify the global mini-player so it can show the persistent bar.
+      // Keep MiniPlayerController's navArgs up to date with resolved paths
+      // without resetting active/playback state.
       if (Get.isRegistered<MiniPlayerController>()) {
-        Get.find<MiniPlayerController>().setCurrentPrayer(
-          title: prayerTitle.value,
-          hasAudio: hasAudio.value,
-          thumbnailUrl: item?.iconUrl ?? item?.thumbnail,
-          navArgs: PrayerNavArgs(
+        Get.find<MiniPlayerController>().updateLoadedNavArgs(
+          PrayerNavArgs(
             title: prayerTitle.value,
-            audioPath: audioPath,
-            transcriptPath: transcriptPath,
+            audioPath: finalAudioPath,
+            transcriptPath: finalTranscriptPath,
             audioIsLocalFile: finalAudioIsLocal,
             transcriptIsLocalFile: finalTranscriptIsLocal,
             contentItem: item,
@@ -355,6 +381,7 @@ class PrayerController extends GetxController {
       debugPrint('Error in loadContent: $e');
       Get.snackbar('Error', 'Failed to load prayer content');
     } finally {
+      _isLoadingContent = false;
       isLoading.value = false;
       loadingMessage.value = '';
     }

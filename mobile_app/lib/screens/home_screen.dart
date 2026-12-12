@@ -15,7 +15,7 @@ import 'package:nitnem/models/hukamnama_model.dart';
 import 'package:nitnem/screens/hukamnama_screen.dart';
 import 'package:nitnem/screens/listing_screen.dart';
 import 'package:nitnem/screens/settings_screen.dart';
-import 'package:nitnem/core/design_system/widgets/mini_player_bar.dart';
+import 'package:nitnem/core/design_system/widgets/expandable_player_overlay.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
 import 'package:nitnem/controllers/notification_settings_controller.dart';
 import 'package:nitnem/services/notification_service.dart';
@@ -188,26 +188,23 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final c = SacredColors.of(context);
-    return Scaffold(
-      backgroundColor: c.backgroundPrimary,
-      appBar: SacredDsAppBar(
-        title: 'Bani Sagar',
-        appBarStyle: TextStyle(
-          fontSize: 24,
-          color: c.primary,
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.settings_rounded, color: c.primary),
-            onPressed: () => Get.to(() => const SettingsScreen()),
+    return ExpandablePlayerOverlay(
+      child: Scaffold(
+        backgroundColor: c.backgroundPrimary,
+        appBar: SacredDsAppBar(
+          title: 'Bani Sagar',
+          appBarStyle: TextStyle(
+            fontSize: 24,
+            color: c.primary,
           ),
-        ],
-      ),
-      body: Column(
-        children: [
-          const Expanded(child: ListingScreen()),
-          const MiniPlayerBar(),
-        ],
+          actions: [
+            IconButton(
+              icon: Icon(Icons.settings_rounded, color: c.primary),
+              onPressed: () => Get.to(() => const SettingsScreen()),
+            ),
+          ],
+        ),
+        body: const ListingScreen(),
       ),
     );
   }

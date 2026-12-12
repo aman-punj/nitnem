@@ -2,9 +2,9 @@ import 'package:get/get.dart';
 import 'package:nitnem/controllers/app_info_controller.dart';
 import 'package:nitnem/controllers/language_controller.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../controllers/mini_player_controller.dart';
 import '../models/content_category.dart';
 import '../models/content_item.dart';
-import '../screens/prayer_page.dart';
 import '../services/connectivity_service.dart';
 import '../services/firebase_category_service.dart';
 import '../services/firebase_content_service.dart';
@@ -116,15 +116,22 @@ class HomeController extends GetxController {
     final title = item.titles.getForLanguage(lang);
     final transcriptPath = localMetadata?.transcriptLocalPaths[lang];
 
-    Get.to(() => PrayerPage(
-          title: title,
-          audioPath: audioPath ?? '',
-          transcriptPath: transcriptPath ?? '',
-          audioIsLocalFile: audioPath != null,
-          transcriptIsLocalFile: transcriptPath != null,
-          contentItem: item,
-          currentLang: lang,
-        ));
+    final miniCtrl = Get.find<MiniPlayerController>();
+    miniCtrl.setCurrentPrayer(
+      title: title,
+      hasAudio: true,
+      thumbnailUrl: item.iconUrl ?? item.thumbnail,
+      navArgs: PrayerNavArgs(
+        title: title,
+        audioPath: audioPath ?? '',
+        transcriptPath: transcriptPath ?? '',
+        audioIsLocalFile: audioPath != null,
+        transcriptIsLocalFile: transcriptPath != null,
+        contentItem: item,
+        currentLang: lang,
+      ),
+    );
+    miniCtrl.expand();
   }
 
   void _openYoutube(ContentItem item) async {
