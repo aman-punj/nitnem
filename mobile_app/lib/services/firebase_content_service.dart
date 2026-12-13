@@ -9,16 +9,28 @@ class FirebaseContentService {
 
   Future<List<ContentItem>> fetchContentCatalog() async {
     try {
-      final snapshot = await _firestore
-          .collection('content')
-          .where('enabled', isEqualTo: true)
-          .get();
+      final results = await Future.wait([
+        _firestore
+            .collection('content')
+            .where('enabled', isEqualTo: true)
+            .get(),
+        _firestore
+            .collection('content')
+            .where('stream_enabled', isEqualTo: true)
+            .get(),
+      ]);
 
-      final List<ContentItem> items = snapshot.docs
-          .map((doc) => ContentItem.fromMap(doc.data()))
-          .where((item) => item.titles.en
-              .isNotEmpty) // Filter out items with empty English titles
-          .toList();
+      final byId = <String, ContentItem>{};
+      for (final snapshot in results) {
+        for (final doc in snapshot.docs) {
+          final item = ContentItem.fromMap(doc.data());
+          if (item.enabled && item.titles.en.isNotEmpty) {
+            byId[item.id] = item;
+          }
+        }
+      }
+
+      final items = byId.values.toList();
 
       // Sort by displayOrder ascending - only ordering logic
       items.sort((a, b) => a.displayOrder.compareTo(b.displayOrder));

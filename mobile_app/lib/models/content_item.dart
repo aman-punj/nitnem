@@ -201,12 +201,17 @@ class ContentItem {
     final rawAudioUrl = (map['audio_url'] ?? map['audioUrl']) as String?;
     final rawSourceName = (map['source_name'] ?? map['sourceName']) as String?;
     final rawDuration = map['duration_seconds'] ?? map['durationSeconds'];
+    final isStreamType =
+        type == ContentType.shabad || type == ContentType.audio_stream;
+    final effectiveEnabled = isStreamType
+        ? ((map['stream_enabled'] as bool?) ?? (map['enabled'] as bool?) ?? false)
+        : ((map['enabled'] as bool?) ?? true);
 
     return ContentItem(
       id: map['id'] ?? '',
       type: type,
       titles: LocalizedTitles.fromMap(map['titles'] ?? {}),
-      enabled: map['enabled'] ?? true,
+      enabled: effectiveEnabled,
       activeTrackId: map['active_track'] ?? '',
       tracks: trackMap,
       youtubeUrl: map['youtube_url'],
@@ -227,7 +232,10 @@ class ContentItem {
       'id': id,
       'type': contentTypeToString(type),
       'titles': titles.toMap(),
-      'enabled': enabled,
+      // Keep `enabled: false` for stream types so legacy Play Store builds
+      // querying `enabled == true` never load shabad/audio_stream docs.
+      'enabled': isOnlineAudio ? false : enabled,
+      if (isOnlineAudio) 'stream_enabled': enabled,
       'active_track': activeTrackId,
       'tracks': tracks.map((key, value) => MapEntry(key, value.toMap())),
       'youtube_url': youtubeUrl,

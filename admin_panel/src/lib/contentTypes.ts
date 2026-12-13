@@ -57,6 +57,7 @@ export type ShabadContentData = {
   source_name?: string
   duration_seconds?: number
   enabled: boolean
+  stream_enabled?: boolean
   thumbnail?: string
   iconUrl?: string
   categoryId?: string
@@ -72,6 +73,7 @@ export type AudioStreamContentData = {
   artist?: string
   source_name?: string
   enabled: boolean
+  stream_enabled?: boolean
   thumbnail?: string
   iconUrl?: string
   categoryId?: string
@@ -84,6 +86,13 @@ export type ContentItem =
   | YoutubeLiveContentData
   | ShabadContentData
   | AudioStreamContentData
+
+export function isContentEnabled(item: ContentItem): boolean {
+  if (item.type === 'shabad' || item.type === 'audio_stream') {
+    return item.stream_enabled ?? item.enabled
+  }
+  return item.enabled
+}
 
 export function contentDisplayTitle(item: ContentItem): string {
   return item.titles.en || item.id

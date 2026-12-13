@@ -4,6 +4,7 @@ import {
   AudioStreamContentData,
   ContentItem, 
   ContentType, 
+  isContentEnabled,
   LocalizedTitles, 
   PrayerContentData, 
   PrayerTrack, 
@@ -40,7 +41,7 @@ export function ContentEditor({ item, onSave, onClose }: ContentEditorProps) {
   const [contentId, setContentId] = useState(item?.id ?? '')
   const [idTouched, setIdTouched] = useState(isEdit)
   const [titles, setTitles] = useState<LocalizedTitles>(item?.titles ?? { en: '', pa: '', hi: '' })
-  const [enabled, setEnabled] = useState(item?.enabled ?? true)
+  const [enabled, setEnabled] = useState(item ? isContentEnabled(item) : true)
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? 'uncategorized')
 
   const isStreamContent = item?.type === 'shabad' || item?.type === 'audio_stream'
@@ -114,7 +115,8 @@ export function ContentEditor({ item, onSave, onClose }: ContentEditorProps) {
           ...(parsedDuration && parsedDuration > 0 ? { duration_seconds: parsedDuration } : {}),
           ...(streamThumbnail.trim() ? { thumbnail: streamThumbnail.trim() } : {}),
           categoryId: categoryId || 'shabads',
-          enabled,
+          enabled: false,
+          stream_enabled: enabled,
           displayOrder: item?.displayOrder ?? 100,
         }
         await onSave(payload)
@@ -133,7 +135,8 @@ export function ContentEditor({ item, onSave, onClose }: ContentEditorProps) {
           ...(streamSourceName.trim() ? { source_name: streamSourceName.trim() } : {}),
           ...(streamThumbnail.trim() ? { thumbnail: streamThumbnail.trim() } : {}),
           categoryId: categoryId || 'live',
-          enabled,
+          enabled: false,
+          stream_enabled: enabled,
           displayOrder: item?.displayOrder ?? 100,
         }
         await onSave(payload)

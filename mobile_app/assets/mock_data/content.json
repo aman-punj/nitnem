@@ -185,7 +185,8 @@
       "pa": "ਸ੍ਰੀ ਹਰਿਮੰਦਰ ਸਾਹਿਬ ਲਾਈਵ ਕੀਰਤਨ",
       "hi": "श्री हरिमंदर साहिब लाइव कीर्तन"
     },
-    "enabled": true,
+    "enabled": false,
+    "stream_enabled": true,
     "active_track": "",
     "tracks": {},
     "audio_url": "https://live.sgpc.net:8443/;stream.mp3",
@@ -205,7 +206,8 @@
       "pa": "ਸੋ ਸਤਿਗੁਰੁ ਪਿਆਰਾ ਮੇਰੈ ਨਾਲਿ ਹੈ",
       "hi": "सो सतिगुरु पिआरा मेरै नालि है"
     },
-    "enabled": true,
+    "enabled": false,
+    "stream_enabled": true,
     "active_track": "",
     "tracks": {},
     "audio_url": "https://mock.local/audio/shabad-so-satgur-pyara.mp3",
@@ -226,7 +228,8 @@
       "pa": "ਅਉਖੀ ਘੜੀ ਨ ਦੇਖਣ ਦੇਈ",
       "hi": "अउखी घड़ी न देखण देई"
     },
-    "enabled": true,
+    "enabled": false,
+    "stream_enabled": true,
     "active_track": "",
     "tracks": {},
     "audio_url": "https://mock.local/audio/shabad-aukhi-ghadi.mp3",

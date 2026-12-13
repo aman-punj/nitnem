@@ -4,13 +4,16 @@ import 'package:get/get.dart';
 import 'package:nitnem/controllers/home_controller.dart';
 import 'package:nitnem/controllers/hukamnama_controller.dart';
 import 'package:nitnem/controllers/language_controller.dart';
+import 'package:nitnem/controllers/mini_player_controller.dart';
 import 'package:nitnem/controllers/settings_controller.dart';
 import 'package:nitnem/controllers/streak_controller.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/bani_tiles.dart';
+import 'package:nitnem/core/design_system/widgets/shabad_and_live_tiles.dart';
 import 'package:nitnem/models/content_category.dart';
 import 'package:nitnem/screens/hukamnama_screen.dart';
+import 'package:nitnem/screens/shabads_listing_screen.dart';
 import 'package:nitnem/models/content_item.dart';
 import 'package:nitnem/models/hukamnama_model.dart';
 import 'package:nitnem/controllers/quote_controller.dart';
@@ -18,8 +21,33 @@ import 'package:nitnem/core/design_system/tokens/radius.dart';
 import 'package:nitnem/core/design_system/tokens/spacing.dart';
 import 'package:nitnem/services/content_grouping_service.dart';
 
-class ListingScreen extends StatelessWidget {
+enum _HomeFilter { all, nitnem, shabads, live }
+
+class ListingScreen extends StatefulWidget {
   const ListingScreen({super.key});
+
+  @override
+  State<ListingScreen> createState() => _ListingScreenState();
+}
+
+class _ListingScreenState extends State<ListingScreen> {
+  static const int _homeShabadLimit = 5;
+
+  _HomeFilter _selectedFilter = _HomeFilter.all;
+
+  bool _matchesFilter(ContentItem item, _HomeFilter filter) {
+    switch (filter) {
+      case _HomeFilter.all:
+        return true;
+      case _HomeFilter.nitnem:
+        return item.type == ContentType.prayer;
+      case _HomeFilter.shabads:
+        return item.type == ContentType.shabad;
+      case _HomeFilter.live:
+        return item.type == ContentType.audio_stream ||
+            item.type == ContentType.youtube_live;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,11 +71,30 @@ class ListingScreen extends StatelessWidget {
       final groupedContent = ContentGroupingService.groupByCategory(
         controller.contentItems,
         searchQuery: searchQuery,
-        excludeTypes: const {ContentType.shabad},
       );
       final categoryMap = {
         for (final category in controller.categories) category.id: category
       };
+
+      final allItems = groupedContent.values.expand((list) => list).toList();
+      final hasPrayers =
+          allItems.any((item) => item.type == ContentType.prayer);
+      final hasShabads =
+          allItems.any((item) => item.type == ContentType.shabad);
+      final hasLive = allItems.any((item) =>
+          item.type == ContentType.audio_stream ||
+          item.type == ContentType.youtube_live);
+      final showFilterChips = hasShabads || hasLive;
+
+      final availableFilters = <_HomeFilter>[
+        _HomeFilter.all,
+        if (hasPrayers) _HomeFilter.nitnem,
+        if (hasShabads) _HomeFilter.shabads,
+        if (hasLive) _HomeFilter.live,
+      ];
+      final effectiveFilter = availableFilters.contains(_selectedFilter)
+          ? _selectedFilter
+          : _HomeFilter.all;
 
       final allCategoryIds = groupedContent.keys.toList();
       final sortedCategoryIds = ContentGroupingService.getSortedCategoryIds(
@@ -77,6 +124,16 @@ class ListingScreen extends StatelessWidget {
             slivers: [
               // ─── Minimal Hukamnama Strip (optional via Settings) ───────────
               const SliverToBoxAdapter(child: _MinimalHukamnamaBar()),
+
+              // ─── Variant D Filter Chips ────────────────────────────────────
+              if (showFilterChips)
+                SliverToBoxAdapter(
+                  child: _buildFilterChips(
+                    c,
+                    availableFilters,
+                    effectiveFilter,
+                  ),
+                ),
 
               // ─── Search Bar ───────────────────────────────────────────────
               // SliverToBoxAdapter(
@@ -120,8 +177,15 @@ class ListingScreen extends StatelessWidget {
               // ),
 
               // ─── Content Sections ─────────────────────────────────────────
-              ..._buildCategorySections(sortedCategoryIds, categoryMap,
-                  groupedContent, controller, c, currentLang),
+              ..._buildCategorySections(
+                sortedCategoryIds,
+                categoryMap,
+                groupedContent,
+                controller,
+                c,
+                currentLang,
+                effectiveFilter,
+              ),
 
               SliverToBoxAdapter(child: _QuoteCard()),
               const SliverToBoxAdapter(child: SizedBox(height: 32)),
@@ -132,6 +196,66 @@ class ListingScreen extends StatelessWidget {
     });
   }
 
+  Widget _buildFilterChips(
+    SacredColors c,
+    List<_HomeFilter> filters,
+    _HomeFilter active,
+  ) {
+    String labelFor(_HomeFilter filter) {
+      switch (filter) {
+        case _HomeFilter.all:
+          return 'All';
+        case _HomeFilter.nitnem:
+          return 'Nitnem';
+        case _HomeFilter.shabads:
+          return 'Shabads';
+        case _HomeFilter.live:
+          return 'Live';
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: SacredSpacing.sm),
+      child: SizedBox(
+        height: 36,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: SacredSpacing.marginMobile),
+          itemCount: filters.length,
+          separatorBuilder: (_, __) => const SizedBox(width: SacredSpacing.base),
+          itemBuilder: (context, index) {
+            final f = filters[index];
+            final selected = f == active;
+            return InkWell(
+              borderRadius: BorderRadius.circular(SacredRadius.full),
+              onTap: () => setState(() => _selectedFilter = f),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: selected ? c.primaryAccent : c.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(SacredRadius.full),
+                  border: Border.all(
+                    color: selected
+                        ? Colors.transparent
+                        : c.borderGold.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Text(
+                  labelFor(f),
+                  style: SacredTypography.labelSm.copyWith(
+                    fontSize: 12,
+                    color: selected ? c.onPrimary : c.textSecondary,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   List<Widget> _buildCategorySections(
     List<String> orderedCategoryIds,
     Map<String, ContentCategory> categoryMap,
@@ -139,6 +263,7 @@ class ListingScreen extends StatelessWidget {
     HomeController controller,
     SacredColors c,
     String currentLang,
+    _HomeFilter activeFilter,
   ) {
     final sections = <Widget>[];
 
@@ -157,8 +282,13 @@ class ListingScreen extends StatelessWidget {
     }
 
     for (final categoryId in orderedCategoryIds) {
-      final items = groupedContent[categoryId];
-      if (items == null || items.isEmpty) continue;
+      final rawItems = groupedContent[categoryId];
+      if (rawItems == null || rawItems.isEmpty) continue;
+
+      final items = rawItems
+          .where((item) => _matchesFilter(item, activeFilter))
+          .toList();
+      if (items.isEmpty) continue;
 
       final category = categoryMap[categoryId];
       final title =
@@ -167,6 +297,22 @@ class ListingScreen extends StatelessWidget {
 
       final prayerItems =
           items.where((item) => item.type == ContentType.prayer).toList();
+      final isShabadSection =
+          items.every((item) => item.type == ContentType.shabad);
+      final hasMoreShabads =
+          isShabadSection && items.length > _homeShabadLimit;
+      final visibleItems = hasMoreShabads
+          ? items.take(_homeShabadLimit).toList()
+          : items;
+
+      void openAllShabads() {
+        Get.to(
+          () => ShabadsListingScreen(
+            title: title,
+            categoryId: categoryId,
+          ),
+        );
+      }
 
       sections.add(
         SliverToBoxAdapter(
@@ -201,7 +347,37 @@ class ListingScreen extends StatelessWidget {
                             : c.textSecondary,
                       ),
                     );
-                  }),
+                  })
+                else if (isShabadSection)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(SacredRadius.full),
+                    onTap: openAllShabads,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            hasMoreShabads
+                                ? 'See all (${items.length})'
+                                : 'See all',
+                            style: SacredTypography.meta.copyWith(
+                              color: c.primaryAccent,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 14,
+                            color: c.primaryAccent,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -214,7 +390,7 @@ class ListingScreen extends StatelessWidget {
           sliver: SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) {
-                final item = items[index];
+                final item = visibleItems[index];
 
                 final primaryTitle = item.titles.getForLanguage(currentLang);
                 final subtitleTitle =
@@ -222,13 +398,19 @@ class ListingScreen extends StatelessWidget {
 
                 if (item.type == ContentType.youtube_live ||
                     item.type == ContentType.audio_stream) {
-                  return BaniListTile(
-                    gurmukhiTitle: primaryTitle,
-                    englishTitle: (item.artist != null && item.artist!.isNotEmpty)
-                        ? item.artist!
-                        : subtitleTitle,
-                    iconAsset: 'assets/icons/ic_live.svg',
-                    iconUrl: item.iconUrl,
+                  return _buildLiveTile(
+                    item: item,
+                    primaryTitle: primaryTitle,
+                    subtitleTitle: subtitleTitle,
+                    onTap: () => controller.onContentTap(item),
+                  );
+                }
+
+                if (item.type == ContentType.shabad) {
+                  return _buildShabadTile(
+                    item: item,
+                    primaryTitle: primaryTitle,
+                    secondaryTitle: subtitleTitle,
                     onTap: () => controller.onContentTap(item),
                   );
                 }
@@ -245,16 +427,112 @@ class ListingScreen extends StatelessWidget {
                   onTap: () => controller.onContentTap(item),
                 );
               },
-              childCount: items.length,
+              childCount: visibleItems.length,
             ),
           ),
         ),
       );
 
+      if (hasMoreShabads) {
+        sections.add(
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+              child: OutlinedButton(
+                onPressed: openAllShabads,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: c.primaryAccent,
+                  side: BorderSide(
+                    color: c.borderGold.withValues(alpha: 0.3),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(SacredRadius.md),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: Text(
+                  'See all ${items.length} Shabads & Kirtan',
+                  style: SacredTypography.bodySm.copyWith(
+                    color: c.primaryAccent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
       sections.add(const SliverToBoxAdapter(child: SizedBox(height: 4)));
     }
 
     return sections;
+  }
+
+  Widget _buildShabadTile({
+    required ContentItem item,
+    required String primaryTitle,
+    required String secondaryTitle,
+    required VoidCallback onTap,
+  }) {
+    if (!Get.isRegistered<MiniPlayerController>()) {
+      return ShabadAudioTile(
+        primaryTitle: primaryTitle,
+        secondaryTitle: secondaryTitle,
+        artist: item.artist ?? item.sourceName,
+        durationSeconds: item.durationSeconds,
+        onTap: onTap,
+      );
+    }
+
+    final miniCtrl = Get.find<MiniPlayerController>();
+    return Obx(() {
+      final isPlaying = miniCtrl.isPlaying.value &&
+          miniCtrl.navArgs?.contentItem?.id == item.id;
+      return ShabadAudioTile(
+        primaryTitle: primaryTitle,
+        secondaryTitle: secondaryTitle,
+        artist: item.artist ?? item.sourceName,
+        durationSeconds: item.durationSeconds,
+        isPlaying: isPlaying,
+        onTap: onTap,
+      );
+    });
+  }
+
+  Widget _buildLiveTile({
+    required ContentItem item,
+    required String primaryTitle,
+    required String subtitleTitle,
+    required VoidCallback onTap,
+  }) {
+    final subtitle = (item.artist != null && item.artist!.isNotEmpty)
+        ? item.artist!
+        : (item.sourceName != null && item.sourceName!.isNotEmpty
+            ? item.sourceName!
+            : subtitleTitle);
+
+    if (!Get.isRegistered<MiniPlayerController>()) {
+      return LiveStreamTile(
+        type: item.type,
+        primaryTitle: primaryTitle,
+        subtitle: subtitle,
+        onTap: onTap,
+      );
+    }
+
+    final miniCtrl = Get.find<MiniPlayerController>();
+    return Obx(() {
+      final isPlaying = miniCtrl.isPlaying.value &&
+          miniCtrl.navArgs?.contentItem?.id == item.id;
+      return LiveStreamTile(
+        type: item.type,
+        primaryTitle: primaryTitle,
+        subtitle: subtitle,
+        isPlaying: isPlaying,
+        onTap: onTap,
+      );
+    });
   }
 
   String _getSvgAsset(String? iconKey) {

@@ -105,6 +105,24 @@ class _FakeHomeController extends GetxController implements HomeController {
   final RxString searchQuery = ''.obs;
 
   @override
+  final Rx<HomeSection> selectedSection = HomeSection.banis.obs;
+
+  @override
+  void setSection(HomeSection section) {
+    selectedSection.value = section;
+  }
+
+  @override
+  List<ContentItem> get shabadItems => contentItems
+      .where((item) => item.enabled && item.type == ContentType.shabad)
+      .toList();
+
+  @override
+  List<ContentItem> get liveAudioItems => contentItems
+      .where((item) => item.enabled && item.type == ContentType.audio_stream)
+      .toList();
+
+  @override
   Map<String, List<ContentItem>> get groupedContent => {'nitnem': contentItems};
 
   @override

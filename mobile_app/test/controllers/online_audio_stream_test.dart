@@ -137,7 +137,8 @@ void main() {
       'id': 'shabad-1',
       'type': 'shabad',
       'titles': {'en': 'Shabad One', 'pa': 'ਸ਼ਬਦ', 'hi': 'शबद'},
-      'enabled': true,
+      'enabled': false,
+      'stream_enabled': true,
       'audio_url': 'https://archive.org/download/test/shabad.mp3',
       'artist': 'Bhai Harjinder Singh Ji',
       'source_name': 'Archive.org',
@@ -147,18 +148,22 @@ void main() {
     });
 
     expect(shabad.type, ContentType.shabad);
+    expect(shabad.enabled, isTrue);
     expect(shabad.isOnlineAudio, isTrue);
     expect(shabad.isLiveAudio, isFalse);
     expect(shabad.resolvedAudioUrl, 'https://archive.org/download/test/shabad.mp3');
     expect(shabad.artist, 'Bhai Harjinder Singh Ji');
     expect(shabad.sourceName, 'Archive.org');
     expect(shabad.durationSeconds, 315);
+    expect(shabad.toMap()['enabled'], isFalse);
+    expect(shabad.toMap()['stream_enabled'], isTrue);
 
     final live = ContentItem.fromMap({
       'id': 'sgpc-live',
       'type': 'audio_stream',
       'titles': {'en': 'Harmandir Sahib Live', 'pa': 'ਲਾਈਵ', 'hi': 'लाइव'},
-      'enabled': true,
+      'enabled': false,
+      'stream_enabled': true,
       'audio_url': 'https://live.sgpc.net:8443/;stream.mp3',
       'artist': 'SGPC Sri Amritsar',
       'source_name': 'SGPC Live',
@@ -167,9 +172,12 @@ void main() {
     });
 
     expect(live.type, ContentType.audio_stream);
+    expect(live.enabled, isTrue);
     expect(live.isOnlineAudio, isTrue);
     expect(live.isLiveAudio, isTrue);
     expect(live.toMap()['type'], 'audio_stream');
+    expect(live.toMap()['enabled'], isFalse);
+    expect(live.toMap()['stream_enabled'], isTrue);
   });
 
   test('AudioPlaybackService guards seek and speed on live streams', () async {

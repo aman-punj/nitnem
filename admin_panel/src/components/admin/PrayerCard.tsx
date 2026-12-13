@@ -1,4 +1,4 @@
-import { contentDisplayTitle, ContentItem } from '../../lib/contentTypes'
+import { contentDisplayTitle, ContentItem, isContentEnabled } from '../../lib/contentTypes'
 
 type PrayerCardProps = {
   item: ContentItem
@@ -10,6 +10,7 @@ type PrayerCardProps = {
 export function PrayerCard({ item, onEdit, onDelete, dragHandleProps }: PrayerCardProps) {
   const isPrayer = item.type === 'prayer'
   const isStream = item.type === 'shabad' || item.type === 'audio_stream'
+  const effectiveEnabled = isContentEnabled(item)
   const activeTrackId = isPrayer ? item.active_track : null
   const activeTrack = isPrayer ? item.tracks[activeTrackId || ''] : null
   const trackCount = isPrayer ? Object.keys(item.tracks).length : 0
@@ -38,8 +39,8 @@ export function PrayerCard({ item, onEdit, onDelete, dragHandleProps }: PrayerCa
             <div>
               <h3 style={{ margin: 0 }}>{contentDisplayTitle(item)}</h3>
               <div className="row" style={{ marginTop: '4px', gap: '8px' }}>
-                <span className={`badge ${item.enabled ? 'active' : 'inactive'}`}>
-                  {item.enabled ? 'Enabled' : 'Disabled'}
+                <span className={`badge ${effectiveEnabled ? 'active' : 'inactive'}`}>
+                  {effectiveEnabled ? 'Enabled' : 'Disabled'}
                 </span>
                 <span className="badge type">{item.type}</span>
                 {isPrayer && <span className="badge track">{trackCount} Tracks</span>}
