@@ -644,7 +644,7 @@ class _MinimalHukamnamaBar extends StatelessWidget {
     return Obx(() {
       if (!ctrl.isEnabled.value) return const SizedBox.shrink();
 
-      final showOnHome = !Get.isRegistered<SettingsController>() ||
+      final showOnHome = Get.isRegistered<SettingsController>() &&
           Get.find<SettingsController>().showHukamnamaOnHome.value;
       if (!showOnHome) return const SizedBox.shrink();
 

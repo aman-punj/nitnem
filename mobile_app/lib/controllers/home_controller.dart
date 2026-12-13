@@ -13,8 +13,6 @@ import '../services/local_content_service.dart';
 import '../services/transcript_sync_service.dart';
 import '../services/analytics_service.dart';
 
-enum HomeSection { banis, shabads }
-
 class HomeController extends GetxController {
   final FirebaseContentService _firebaseContentService;
   final FirebaseCategoryService _firebaseCategoryService;
@@ -36,11 +34,6 @@ class HomeController extends GetxController {
   final RxList<ContentCategory> categories = <ContentCategory>[].obs;
   final RxBool isLoading = false.obs;
   final RxString searchQuery = ''.obs;
-  final Rx<HomeSection> selectedSection = HomeSection.banis.obs;
-
-  void setSection(HomeSection section) {
-    selectedSection.value = section;
-  }
 
   List<ContentItem> get shabadItems {
     final items = contentItems

@@ -16,6 +16,7 @@ import 'package:nitnem/models/content_item.dart';
 import 'package:nitnem/models/hukamnama_model.dart';
 import 'package:nitnem/models/quote_model.dart';
 import 'package:nitnem/screens/listing_screen.dart';
+import 'package:nitnem/screens/shabads_listing_screen.dart';
 import 'package:nitnem/screens/streak_screen.dart';
 import 'package:nitnem/services/cache_service.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
@@ -105,14 +106,6 @@ class _FakeHomeController extends GetxController implements HomeController {
   final RxString searchQuery = ''.obs;
 
   @override
-  final Rx<HomeSection> selectedSection = HomeSection.banis.obs;
-
-  @override
-  void setSection(HomeSection section) {
-    selectedSection.value = section;
-  }
-
-  @override
   List<ContentItem> get shabadItems => contentItems
       .where((item) => item.enabled && item.type == ContentType.shabad)
       .toList();
@@ -168,15 +161,15 @@ void main() {
       );
 
   test('SettingsController persists showHukamnamaOnHome preference', () {
-    expect(settingsCtrl.showHukamnamaOnHome.value, isTrue);
-
-    settingsCtrl.toggleShowHukamnamaOnHome(false);
     expect(settingsCtrl.showHukamnamaOnHome.value, isFalse);
-    expect(SharedPrefsService.getBool('show_hukamnama_on_home'), isFalse);
 
     settingsCtrl.toggleShowHukamnamaOnHome(true);
     expect(settingsCtrl.showHukamnamaOnHome.value, isTrue);
     expect(SharedPrefsService.getBool('show_hukamnama_on_home'), isTrue);
+
+    settingsCtrl.toggleShowHukamnamaOnHome(false);
+    expect(settingsCtrl.showHukamnamaOnHome.value, isFalse);
+    expect(SharedPrefsService.getBool('show_hukamnama_on_home'), isFalse);
   });
 
   testWidgets('SacredHomeDrawer renders streak, today Bani completion, Hukamnama, and Settings', (tester) async {
@@ -227,6 +220,12 @@ void main() {
     );
     await tester.pump();
 
+    expect(find.text('Hukamnama Sahib'), findsNothing);
+    expect(find.text('Today · 1/2'), findsOneWidget);
+
+    settingsCtrl.toggleShowHukamnamaOnHome(true);
+    await tester.pump();
+
     expect(find.text('Hukamnama Sahib'), findsOneWidget);
     expect(find.text('Today · 1/2'), findsOneWidget);
 
@@ -235,5 +234,22 @@ void main() {
 
     expect(find.text('Hukamnama Sahib'), findsNothing);
     expect(find.text('Today · 1/2'), findsOneWidget);
+  });
+
+  testWidgets('SacredHomeDrawer Shabads & Kirtan card navigates to ShabadsListingScreen', (tester) async {
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: testTheme(),
+        home: const Scaffold(
+          body: SacredHomeDrawer(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Shabads & Kirtan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ShabadsListingScreen), findsOneWidget);
   });
 }

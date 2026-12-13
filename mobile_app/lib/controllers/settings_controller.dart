@@ -8,7 +8,7 @@ class SettingsController extends GetxController {
   static const String _kShowHukamnamaOnHome = 'show_hukamnama_on_home';
 
   final RxBool isKeepAwakeEnabled = false.obs;
-  final RxBool showHukamnamaOnHome = true.obs;
+  final RxBool showHukamnamaOnHome = false.obs;
   final RxBool isClearingCache = false.obs;
   final RxString storageUsage = 'Calculating...'.obs;
   final CacheService _cacheService = Get.find<CacheService>();
@@ -18,7 +18,7 @@ class SettingsController extends GetxController {
     super.onInit();
     isKeepAwakeEnabled.value = SharedPrefsService.getBool('keep_awake', defaultValue: false);
     showHukamnamaOnHome.value =
-        SharedPrefsService.getBool(_kShowHukamnamaOnHome, defaultValue: true);
+        SharedPrefsService.getBool(_kShowHukamnamaOnHome, defaultValue: false);
     refreshStorageUsage();
   }
 

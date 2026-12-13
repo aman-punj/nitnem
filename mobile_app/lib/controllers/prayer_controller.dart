@@ -511,27 +511,30 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
   void _scrollToIndex(int index) {
     if (!itemScrollController.isAttached) return;
 
-    // Check if the item is already comfortably visible
+    const double targetAlignment = 0.38;
+    final targetIndex = hasTimings.value ? index + 1 : index;
+
+    // Keep each active line gently anchored near the reading focal line
+    // instead of waiting for it to reach the bottom edge and lurching.
     final positions = itemPositionsListener.itemPositions.value;
+    bool isVisible = false;
     if (positions.isNotEmpty) {
-      final targetPos = positions.where((p) => p.index == (hasTimings.value ? index + 1 : index)).toList();
+      final targetPos = positions.where((p) => p.index == targetIndex).toList();
       if (targetPos.isNotEmpty) {
+        isVisible = true;
         final pos = targetPos.first;
-
-        const double topThreshold = 0.15;
-        const double bottomThreshold = 0.7;
-
-        if (pos.itemLeadingEdge >= topThreshold && pos.itemTrailingEdge <= bottomThreshold) {
+        if ((pos.itemLeadingEdge - targetAlignment).abs() <= 0.03 &&
+            pos.itemTrailingEdge <= 0.78) {
           return;
         }
       }
     }
 
     itemScrollController.scrollTo(
-      index: hasTimings.value ? index + 1 : index, // Offset for flower icon only if sync available
-      duration: const Duration(milliseconds: 800),
-      curve: Curves.easeInOutQuart,
-      alignment: 0.35,
+      index: targetIndex, // Offset for flower icon only if sync available
+      duration: Duration(milliseconds: isVisible ? 550 : 700),
+      curve: Curves.easeOutCubic,
+      alignment: targetAlignment,
     );
   }
 

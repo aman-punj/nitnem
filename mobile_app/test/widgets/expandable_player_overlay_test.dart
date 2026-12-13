@@ -13,6 +13,7 @@ import 'package:nitnem/core/design_system/theme/app_theme.dart';
 import 'package:nitnem/core/design_system/widgets/expandable_player_overlay.dart';
 import 'package:nitnem/core/design_system/widgets/mini_player_bar.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_mode_toggle.dart';
+import 'package:nitnem/screens/prayer_page.dart';
 import 'package:nitnem/models/content_item.dart';
 import 'package:nitnem/services/audio_playback_service.dart';
 import 'package:nitnem/services/local_content_service.dart';
@@ -273,6 +274,113 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(prayerCtrl.primaryMode.value, equals(PrimaryMode.audio));
     expect(find.text('LISTEN'), findsOneWidget);
+
+    // Let PrayerController's 5s header-hide timer settle before test teardown
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('crossing 1s playback (hasPlayedEnough) preserves PrayerPage state and scroll position', (tester) async {
+    final audioFile = File('${tempDir.path}/chaupai.mp3')..writeAsBytesSync([1, 2, 3]);
+    final transFile = File('${tempDir.path}/chaupai.json')
+      ..writeAsStringSync(
+        '{"segments":['
+        '{"startTime":0.0,"endTime":0.5,"pa":"Line 0"},'
+        '{"startTime":0.5,"endTime":1.5,"pa":"Line 1"},'
+        '{"startTime":1.5,"endTime":3.0,"pa":"Line 2"},'
+        '{"startTime":3.0,"endTime":4.5,"pa":"Line 3"},'
+        '{"startTime":4.5,"endTime":6.0,"pa":"Line 4"},'
+        '{"startTime":6.0,"endTime":8.0,"pa":"Line 5"}'
+        ']}',
+      );
+
+    const item = ContentItem(
+      id: 'chaupai_sahib',
+      type: ContentType.prayer,
+      titles: LocalizedTitles(en: 'Chaupai Sahib', pa: 'ਚੌਪਈ ਸਾਹਿਬ', hi: 'चौपाई साहिब'),
+      enabled: true,
+      activeTrackId: 'track_1',
+      tracks: {},
+      categoryId: 'Nitnem',
+      displayOrder: 2,
+    );
+
+    final prayerCtrl = Get.put(
+      PrayerController(
+        transcriptSyncEngine: const TranscriptSyncEngine(),
+        audioReady: Future<void>.value(),
+      ),
+      tag: 'chaupai_sahib',
+    );
+    prayerCtrl.prayerTitle.value = 'Chaupai Sahib';
+
+    final navArgs = PrayerNavArgs(
+      title: 'Chaupai Sahib',
+      audioPath: audioFile.path,
+      transcriptPath: transFile.path,
+      audioIsLocalFile: true,
+      transcriptIsLocalFile: true,
+      contentItem: item,
+      currentLang: 'pa',
+    );
+
+    miniCtrl.setCurrentPrayer(
+      title: 'Chaupai Sahib',
+      hasAudio: true,
+      navArgs: navArgs,
+    );
+    miniCtrl.expand();
+
+    await tester.runAsync(() async {
+      await prayerCtrl.loadContent(
+        audioPath: audioFile.path,
+        transcriptPath: transFile.path,
+        audioIsLocalFile: true,
+        transcriptIsLocalFile: true,
+        item: item,
+        currentLang: 'pa',
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.resolve(
+          const ThemeConfig(themeId: 'sacred_radiance_light', amoled: false),
+        ),
+        home: const ExpandablePlayerOverlay(
+          child: Scaffold(body: Center(child: Text('Home'))),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(miniCtrl.hasPlayedEnough.value, isFalse);
+    final State stateBefore1s = tester.state(find.byType(PrayerPage));
+
+    // Start playback and advance into segment 1 before 1.0s
+    await tester.runAsync(() async {
+      await fakePlayer.play();
+      fakePlayer.emitPosition(const Duration(milliseconds: 700));
+      await Future<void>.delayed(Duration.zero);
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
+
+    final line1Before = tester.getTopLeft(find.text('Line 1')).dy;
+
+    // Cross the 1.0s mark so `hasPlayedEnough` flips false -> true
+    await tester.runAsync(() async {
+      fakePlayer.emitPosition(const Duration(milliseconds: 1100));
+      await Future<void>.delayed(Duration.zero);
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(miniCtrl.hasPlayedEnough.value, isTrue);
+    final State stateAfter1s = tester.state(find.byType(PrayerPage));
+    expect(identical(stateBefore1s, stateAfter1s), isTrue);
+
+    final line1After = tester.getTopLeft(find.text('Line 1')).dy;
+    expect(line1After, closeTo(line1Before, 1.0));
 
     // Let PrayerController's 5s header-hide timer settle before test teardown
     await tester.pump(const Duration(seconds: 5));

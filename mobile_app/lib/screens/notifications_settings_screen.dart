@@ -359,20 +359,20 @@ class _NotifTile extends StatelessWidget {
     final c = SacredColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: SacredSpacing.md,
+        horizontal: SacredSpacing.marginMobile,
         vertical: 14,
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(SacredSpacing.sm),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: c.surfaceContainer,
               borderRadius: BorderRadius.circular(SacredRadius.def),
             ),
             child: Icon(icon, color: c.primaryAccent, size: 20),
           ),
-          const SizedBox(width: SacredSpacing.md),
+          const SizedBox(width: SacredSpacing.gutter),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,32 +387,35 @@ class _NotifTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 GestureDetector(
                   onTap: enabled ? onTimeTap : null,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Every day at ${_label(time)}',
-                        style: SacredTypography.bodySm.copyWith(
-                          color: enabled
-                              ? c.primaryAccent
-                              : c.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
+                  behavior: HitTestBehavior.opaque,
+                  child: Text.rich(
+                    TextSpan(
+                      text: 'Every day at ${_label(time)}',
+                      style: SacredTypography.bodySm.copyWith(
+                        color: enabled ? c.primaryAccent : c.textSecondary,
+                        fontWeight: FontWeight.w500,
                       ),
-                      if (enabled) ...[
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.edit_rounded,
-                          size: 12,
-                          color: c.primaryAccent.withValues(alpha: 0.6),
-                        ),
+                      children: [
+                        if (enabled)
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 5),
+                              child: Icon(
+                                Icons.edit_rounded,
+                                size: 15,
+                                color: c.primaryAccent.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ),
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: SacredSpacing.base),
           Switch(
             value: enabled,
             onChanged: onToggle,
@@ -447,20 +450,20 @@ class _SimpleTile extends StatelessWidget {
     final c = SacredColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: SacredSpacing.md,
+        horizontal: SacredSpacing.marginMobile,
         vertical: 14,
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(SacredSpacing.sm),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: c.surfaceContainer,
               borderRadius: BorderRadius.circular(SacredRadius.def),
             ),
             child: Icon(icon, color: c.primaryAccent, size: 20),
           ),
-          const SizedBox(width: SacredSpacing.md),
+          const SizedBox(width: SacredSpacing.gutter),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,20 +538,20 @@ class _CustomReminderTile extends StatelessWidget {
     final c = SacredColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: SacredSpacing.md,
+        horizontal: SacredSpacing.marginMobile,
         vertical: SacredSpacing.sm,
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(SacredSpacing.sm),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: c.surfaceContainer,
               borderRadius: BorderRadius.circular(SacredRadius.def),
             ),
             child: Icon(Icons.alarm_rounded, color: c.primaryAccent, size: 20),
           ),
-          const SizedBox(width: SacredSpacing.md),
+          const SizedBox(width: SacredSpacing.gutter),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

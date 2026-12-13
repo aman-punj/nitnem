@@ -179,7 +179,7 @@ class _PrayerPageState extends State<PrayerPage> {
 
         return SafeArea(child: LayoutBuilder(
           builder: (context, constraints) {
-            final double verticalPadding = constraints.maxHeight * 0.45;
+            final double verticalPadding = constraints.maxHeight * 0.38;
 
             return Column(
               children: [

@@ -10,6 +10,7 @@ import '../../../models/hukamnama_model.dart';
 import '../../../screens/hukamnama_screen.dart';
 import '../../../screens/notifications_settings_screen.dart';
 import '../../../screens/settings_screen.dart';
+import '../../../screens/shabads_listing_screen.dart';
 import '../../../screens/streak_screen.dart';
 import '../tokens/colors.dart';
 import '../tokens/radius.dart';
@@ -591,8 +592,8 @@ class _DrawerShabadCard extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(SacredRadius.lg),
           onTap: () {
-            homeCtrl.setSection(HomeSection.shabads);
             Navigator.of(context).pop();
+            Get.to(() => const ShabadsListingScreen());
           },
           child: Container(
             padding: const EdgeInsets.all(SacredSpacing.base),

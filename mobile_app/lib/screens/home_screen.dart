@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:nitnem/controllers/app_info_controller.dart';
-import 'package:nitnem/controllers/home_controller.dart';
 import 'package:nitnem/controllers/hukamnama_controller.dart';
 import 'package:nitnem/controllers/streak_controller.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
@@ -15,13 +14,11 @@ import 'package:nitnem/core/design_system/tokens/radius.dart';
 import 'package:nitnem/core/design_system/tokens/spacing.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_sheet.dart';
-import 'package:nitnem/core/design_system/widgets/sacred_segmented_control.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_update_sheet.dart';
 import 'package:nitnem/core/utils/app_route_observer.dart';
 import 'package:nitnem/models/hukamnama_model.dart';
 import 'package:nitnem/screens/hukamnama_screen.dart';
 import 'package:nitnem/screens/listing_screen.dart';
-import 'package:nitnem/screens/shabad_listing_view.dart';
 import 'package:nitnem/screens/streak_screen.dart';
 import 'package:nitnem/core/design_system/widgets/expandable_player_overlay.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
@@ -313,43 +310,7 @@ class _HomeScreenState extends State<HomeScreen>
               ),
           ],
         ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                SacredSpacing.md,
-                SacredSpacing.sm,
-                SacredSpacing.md,
-                SacredSpacing.xs,
-              ),
-              child: Obx(() {
-                final homeCtrl = Get.find<HomeController>();
-                return Center(
-                  child: SacredSegmentedControl<HomeSection>(
-                    segments: const {
-                      HomeSection.banis: 'Banis',
-                      HomeSection.shabads: 'Shabads',
-                    },
-                    selected: homeCtrl.selectedSection.value,
-                    onSelected: homeCtrl.setSection,
-                  ),
-                );
-              }),
-            ),
-            Expanded(
-              child: Obx(() {
-                final section = Get.find<HomeController>().selectedSection.value;
-                return IndexedStack(
-                  index: section == HomeSection.banis ? 0 : 1,
-                  children: const [
-                    ListingScreen(),
-                    ShabadListingView(),
-                  ],
-                );
-              }),
-            ),
-          ],
-        ),
+        body: const ListingScreen(),
       ),
     );
   }

@@ -173,52 +173,58 @@ class _ExpandablePlayerOverlayState extends State<ExpandablePlayerOverlay>
                         ),
                   builder: (context, child) {
                     final progress = _animCtrl.value;
+                    final dockHeight = hasDock ? totalMiniHeight : 0.0;
+                    final topOffset = (1.0 - progress) * (screenHeight - dockHeight);
+                    final currentHeight =
+                        dockHeight + progress * (screenHeight - dockHeight);
+                    final miniOpacity =
+                        hasDock ? (1.0 - (progress / 0.25)).clamp(0.0, 1.0) : 0.0;
+                    final fullOpacity = hasDock
+                        ? ((progress - 0.10) / 0.40).clamp(0.0, 1.0)
+                        : 1.0;
+                    final isCollapsed =
+                        progress <= 0.0 && !_playerCtrl.isExpanded.value;
+                    final surfaceColor = hasDock
+                        ? Color.lerp(
+                            c.surfaceContainerLowest,
+                            c.backgroundPrimary,
+                            progress,
+                          )!
+                        : c.backgroundPrimary;
 
-                    if (hasDock) {
-                      final topOffset =
-                          (1.0 - progress) * (screenHeight - totalMiniHeight);
-                      final currentHeight = totalMiniHeight +
-                          progress * (screenHeight - totalMiniHeight);
-                      final miniOpacity =
-                          (1.0 - (progress / 0.25)).clamp(0.0, 1.0);
-                      final fullOpacity =
-                          ((progress - 0.10) / 0.40).clamp(0.0, 1.0);
-                      final isCollapsed =
-                          progress <= 0.0 && !_playerCtrl.isExpanded.value;
-                      final surfaceColor = Color.lerp(
-                        c.surfaceContainerLowest,
-                        c.backgroundPrimary,
-                        progress,
-                      )!;
-
-                      return Positioned(
-                        top: topOffset,
-                        left: 0,
-                        right: 0,
-                        height: currentHeight,
-                        child: ColoredBox(
-                          color: surfaceColor,
-                          child: ClipRect(
-                            child: Stack(
-                              children: [
-                                OverflowBox(
-                                  alignment: Alignment.topCenter,
-                                  minWidth: screenWidth,
-                                  maxWidth: screenWidth,
-                                  minHeight: screenHeight,
-                                  maxHeight: screenHeight,
-                                  child: Visibility(
-                                    visible: !isCollapsed,
-                                    maintainState: true,
-                                    child: IgnorePointer(
-                                      ignoring: isCollapsed || progress < 0.2,
-                                      child: Opacity(
-                                        opacity: fullOpacity,
-                                        child: child!,
-                                      ),
+                    // Keep a single stable ancestor tree regardless of `hasDock` so
+                    // `PrayerPage` / `ScrollablePositionedList` are never unmounted
+                    // when `hasPlayedEnough` turns true 1s into playback.
+                    return Positioned(
+                      top: topOffset,
+                      left: 0,
+                      right: 0,
+                      height: currentHeight,
+                      child: ColoredBox(
+                        color: surfaceColor,
+                        child: ClipRect(
+                          child: Stack(
+                            children: [
+                              OverflowBox(
+                                alignment: Alignment.topCenter,
+                                minWidth: screenWidth,
+                                maxWidth: screenWidth,
+                                minHeight: screenHeight,
+                                maxHeight: screenHeight,
+                                child: Visibility(
+                                  visible: !isCollapsed,
+                                  maintainState: true,
+                                  child: IgnorePointer(
+                                    ignoring: isCollapsed ||
+                                        (hasDock && progress < 0.2),
+                                    child: Opacity(
+                                      opacity: fullOpacity,
+                                      child: child!,
                                     ),
                                   ),
                                 ),
+                              ),
+                              if (hasDock)
                                 // Keep MiniPlayerBar mounted throughout the drag gesture
                                 // so upward drags past miniOpacity == 0 still receive onDragEnd.
                                 Positioned(
@@ -239,26 +245,9 @@ class _ExpandablePlayerOverlayState extends State<ExpandablePlayerOverlay>
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
+                            ],
                           ),
                         ),
-                      );
-                    }
-
-                    final isHidden =
-                        progress <= 0.0 && !_playerCtrl.isExpanded.value;
-                    final topOffset = (1.0 - progress) * screenHeight;
-
-                    return Positioned(
-                      top: topOffset,
-                      left: 0,
-                      right: 0,
-                      height: screenHeight,
-                      child: Visibility(
-                        visible: !isHidden,
-                        maintainState: true,
-                        child: child!,
                       ),
                     );
                   },

@@ -248,80 +248,83 @@ class _SplashScreenState extends State<SplashScreen>
               ),
             ),
 
-            // Loading Section
-            Positioned(
-              bottom: 80,
-              left: 0,
-              right: 0,
-              child: Column(
-                children: [
-                  Container(
-                    width: 180,
-                    height: 2,
-                    decoration: BoxDecoration(
-                      color: c.surfaceContainerHighest.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    child: AnimatedBuilder(
-                      animation: _loadingController,
-                      builder: (context, child) {
-                        return FractionallySizedBox(
-                          alignment: Alignment(
-                            -1.0 + (Curves.easeInOut.transform(_loadingController.value) * 2),
-                            0,
-                          ),
-                          widthFactor: 0.3,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: c.primaryAccent.withValues(alpha: 0.6),
-                              borderRadius: BorderRadius.circular(2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: c.primaryAccent.withValues(alpha: 0.4),
-                                  blurRadius: 8,
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'FINDING STILLNESS',
-                    style: SacredTypography.labelSm.copyWith(
-                      color: c.textSecondary.withValues(alpha: 0.4),
-                      letterSpacing: 3.0,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Footer
+            // Loading Section & Footer
             Positioned(
               bottom: 0,
               left: 0,
               right: 0,
               child: SafeArea(
+                top: false,
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 32),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  padding: const EdgeInsets.only(bottom: 32, left: 24, right: 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.auto_awesome_rounded,
-                        size: 14,
-                        color: c.textSecondary.withValues(alpha: 0.3),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Crafted for Mindfulness',
-                        style: SacredTypography.bodySm.copyWith(
-                          fontSize: 11,
-                          color: c.textSecondary.withValues(alpha: 0.3),
+                      Container(
+                        width: 180,
+                        height: 2,
+                        decoration: BoxDecoration(
+                          color: c.surfaceContainerHighest.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(2),
                         ),
+                        child: AnimatedBuilder(
+                          animation: _loadingController,
+                          builder: (context, child) {
+                            return FractionallySizedBox(
+                              alignment: Alignment(
+                                -1.0 +
+                                    (Curves.easeInOut
+                                            .transform(_loadingController.value) *
+                                        2),
+                                0,
+                              ),
+                              widthFactor: 0.3,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: c.primaryAccent.withValues(alpha: 0.6),
+                                  borderRadius: BorderRadius.circular(2),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          c.primaryAccent.withValues(alpha: 0.4),
+                                      blurRadius: 8,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'FINDING STILLNESS',
+                        textAlign: TextAlign.center,
+                        style: SacredTypography.labelSm.copyWith(
+                          color: c.textSecondary.withValues(alpha: 0.4),
+                          letterSpacing: 3.0,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 14,
+                            color: c.textSecondary.withValues(alpha: 0.3),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Crafted for Mindfulness',
+                              style: SacredTypography.bodySm.copyWith(
+                                fontSize: 11,
+                                color: c.textSecondary.withValues(alpha: 0.3),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

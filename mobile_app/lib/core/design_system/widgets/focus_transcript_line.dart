@@ -48,7 +48,7 @@ class FocusTranscriptLine extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: SacredTypography.transcript.copyWith(
                   color: isHighlighted ? c.primaryAccent : c.textPrimary,
-                  fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
+                  fontWeight: FontWeight.w500,
                   shadows: isHighlighted ? [
                     Shadow(
                       color: c.primaryAccent.withValues(alpha: 0.3),
@@ -57,12 +57,14 @@ class FocusTranscriptLine extends StatelessWidget {
                   ] : null,
                 ),
               )),
-              if (isHighlighted)
-                AnimatedContainer(
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: SacredMotion.normal),
+                opacity: isHighlighted ? 1.0 : 0.0,
+                child: AnimatedContainer(
                   duration: const Duration(milliseconds: SacredMotion.normal),
                   margin: const EdgeInsets.only(top: 8),
                   height: 1,
-                  width: 40,
+                  width: isHighlighted ? 40 : 0,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
@@ -73,6 +75,7 @@ class FocusTranscriptLine extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
             ],
           ),
         ),
