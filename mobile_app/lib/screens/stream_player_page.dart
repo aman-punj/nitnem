@@ -185,12 +185,14 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
               color: c.primaryAccent,
               fontWeight: FontWeight.w700,
             ),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: SacredSpacing.base),
-                child: Center(child: _buildHeaderBadge(c)),
-              ),
-            ],
+            actions: widget.isLive
+                ? [
+                    Padding(
+                      padding: const EdgeInsets.only(right: SacredSpacing.base),
+                      child: Center(child: _buildHeaderBadge(c)),
+                    ),
+                  ]
+                : null,
           ),
         ),
       ),
@@ -243,30 +245,6 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
                             textAlign: TextAlign.center,
                             style: SacredTypography.bodyMd.copyWith(
                               color: c.textSecondary,
-                            ),
-                          ),
-                        ],
-                        if (widget.sourceName != null &&
-                            widget.sourceName!.trim().isNotEmpty) ...[
-                          const SizedBox(height: SacredSpacing.sm),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: SacredSpacing.md,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: c.surfaceContainerLow,
-                              borderRadius: BorderRadius.circular(SacredRadius.full),
-                              border: Border.all(
-                                color: c.borderGold.withValues(alpha: 0.25),
-                                width: 0.5,
-                              ),
-                            ),
-                            child: Text(
-                              'Streamed via ${widget.sourceName}',
-                              style: SacredTypography.meta.copyWith(
-                                color: c.textSecondary,
-                              ),
                             ),
                           ),
                         ],
@@ -324,16 +302,13 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
   }
 
   Widget _buildHeaderBadge(SacredColors c) {
-    final label = widget.isLive ? 'LIVE' : (widget.sourceName ?? 'STREAM');
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: SacredSpacing.sm,
         vertical: 4,
       ),
       decoration: BoxDecoration(
-        color: widget.isLive
-            ? c.primaryAccent.withValues(alpha: 0.16)
-            : c.surfaceContainerLow,
+        color: c.primaryAccent.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(SacredRadius.full),
         border: Border.all(
           color: c.primaryAccent.withValues(alpha: 0.35),
@@ -343,19 +318,17 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (widget.isLive) ...[
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: c.primaryAccent,
-                shape: BoxShape.circle,
-              ),
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: c.primaryAccent,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(width: 5),
-          ],
+          ),
+          const SizedBox(width: 5),
           Text(
-            label,
+            'LIVE',
             style: SacredTypography.labelSm.copyWith(
               color: c.primaryAccent,
               fontWeight: FontWeight.w700,
