@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { slugifyTitleToId, nextTrackId, bumpVersion } from '../../lib/contentHelpers'
 import { 
+  AudioStreamContentData,
   ContentItem, 
   ContentType, 
   LocalizedTitles, 
   PrayerContentData, 
   PrayerTrack, 
+  ShabadContentData,
   YoutubeLiveContentData 
 } from '../../lib/contentTypes'
 import { uploadAudioToCloudinary, uploadImageToCloudinary, uploadTranscriptJsonToCloudinary } from '../../lib/cloudinary'
@@ -41,8 +43,16 @@ export function ContentEditor({ item, onSave, onClose }: ContentEditorProps) {
   const [enabled, setEnabled] = useState(item?.enabled ?? true)
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? 'uncategorized')
 
+  const isStreamContent = item?.type === 'shabad' || item?.type === 'audio_stream'
   const [youtubeUrl, setYoutubeUrl] = useState(item?.type === 'youtube_live' ? item.youtube_url : '')
   const [youtubeThumbnail, setYoutubeThumbnail] = useState(item?.type === 'youtube_live' ? item.thumbnail ?? '' : '')
+  const [streamAudioUrl, setStreamAudioUrl] = useState(isStreamContent ? item.audio_url : '')
+  const [streamArtist, setStreamArtist] = useState(isStreamContent ? item.artist ?? '' : '')
+  const [streamSourceName, setStreamSourceName] = useState(isStreamContent ? item.source_name ?? '' : '')
+  const [streamDurationSeconds, setStreamDurationSeconds] = useState(
+    item?.type === 'shabad' && item.duration_seconds ? String(item.duration_seconds) : ''
+  )
+  const [streamThumbnail, setStreamThumbnail] = useState(isStreamContent ? item.thumbnail ?? '' : '')
   const [iconUrl, setIconUrl] = useState(item?.type === 'prayer' ? (item as PrayerContentData).iconUrl ?? '' : '')
   const [iconUploadProgress, setIconUploadProgress] = useState<number | null>(null)
 
@@ -81,6 +91,48 @@ export function ContentEditor({ item, onSave, onClose }: ContentEditorProps) {
           youtube_url: youtubeUrl,
           thumbnail: youtubeThumbnail,
           categoryId,
+          enabled,
+          displayOrder: item?.displayOrder ?? 100,
+        }
+        await onSave(payload)
+      } else if (contentType === 'shabad') {
+        const cleanUrl = streamAudioUrl.trim()
+        if (!cleanUrl) return setSaveError('Public HTTPS audio URL is required')
+        if (!cleanUrl.startsWith('https://')) {
+          return setSaveError('Audio URL must start with https:// (Android release builds block http://)')
+        }
+        const parsedDuration = streamDurationSeconds.trim()
+          ? Number.parseInt(streamDurationSeconds.trim(), 10)
+          : undefined
+        const payload: ShabadContentData = {
+          id: contentId,
+          type: 'shabad',
+          titles,
+          audio_url: cleanUrl,
+          ...(streamArtist.trim() ? { artist: streamArtist.trim() } : {}),
+          ...(streamSourceName.trim() ? { source_name: streamSourceName.trim() } : {}),
+          ...(parsedDuration && parsedDuration > 0 ? { duration_seconds: parsedDuration } : {}),
+          ...(streamThumbnail.trim() ? { thumbnail: streamThumbnail.trim() } : {}),
+          categoryId: categoryId || 'shabads',
+          enabled,
+          displayOrder: item?.displayOrder ?? 100,
+        }
+        await onSave(payload)
+      } else if (contentType === 'audio_stream') {
+        const cleanUrl = streamAudioUrl.trim()
+        if (!cleanUrl) return setSaveError('Public HTTPS stream URL is required')
+        if (!cleanUrl.startsWith('https://')) {
+          return setSaveError('Stream URL must start with https:// (Android release builds block http://)')
+        }
+        const payload: AudioStreamContentData = {
+          id: contentId,
+          type: 'audio_stream',
+          titles,
+          audio_url: cleanUrl,
+          ...(streamArtist.trim() ? { artist: streamArtist.trim() } : {}),
+          ...(streamSourceName.trim() ? { source_name: streamSourceName.trim() } : {}),
+          ...(streamThumbnail.trim() ? { thumbnail: streamThumbnail.trim() } : {}),
+          categoryId: categoryId || 'live',
           enabled,
           displayOrder: item?.displayOrder ?? 100,
         }
@@ -255,10 +307,19 @@ export function ContentEditor({ item, onSave, onClose }: ContentEditorProps) {
               <label>Content Type</label>
               <select 
                 value={contentType} 
-                onChange={(e) => setContentType(e.target.value as ContentType)}
+                onChange={(e) => {
+                  const next = e.target.value as ContentType
+                  setContentType(next)
+                  if (!isEdit) {
+                    if (next === 'shabad' && categoryId === 'uncategorized') setCategoryId('shabads')
+                    if (next === 'audio_stream' && categoryId === 'uncategorized') setCategoryId('live')
+                  }
+                }}
                 disabled={isEdit}
               >
-                <option value="prayer">Prayer</option>
+                <option value="prayer">Prayer (Offline Sync)</option>
+                <option value="shabad">Shabad (Public Audio URL)</option>
+                <option value="audio_stream">Live Audio Stream</option>
                 <option value="youtube_live">YouTube Live</option>
               </select>
             </div>
@@ -371,6 +432,58 @@ export function ContentEditor({ item, onSave, onClose }: ContentEditorProps) {
               <div className="label-group">
                 <label>Thumbnail URL (Optional)</label>
                 <input value={youtubeThumbnail} onChange={(e) => setYoutubeThumbnail(e.target.value)} placeholder="https://..." />
+              </div>
+            </div>
+          </div>
+        ) : (contentType === 'shabad' || contentType === 'audio_stream') ? (
+          <div className="card" style={{ background: '#fafafa' }}>
+            <h3>{contentType === 'audio_stream' ? '2. Live Audio Stream Details' : '2. Shabad Public Audio Details'}</h3>
+            <div className="stack">
+              <div className="label-group">
+                <label>Public HTTPS Audio URL (GurmatVeechar / Archive.org / SGPC)</label>
+                <input
+                  value={streamAudioUrl}
+                  onChange={(e) => setStreamAudioUrl(e.target.value)}
+                  placeholder={contentType === 'audio_stream' ? 'https://live.sgpc.net:8443/;stream.mp3' : 'https://archive.org/download/.../shabad.mp3'}
+                />
+              </div>
+              <div className="grid">
+                <div className="label-group">
+                  <label>{contentType === 'audio_stream' ? 'Gurdwara / Broadcaster' : 'Raagi / Artist'}</label>
+                  <input
+                    value={streamArtist}
+                    onChange={(e) => setStreamArtist(e.target.value)}
+                    placeholder={contentType === 'audio_stream' ? 'SGPC Sri Amritsar' : 'Bhai Harjinder Singh Ji'}
+                  />
+                </div>
+                <div className="label-group">
+                  <label>Source Name (for filtering & attribution)</label>
+                  <input
+                    value={streamSourceName}
+                    onChange={(e) => setStreamSourceName(e.target.value)}
+                    placeholder={contentType === 'audio_stream' ? 'SGPC Live' : 'GurmatVeechar / Archive.org'}
+                  />
+                </div>
+              </div>
+              {contentType === 'shabad' && (
+                <div className="label-group">
+                  <label>Duration in Seconds (Optional)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={streamDurationSeconds}
+                    onChange={(e) => setStreamDurationSeconds(e.target.value)}
+                    placeholder="e.g. 420"
+                  />
+                </div>
+              )}
+              <div className="label-group">
+                <label>Thumbnail / Artwork URL (Optional)</label>
+                <input
+                  value={streamThumbnail}
+                  onChange={(e) => setStreamThumbnail(e.target.value)}
+                  placeholder="https://..."
+                />
               </div>
             </div>
           </div>

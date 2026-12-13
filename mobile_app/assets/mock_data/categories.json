@@ -19,5 +19,12 @@
     "iconKey": "live",
     "displayOrder": 3,
     "enabled": true
+  },
+  {
+    "id": "shabads",
+    "title": "Shabads & Kirtan",
+    "iconKey": "bani",
+    "displayOrder": 4,
+    "enabled": true
   }
 ]

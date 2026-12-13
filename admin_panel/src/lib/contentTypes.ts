@@ -1,4 +1,4 @@
-export type ContentType = 'prayer' | 'youtube_live'
+export type ContentType = 'prayer' | 'youtube_live' | 'shabad' | 'audio_stream'
 
 export type LocalizedTitles = {
   en: string
@@ -48,7 +48,42 @@ export type YoutubeLiveContentData = {
   updated_at?: unknown
 }
 
-export type ContentItem = PrayerContentData | YoutubeLiveContentData
+export type ShabadContentData = {
+  id: string
+  type: 'shabad'
+  titles: LocalizedTitles
+  audio_url: string
+  artist?: string
+  source_name?: string
+  duration_seconds?: number
+  enabled: boolean
+  thumbnail?: string
+  iconUrl?: string
+  categoryId?: string
+  displayOrder: number
+  updated_at?: unknown
+}
+
+export type AudioStreamContentData = {
+  id: string
+  type: 'audio_stream'
+  titles: LocalizedTitles
+  audio_url: string
+  artist?: string
+  source_name?: string
+  enabled: boolean
+  thumbnail?: string
+  iconUrl?: string
+  categoryId?: string
+  displayOrder: number
+  updated_at?: unknown
+}
+
+export type ContentItem =
+  | PrayerContentData
+  | YoutubeLiveContentData
+  | ShabadContentData
+  | AudioStreamContentData
 
 export function contentDisplayTitle(item: ContentItem): string {
   return item.titles.en || item.id

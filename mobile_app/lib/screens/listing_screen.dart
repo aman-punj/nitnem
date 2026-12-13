@@ -41,8 +41,10 @@ class ListingScreen extends StatelessWidget {
       final currentLang = langController.currentLang.value;
       final searchQuery = controller.searchQuery.value;
       final groupedContent = ContentGroupingService.groupByCategory(
-          controller.contentItems,
-          searchQuery: searchQuery);
+        controller.contentItems,
+        searchQuery: searchQuery,
+        excludeTypes: const {ContentType.shabad},
+      );
       final categoryMap = {
         for (final category in controller.categories) category.id: category
       };
@@ -218,11 +220,15 @@ class ListingScreen extends StatelessWidget {
                 final subtitleTitle =
                     currentLang != 'pa' ? item.titles.pa : item.titles.en;
 
-                if (item.type == ContentType.youtube_live) {
+                if (item.type == ContentType.youtube_live ||
+                    item.type == ContentType.audio_stream) {
                   return BaniListTile(
                     gurmukhiTitle: primaryTitle,
-                    englishTitle: subtitleTitle,
+                    englishTitle: (item.artist != null && item.artist!.isNotEmpty)
+                        ? item.artist!
+                        : subtitleTitle,
                     iconAsset: 'assets/icons/ic_live.svg',
+                    iconUrl: item.iconUrl,
                     onTap: () => controller.onContentTap(item),
                   );
                 }

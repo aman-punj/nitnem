@@ -12,6 +12,10 @@ class AudioPlaybackService extends GetxService {
 
   final RxBool isPlaying = false.obs;
   final RxBool isCompleted = false.obs;
+  final RxBool isBuffering = false.obs;
+  final RxBool isLive = false.obs;
+  final RxString currentArtist = 'Nitnem'.obs;
+  final RxnString errorMessage = RxnString();
   final Rx<Duration> currentPosition = Duration.zero.obs;
   final Rx<Duration> totalDuration = Duration.zero.obs;
   final RxDouble playbackSpeed = 1.0.obs;
@@ -46,11 +50,20 @@ class AudioPlaybackService extends GetxService {
         isCompleted.value = true;
       }
     }));
-    _subs.add(_player.processingStateStream.listen((state) {
-      if (state == ProcessingState.completed) {
-        isCompleted.value = true;
-      }
-    }));
+    _subs.add(_player.processingStateStream.listen(
+      (state) {
+        isBuffering.value = state == ProcessingState.loading ||
+            state == ProcessingState.buffering;
+        if (state == ProcessingState.completed) {
+          isCompleted.value = true;
+        }
+      },
+      onError: (Object error) {
+        debugPrint('Audio stream processing error: $error');
+        isBuffering.value = false;
+        errorMessage.value = 'Audio stream interrupted. Please try again.';
+      },
+    ));
     _subs.add(_player.speedStream.listen((speed) {
       playbackSpeed.value = speed;
     }));
@@ -62,6 +75,8 @@ class AudioPlaybackService extends GetxService {
     required String title,
     required Uri? artworkUri,
     String? contentId,
+    String artist = 'Nitnem',
+    bool isLive = false,
   }) async {
     final gen = ++_loadGeneration;
     final contentKey = contentId ?? audioPath;
@@ -77,15 +92,30 @@ class AudioPlaybackService extends GetxService {
         return false;
       }
 
-      // Stop any previous prayer before loading the new source so it never auto-plays.
+      // Stop any previous audio before loading the new source so it never auto-plays.
+      errorMessage.value = null;
       isCompleted.value = false;
+      this.isLive.value = isLive;
+      currentArtist.value = artist.isNotEmpty ? artist : 'Nitnem';
+      isBuffering.value = true;
       await _player.stop();
       if (gen != _loadGeneration) return false;
+      currentPosition.value = Duration.zero;
+      totalDuration.value = Duration.zero;
+
+      if (isLive && playbackSpeed.value != 1.0) {
+        playbackSpeed.value = 1.0;
+        try {
+          await _player.setSpeed(1.0);
+        } catch (_) {
+          // Ignore on players/fakes that don't support setSpeed while idle.
+        }
+      }
 
       final tag = MediaItem(
         id: 'prayer_$contentKey',
         title: title,
-        artist: 'Nitnem',
+        artist: currentArtist.value,
         artUri: artworkUri,
       );
 
@@ -107,16 +137,21 @@ class AudioPlaybackService extends GetxService {
       if (gen != _loadGeneration) return false;
 
       _currentContentKey = contentKey;
-      if (duration != null) {
-        totalDuration.value = duration;
-      } else if (_player.duration != null) {
-        totalDuration.value = _player.duration!;
+      isBuffering.value = false;
+      if (!isLive) {
+        if (duration != null) {
+          totalDuration.value = duration;
+        } else if (_player.duration != null) {
+          totalDuration.value = _player.duration!;
+        }
       }
       return true;
     } catch (e) {
       debugPrint('Error loading audio in service ($audioPath): $e');
       if (gen == _loadGeneration) {
         _currentContentKey = null;
+        isBuffering.value = false;
+        errorMessage.value = 'Unable to load audio. Please check your connection.';
       }
       return false;
     }
@@ -131,11 +166,18 @@ class AudioPlaybackService extends GetxService {
   }
 
   Future<void> play() async {
-    if (_player.processingState == ProcessingState.completed) {
+    if (!isLive.value && _player.processingState == ProcessingState.completed) {
       await _player.seek(Duration.zero);
     }
+    errorMessage.value = null;
     isCompleted.value = false;
-    unawaited(_player.play());
+    unawaited(
+      _player.play().catchError((Object e) {
+        debugPrint('Error playing audio stream: $e');
+        isBuffering.value = false;
+        errorMessage.value = 'Unable to play audio stream. Please try again.';
+      }),
+    );
   }
 
   Future<void> pause() => _player.pause();
@@ -144,17 +186,23 @@ class AudioPlaybackService extends GetxService {
     _loadGeneration++;
     _currentContentKey = null;
     isCompleted.value = false;
+    isBuffering.value = false;
+    isLive.value = false;
+    errorMessage.value = null;
+    currentArtist.value = 'Nitnem';
     await _player.stop();
     currentPosition.value = Duration.zero;
     totalDuration.value = Duration.zero;
   }
 
   void seek(Duration position) {
+    if (isLive.value) return;
     isCompleted.value = false;
     _player.seek(position);
   }
 
   void seekToWithDebounce(Duration position) {
+    if (isLive.value) return;
     isCompleted.value = false;
     _player.seek(position);
     _seekDebounce?.cancel();
@@ -164,15 +212,18 @@ class AudioPlaybackService extends GetxService {
   }
 
   void skipForward() {
+    if (isLive.value) return;
     seekToWithDebounce(currentPosition.value + const Duration(seconds: 10));
   }
 
   void skipBackward() {
+    if (isLive.value) return;
     final candidate = currentPosition.value - const Duration(seconds: 10);
     seekToWithDebounce(candidate.isNegative ? Duration.zero : candidate);
   }
 
   void changePlaybackSpeed(double speed) {
+    if (isLive.value) return;
     playbackSpeed.value = speed;
     _player.setSpeed(speed);
   }

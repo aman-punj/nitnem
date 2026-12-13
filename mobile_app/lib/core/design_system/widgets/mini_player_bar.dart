@@ -59,7 +59,10 @@ class MiniPlayerBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 // Top Mini Progress bar
-                _ProgressBar(progress: progress, c: c),
+                _ProgressBar(
+                  progress: ctrl.isLive.value ? null : progress,
+                  c: c,
+                ),
 
                 SafeArea(
                   top: false,
@@ -90,11 +93,13 @@ class MiniPlayerBar extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${ctrl.formatDuration(ctrl.position.value)}'
-                                  ' / '
-                                  '${ctrl.formatDuration(ctrl.totalDuration.value)}',
+                                  _buildSubtitle(ctrl),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: SacredTypography.meta.copyWith(
-                                    color: c.textSecondary.withValues(alpha: 0.7),
+                                    color: ctrl.isLive.value
+                                        ? c.primaryAccent
+                                        : c.textSecondary.withValues(alpha: 0.7),
                                     fontSize: 11,
                                   ),
                                 ),
@@ -128,13 +133,27 @@ class MiniPlayerBar extends StatelessWidget {
       );
     });
   }
+  String _buildSubtitle(MiniPlayerController ctrl) {
+    if (ctrl.isLive.value) {
+      final sub = ctrl.subtitle.value;
+      return sub.isNotEmpty
+          ? 'LIVE · $sub'
+          : 'LIVE · ${ctrl.formatDuration(ctrl.position.value)}';
+    }
+    final timeStr =
+        '${ctrl.formatDuration(ctrl.position.value)} / ${ctrl.formatDuration(ctrl.totalDuration.value)}';
+    if (ctrl.subtitle.value.isNotEmpty) {
+      return '${ctrl.subtitle.value} · $timeStr';
+    }
+    return timeStr;
+  }
 }
 
 
 class _ProgressBar extends StatelessWidget {
   const _ProgressBar({required this.progress, required this.c});
 
-  final double progress;
+  final double? progress;
   final SacredColors c;
 
   @override
@@ -142,10 +161,10 @@ class _ProgressBar extends StatelessWidget {
     return SizedBox(
       height: 2,
       child: LinearProgressIndicator(
-        value: progress,
+        value: progress ?? 1.0,
         backgroundColor: c.primaryAccent.withValues(alpha: 0.08),
         valueColor: AlwaysStoppedAnimation<Color>(
-          c.primaryAccent.withValues(alpha: 0.7),
+          c.primaryAccent.withValues(alpha: progress == null ? 0.55 : 0.7),
         ),
         minHeight: 2,
       ),
@@ -179,13 +198,21 @@ class _PlayPauseButton extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(
-          ctrl.isPlaying.value
-              ? Icons.pause_rounded
-              : Icons.play_arrow_rounded,
-          color: c.onPrimary,
-          size: 22,
-        ),
+        child: ctrl.isBuffering.value
+            ? Padding(
+                padding: const EdgeInsets.all(11),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: c.onPrimary,
+                ),
+              )
+            : Icon(
+                ctrl.isPlaying.value
+                    ? Icons.pause_rounded
+                    : Icons.play_arrow_rounded,
+                color: c.onPrimary,
+                size: 22,
+              ),
       )),
     );
   }

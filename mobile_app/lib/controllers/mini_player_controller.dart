@@ -17,6 +17,11 @@ class PrayerNavArgs {
   final bool transcriptIsLocalFile;
   final ContentItem? contentItem;
   final String? currentLang;
+  final bool isOnlineAudio;
+  final bool isLiveStream;
+  final String? artist;
+  final String? sourceName;
+  final bool autoPlay;
 
   const PrayerNavArgs({
     required this.title,
@@ -27,6 +32,11 @@ class PrayerNavArgs {
     this.transcriptIsLocalFile = false,
     this.contentItem,
     this.currentLang,
+    this.isOnlineAudio = false,
+    this.isLiveStream = false,
+    this.artist,
+    this.sourceName,
+    this.autoPlay = false,
   });
 }
 
@@ -35,8 +45,12 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
 
   final RxBool isActive = false.obs;
   final RxString prayerTitle = ''.obs;
+  final RxString subtitle = ''.obs;
   final RxString thumbnailUrl = ''.obs;
   final RxBool isPlaying = false.obs;
+  final RxBool isBuffering = false.obs;
+  final RxBool isLive = false.obs;
+  final RxBool isOnlineAudio = false.obs;
   final Rx<Duration> position = Duration.zero.obs;
   final Rx<Duration> totalDuration = Duration.zero.obs;
   final RxBool allowBackgroundPlay = true.obs;
@@ -69,8 +83,13 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
       }
     }));
     _subs.add(_player.durationStream.listen((v) {
-      if (v != null) totalDuration.value = v;
+      if (v != null && !isLive.value) totalDuration.value = v;
     }));
+    if (Get.isRegistered<AudioPlaybackService>()) {
+      final playbackService = Get.find<AudioPlaybackService>();
+      isBuffering.value = playbackService.isBuffering.value;
+      _subs.add(playbackService.isBuffering.listen((v) => isBuffering.value = v));
+    }
 
     allowBackgroundPlay.value =
         SharedPrefsService.instance.getBool(_kBgPlay) ?? true;
@@ -113,6 +132,11 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
     }
 
     prayerTitle.value = title;
+    subtitle.value = navArgs.isLiveStream
+        ? (navArgs.artist ?? navArgs.sourceName ?? 'Live Kirtan')
+        : (navArgs.artist ?? '');
+    isLive.value = navArgs.isLiveStream;
+    isOnlineAudio.value = navArgs.isOnlineAudio;
     this.thumbnailUrl.value = thumbnailUrl ?? '';
     _navArgs.value = navArgs;
     hasPlayedEnough.value = false;
@@ -174,9 +198,13 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
     }
     hasPlayedEnough.value = false;
     isActive.value = false;
+    isBuffering.value = false;
+    isLive.value = false;
+    isOnlineAudio.value = false;
     position.value = Duration.zero;
     totalDuration.value = Duration.zero;
     prayerTitle.value = '';
+    subtitle.value = '';
     thumbnailUrl.value = '';
     _navArgs.value = null;
     collapse();

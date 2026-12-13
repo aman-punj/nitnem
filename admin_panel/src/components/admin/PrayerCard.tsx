@@ -9,6 +9,7 @@ type PrayerCardProps = {
 
 export function PrayerCard({ item, onEdit, onDelete, dragHandleProps }: PrayerCardProps) {
   const isPrayer = item.type === 'prayer'
+  const isStream = item.type === 'shabad' || item.type === 'audio_stream'
   const activeTrackId = isPrayer ? item.active_track : null
   const activeTrack = isPrayer ? item.tracks[activeTrackId || ''] : null
   const trackCount = isPrayer ? Object.keys(item.tracks).length : 0
@@ -42,12 +43,16 @@ export function PrayerCard({ item, onEdit, onDelete, dragHandleProps }: PrayerCa
                 </span>
                 <span className="badge type">{item.type}</span>
                 {isPrayer && <span className="badge track">{trackCount} Tracks</span>}
+                {isStream && item.source_name && (
+                  <span className="badge track">{item.source_name}</span>
+                )}
               </div>
             </div>
             
             <div className="info-text">
               <p>Punjabi: {item.titles.pa}</p>
               <p>Hindi: {item.titles.hi}</p>
+              {isStream && item.artist && <p>Artist: {item.artist}</p>}
             </div>
           </div>
         </div>

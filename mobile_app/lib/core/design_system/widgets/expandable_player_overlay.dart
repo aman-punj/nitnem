@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../controllers/mini_player_controller.dart';
 import '../../../screens/prayer_page.dart';
+import '../../../screens/stream_player_page.dart';
 import '../tokens/colors.dart';
 import 'mini_player_bar.dart';
 
@@ -133,23 +134,43 @@ class _ExpandablePlayerOverlayState extends State<ExpandablePlayerOverlay>
               if (navArgs != null)
                 AnimatedBuilder(
                   animation: _animCtrl,
-                  child: PrayerPage(
-                    key: ValueKey(
-                      '${navArgs.contentItem?.id ?? navArgs.title}_${navArgs.currentLang ?? ''}',
-                    ),
-                    title: navArgs.title,
-                    gurmukhiTitle: navArgs.gurmukhiTitle,
-                    audioPath: navArgs.audioPath,
-                    transcriptPath: navArgs.transcriptPath,
-                    audioIsLocalFile: navArgs.audioIsLocalFile,
-                    transcriptIsLocalFile: navArgs.transcriptIsLocalFile,
-                    contentItem: navArgs.contentItem,
-                    currentLang: navArgs.currentLang,
-                    onCollapse: _playerCtrl.collapse,
-                    onDragUpdate: (d) => _handleDragUpdate(d, dragDistance),
-                    onDragEnd: _handleDragEnd,
-                    onDragCancel: _handleDragCancel,
-                  ),
+                  child: navArgs.isOnlineAudio
+                      ? StreamPlayerPage(
+                          key: ValueKey(
+                            'stream_${navArgs.contentItem?.id ?? navArgs.audioPath}_${navArgs.currentLang ?? ''}',
+                          ),
+                          title: navArgs.title,
+                          gurmukhiTitle: navArgs.gurmukhiTitle,
+                          audioUrl: navArgs.audioPath,
+                          artist: navArgs.artist,
+                          sourceName: navArgs.sourceName,
+                          thumbnailUrl:
+                              navArgs.contentItem?.thumbnail ?? navArgs.contentItem?.iconUrl,
+                          contentItem: navArgs.contentItem,
+                          isLive: navArgs.isLiveStream,
+                          autoPlay: navArgs.autoPlay,
+                          onCollapse: _playerCtrl.collapse,
+                          onDragUpdate: (d) => _handleDragUpdate(d, dragDistance),
+                          onDragEnd: _handleDragEnd,
+                          onDragCancel: _handleDragCancel,
+                        )
+                      : PrayerPage(
+                          key: ValueKey(
+                            '${navArgs.contentItem?.id ?? navArgs.title}_${navArgs.currentLang ?? ''}',
+                          ),
+                          title: navArgs.title,
+                          gurmukhiTitle: navArgs.gurmukhiTitle,
+                          audioPath: navArgs.audioPath,
+                          transcriptPath: navArgs.transcriptPath,
+                          audioIsLocalFile: navArgs.audioIsLocalFile,
+                          transcriptIsLocalFile: navArgs.transcriptIsLocalFile,
+                          contentItem: navArgs.contentItem,
+                          currentLang: navArgs.currentLang,
+                          onCollapse: _playerCtrl.collapse,
+                          onDragUpdate: (d) => _handleDragUpdate(d, dragDistance),
+                          onDragEnd: _handleDragEnd,
+                          onDragCancel: _handleDragCancel,
+                        ),
                   builder: (context, child) {
                     final progress = _animCtrl.value;
 

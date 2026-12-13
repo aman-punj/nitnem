@@ -1,4 +1,31 @@
-enum ContentType { prayer, youtube_live }
+enum ContentType { prayer, youtube_live, shabad, audio_stream }
+
+ContentType contentTypeFromString(String? value) {
+  switch (value) {
+    case 'youtube_live':
+      return ContentType.youtube_live;
+    case 'shabad':
+      return ContentType.shabad;
+    case 'audio_stream':
+      return ContentType.audio_stream;
+    case 'prayer':
+    default:
+      return ContentType.prayer;
+  }
+}
+
+String contentTypeToString(ContentType type) {
+  switch (type) {
+    case ContentType.youtube_live:
+      return 'youtube_live';
+    case ContentType.shabad:
+      return 'shabad';
+    case ContentType.audio_stream:
+      return 'audio_stream';
+    case ContentType.prayer:
+      return 'prayer';
+  }
+}
 
 class LocalizedTitles {
   final String en;
@@ -113,6 +140,10 @@ class ContentItem {
   final String activeTrackId;
   final Map<String, PrayerTrack> tracks;
   final String? youtubeUrl;
+  final String? audioUrl;
+  final String? artist;
+  final String? sourceName;
+  final int? durationSeconds;
   final String? thumbnail;
   final String? iconUrl;
   final String? iconKey;
@@ -127,6 +158,10 @@ class ContentItem {
     this.activeTrackId = '',
     this.tracks = const {},
     this.youtubeUrl,
+    this.audioUrl,
+    this.artist,
+    this.sourceName,
+    this.durationSeconds,
     this.thumbnail,
     this.iconUrl,
     this.iconKey,
@@ -134,11 +169,27 @@ class ContentItem {
     this.displayOrder = 100,
   });
 
+  bool get isOnlineAudio =>
+      type == ContentType.shabad || type == ContentType.audio_stream;
+
+  bool get isLiveAudio => type == ContentType.audio_stream;
+
+  String get resolvedAudioUrl {
+    if (audioUrl != null && audioUrl!.trim().isNotEmpty) {
+      return audioUrl!.trim();
+    }
+    if (tracks.isNotEmpty) {
+      final track = tracks[activeTrackId] ?? tracks.values.first;
+      final trackUrl = track.audio?.url;
+      if (trackUrl != null && trackUrl.trim().isNotEmpty) {
+        return trackUrl.trim();
+      }
+    }
+    return '';
+  }
+
   factory ContentItem.fromMap(Map<String, dynamic> map) {
-    final typeStr = map['type'] as String?;
-    final type = typeStr == 'youtube_live'
-        ? ContentType.youtube_live
-        : ContentType.prayer;
+    final type = contentTypeFromString(map['type'] as String?);
 
     final trackMap = <String, PrayerTrack>{};
     if (map['tracks'] != null) {
@@ -146,6 +197,10 @@ class ContentItem {
         trackMap[key] = PrayerTrack.fromMap(value);
       });
     }
+
+    final rawAudioUrl = (map['audio_url'] ?? map['audioUrl']) as String?;
+    final rawSourceName = (map['source_name'] ?? map['sourceName']) as String?;
+    final rawDuration = map['duration_seconds'] ?? map['durationSeconds'];
 
     return ContentItem(
       id: map['id'] ?? '',
@@ -155,6 +210,10 @@ class ContentItem {
       activeTrackId: map['active_track'] ?? '',
       tracks: trackMap,
       youtubeUrl: map['youtube_url'],
+      audioUrl: rawAudioUrl,
+      artist: map['artist'] as String?,
+      sourceName: rawSourceName,
+      durationSeconds: rawDuration is num ? rawDuration.toInt() : null,
       thumbnail: map['thumbnail'],
       iconUrl: map['iconUrl'] as String?,
       iconKey: map['iconKey'] as String?,
@@ -166,12 +225,16 @@ class ContentItem {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
-      'type': type == ContentType.youtube_live ? 'youtube_live' : 'prayer',
+      'type': contentTypeToString(type),
       'titles': titles.toMap(),
       'enabled': enabled,
       'active_track': activeTrackId,
       'tracks': tracks.map((key, value) => MapEntry(key, value.toMap())),
       'youtube_url': youtubeUrl,
+      if (audioUrl != null) 'audio_url': audioUrl,
+      if (artist != null) 'artist': artist,
+      if (sourceName != null) 'source_name': sourceName,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
       'thumbnail': thumbnail,
       if (iconUrl != null) 'iconUrl': iconUrl,
       if (iconKey != null) 'iconKey': iconKey,

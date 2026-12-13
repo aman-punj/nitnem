@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/app_info_controller.dart';
 import 'package:nitnem/controllers/language_controller.dart';
@@ -11,6 +12,8 @@ import '../services/firebase_content_service.dart';
 import '../services/local_content_service.dart';
 import '../services/transcript_sync_service.dart';
 import '../services/analytics_service.dart';
+
+enum HomeSection { banis, shabads }
 
 class HomeController extends GetxController {
   final FirebaseContentService _firebaseContentService;
@@ -33,6 +36,27 @@ class HomeController extends GetxController {
   final RxList<ContentCategory> categories = <ContentCategory>[].obs;
   final RxBool isLoading = false.obs;
   final RxString searchQuery = ''.obs;
+  final Rx<HomeSection> selectedSection = HomeSection.banis.obs;
+
+  void setSection(HomeSection section) {
+    selectedSection.value = section;
+  }
+
+  List<ContentItem> get shabadItems {
+    final items = contentItems
+        .where((item) => item.enabled && item.type == ContentType.shabad)
+        .toList();
+    items.sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    return items;
+  }
+
+  List<ContentItem> get liveAudioItems {
+    final items = contentItems
+        .where((item) => item.enabled && item.type == ContentType.audio_stream)
+        .toList();
+    items.sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    return items;
+  }
 
   @override
   void onInit() {
@@ -88,6 +112,9 @@ class HomeController extends GetxController {
       _openPrayer(item);
     } else if (item.type == ContentType.youtube_live) {
       _openYoutube(item);
+    } else if (item.type == ContentType.shabad ||
+        item.type == ContentType.audio_stream) {
+      _openOnlineAudio(item);
     }
   }
 
@@ -129,6 +156,60 @@ class HomeController extends GetxController {
         transcriptIsLocalFile: transcriptPath != null,
         contentItem: item,
         currentLang: lang,
+      ),
+    );
+    miniCtrl.expand();
+  }
+
+  void _openOnlineAudio(ContentItem item) async {
+    final audioUrl = item.resolvedAudioUrl;
+    if (audioUrl.isEmpty) {
+      Get.snackbar('Unavailable', 'Audio stream URL is not configured yet.');
+      return;
+    }
+
+    if (!kDebugMode && !audioUrl.startsWith('https://')) {
+      Get.snackbar('Unavailable', 'Stream requires a secure HTTPS audio URL.');
+      return;
+    }
+
+    final connectivity = Get.find<ConnectivityService>();
+    if (!connectivity.isConnected) {
+      connectivity.showOfflineSnackbar(
+        message:
+            'Connect to the internet to stream "${item.titles.getForLanguage('en')}".',
+      );
+      return;
+    }
+
+    Get.find<AnalyticsService>().logStreamOpened(
+      contentId: item.id,
+      title: item.titles.getForLanguage('en'),
+      contentType: contentTypeToString(item.type),
+    );
+
+    final lang = Get.find<LanguageController>().currentLang.value;
+    final title = item.titles.getForLanguage(lang);
+
+    final miniCtrl = Get.find<MiniPlayerController>();
+    miniCtrl.setCurrentPrayer(
+      title: title,
+      hasAudio: true,
+      thumbnailUrl: item.thumbnail ?? item.iconUrl,
+      navArgs: PrayerNavArgs(
+        title: title,
+        gurmukhiTitle: item.titles.pa,
+        audioPath: audioUrl,
+        transcriptPath: '',
+        audioIsLocalFile: false,
+        transcriptIsLocalFile: false,
+        contentItem: item,
+        currentLang: lang,
+        isOnlineAudio: true,
+        isLiveStream: item.isLiveAudio,
+        artist: item.artist,
+        sourceName: item.sourceName,
+        autoPlay: true,
       ),
     );
     miniCtrl.expand();

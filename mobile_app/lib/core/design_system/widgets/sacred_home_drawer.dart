@@ -65,8 +65,12 @@ class SacredHomeDrawer extends StatelessWidget {
                       _DrawerStreakCard(now: now),
                       const SizedBox(height: 10),
                     ],
-                    if (Get.isRegistered<HukamnamaController>())
+                    if (Get.isRegistered<HukamnamaController>()) ...[
                       const _DrawerHukamnamaCard(),
+                      const SizedBox(height: 10),
+                    ],
+                    if (Get.isRegistered<HomeController>())
+                      const _DrawerShabadCard(),
                   ],
                 ),
               ),
@@ -557,6 +561,90 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                     ],
                   ),
                 ],
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+class _DrawerShabadCard extends StatelessWidget {
+  const _DrawerShabadCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SacredColors.of(context);
+    final homeCtrl = Get.find<HomeController>();
+
+    return Obx(() {
+      final shabadCount = homeCtrl.shabadItems.length;
+      final liveCount = homeCtrl.liveAudioItems.length;
+      final subtitle = shabadCount > 0 || liveCount > 0
+          ? '$shabadCount Shabads · $liveCount Live'
+          : 'Stream Gurbani Kirtan & Live';
+
+      return Material(
+        color: c.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(SacredRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(SacredRadius.lg),
+          onTap: () {
+            homeCtrl.setSection(HomeSection.shabads);
+            Navigator.of(context).pop();
+          },
+          child: Container(
+            padding: const EdgeInsets.all(SacredSpacing.base),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(SacredRadius.lg),
+              border: Border.all(
+                color: c.borderGold.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: c.primaryAccent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(SacredRadius.sm),
+                  ),
+                  child: SvgPicture.asset(
+                    'assets/icons/ic_bani.svg',
+                    colorFilter:
+                        ColorFilter.mode(c.primaryAccent, BlendMode.srcIn),
+                  ),
+                ),
+                const SizedBox(width: SacredSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Shabads & Kirtan',
+                        style: SacredTypography.bodyMd.copyWith(
+                          color: c.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: SacredTypography.meta.copyWith(
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: c.primaryAccent,
+                  size: 20,
+                ),
               ],
             ),
           ),

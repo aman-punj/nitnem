@@ -15,18 +15,22 @@ class ContentGroupingService {
   static Map<String, List<ContentItem>> groupByCategory(
     List<ContentItem> items, {
     String searchQuery = '',
+    Set<ContentType> excludeTypes = const {},
   }) {
     final grouped = <String, List<ContentItem>>{};
 
     for (final item in items) {
       if (!item.enabled) continue;
+      if (excludeTypes.contains(item.type)) continue;
 
       // Apply search filter if provided
       if (searchQuery.isNotEmpty) {
         final query = searchQuery.toLowerCase();
         final matchesSearch = item.titles.en.toLowerCase().contains(query) ||
             item.titles.pa.toLowerCase().contains(query) ||
-            item.titles.hi.toLowerCase().contains(query);
+            item.titles.hi.toLowerCase().contains(query) ||
+            (item.artist?.toLowerCase().contains(query) ?? false) ||
+            (item.sourceName?.toLowerCase().contains(query) ?? false);
 
         if (!matchesSearch) continue;
       }

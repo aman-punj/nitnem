@@ -176,5 +176,67 @@
     "iconKey": null,
     "categoryId": "live",
     "displayOrder": 1
+  },
+  {
+    "id": "harmandir-sahib-live-audio",
+    "type": "audio_stream",
+    "titles": {
+      "en": "Sri Harmandir Sahib Live Audio",
+      "pa": "ਸ੍ਰੀ ਹਰਿਮੰਦਰ ਸਾਹਿਬ ਲਾਈਵ ਕੀਰਤਨ",
+      "hi": "श्री हरिमंदर साहिब लाइव कीर्तन"
+    },
+    "enabled": true,
+    "active_track": "",
+    "tracks": {},
+    "audio_url": "https://live.sgpc.net:8443/;stream.mp3",
+    "artist": "SGPC Sri Amritsar",
+    "source_name": "SGPC Live",
+    "thumbnail": null,
+    "iconUrl": null,
+    "iconKey": "live",
+    "categoryId": "live",
+    "displayOrder": 2
+  },
+  {
+    "id": "shabad-so-satgur-pyara",
+    "type": "shabad",
+    "titles": {
+      "en": "So Satgur Pyara Mere Naal Hai",
+      "pa": "ਸੋ ਸਤਿਗੁਰੁ ਪਿਆਰਾ ਮੇਰੈ ਨਾਲਿ ਹੈ",
+      "hi": "सो सतिगुरु पिआरा मेरै नालि है"
+    },
+    "enabled": true,
+    "active_track": "",
+    "tracks": {},
+    "audio_url": "https://mock.local/audio/shabad-so-satgur-pyara.mp3",
+    "artist": "Bhai Harjinder Singh Ji (Sri Nagar Wale)",
+    "source_name": "GurmatVeechar",
+    "duration_seconds": 420,
+    "thumbnail": null,
+    "iconUrl": null,
+    "iconKey": "bani",
+    "categoryId": "shabads",
+    "displayOrder": 1
+  },
+  {
+    "id": "shabad-aukhī-ghadi",
+    "type": "shabad",
+    "titles": {
+      "en": "Aukhi Ghadi Na Dekhan Deyi",
+      "pa": "ਅਉਖੀ ਘੜੀ ਨ ਦੇਖਣ ਦੇਈ",
+      "hi": "अउखी घड़ी न देखण देई"
+    },
+    "enabled": true,
+    "active_track": "",
+    "tracks": {},
+    "audio_url": "https://mock.local/audio/shabad-aukhi-ghadi.mp3",
+    "artist": "Bhai Nirmal Singh Ji Khalsa",
+    "source_name": "Archive.org",
+    "duration_seconds": 510,
+    "thumbnail": null,
+    "iconUrl": null,
+    "iconKey": "bani",
+    "categoryId": "shabads",
+    "displayOrder": 2
   }
 ]

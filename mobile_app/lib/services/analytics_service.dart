@@ -12,6 +12,17 @@ class AnalyticsService {
         'prayer_name': prayerName,
       });
 
+  Future<void> logStreamOpened({
+    required String contentId,
+    required String title,
+    required String contentType,
+  }) =>
+      _analytics.logEvent(name: 'stream_opened', parameters: {
+        'content_id': contentId,
+        'title': title,
+        'content_type': contentType,
+      });
+
   Future<void> logReminderToggled({
     required String type,
     required bool enabled,
