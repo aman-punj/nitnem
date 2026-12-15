@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../core/design_system/theme/sacred_dark_theme.dart';
 import '../core/design_system/tokens/colors.dart';
 
 class NitnemAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -124,10 +124,8 @@ class NitnemAppBar extends StatelessWidget implements PreferredSizeWidget {
               return action;
             }).toList(),
             iconTheme: IconThemeData(color: c.primaryAccent),
-            systemOverlayStyle: const SystemUiOverlayStyle(
-              statusBarColor: Colors.transparent,
-              statusBarIconBrightness: Brightness.light,
-            ),
+            systemOverlayStyle:
+                sacredSystemOverlayStyle(Theme.of(context).brightness),
           ),
         ],
       ),

@@ -194,24 +194,27 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
           ),
 
           // SGPC attribution footer
-          SafeArea(
-            child: Container(
-              color: c.surfaceContainerLow,
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.link_rounded,
-                      size: 14, color: c.textSecondary),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Source: Sachkhand Sri Harmandir Sahib, SGPC',
-                    style: SacredTypography.bodySm.copyWith(
-                      color: c.textSecondary,
-                      fontSize: 12,
+          Container(
+            color: c.surfaceContainerLow,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.link_rounded,
+                        size: 14, color: c.textSecondary),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Source: Sachkhand Sri Harmandir Sahib, SGPC',
+                      style: SacredTypography.bodySm.copyWith(
+                        color: c.textSecondary,
+                        fontSize: 12,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

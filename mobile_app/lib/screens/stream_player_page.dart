@@ -197,6 +197,7 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
         ),
       ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Expanded(

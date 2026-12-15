@@ -66,7 +66,7 @@ class _FakeHomeController extends GetxController implements HomeController {
     const ContentCategory(id: 'live', title: 'Live', displayOrder: 2),
     const ContentCategory(
       id: 'shabads',
-      title: 'Shabads & Kirtan',
+      title: 'Shabad& Kirtan',
       displayOrder: 3,
     ),
   ].obs;
@@ -192,7 +192,7 @@ void main() {
         const ThemeConfig(themeId: 'sacred_radiance_dark', amoled: true),
       );
 
-  testWidgets('ListingScreen caps Home Shabads at 5, shows See all, and filters via chips', (tester) async {
+  testWidgets('ListingScreen caps Home Shabadat 5, shows See all, and filters via chips', (tester) async {
     await tester.pumpWidget(
       GetMaterialApp(
         theme: testTheme(),
@@ -206,16 +206,16 @@ void main() {
     // Filter chips rendered
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Nitnem'), findsNWidgets(2)); // chip + section heading
-    expect(find.text('Shabads'), findsOneWidget);
+    expect(find.text('Shabad'), findsOneWidget);
     expect(find.text('Live'), findsNWidgets(2)); // chip + section heading
 
     // Live badges
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('VIDEO'), findsOneWidget);
 
-    // Scroll to Shabads section and verify 5-item cap + See all button
+    // Scroll to Shabadsection and verify 5-item cap + See all button
     await tester.scrollUntilVisible(
-      find.text('See all 7 Shabads & Kirtan'),
+      find.text('See all 7 Shabad& Kirtan'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
@@ -239,7 +239,7 @@ void main() {
     expect(find.text('Shabad Track 1'), findsNothing);
   });
 
-  testWidgets('ShabadsListingScreen displays all Shabads and supports search & Ragi filter', (tester) async {
+  testWidgets('ShabadsListingScreen displays all Shabadand supports search & Ragi filter', (tester) async {
     await tester.pumpWidget(
       GetMaterialApp(
         theme: testTheme(),

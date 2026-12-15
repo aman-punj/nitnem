@@ -208,7 +208,7 @@ class _ListingScreenState extends State<ListingScreen> {
         case _HomeFilter.nitnem:
           return 'Nitnem';
         case _HomeFilter.shabads:
-          return 'Shabads';
+          return 'Shabad';
         case _HomeFilter.live:
           return 'Live';
       }
@@ -451,7 +451,7 @@ class _ListingScreenState extends State<ListingScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 child: Text(
-                  'See all ${items.length} Shabads & Kirtan',
+                  'See all ${items.length} Shabad & Kirtan',
                   style: SacredTypography.bodySm.copyWith(
                     color: c.primaryAccent,
                     fontWeight: FontWeight.w600,
