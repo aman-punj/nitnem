@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/mini_player_controller.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
@@ -177,7 +178,9 @@ class _PrayerPageState extends State<PrayerPage> {
           return SacredLoader(text: controller.loadingMessage.value);
         }
 
-        return SafeArea(child: LayoutBuilder(
+        return SafeArea(
+          bottom: false,
+          child: LayoutBuilder(
           builder: (context, constraints) {
             final double verticalPadding = constraints.maxHeight * 0.38;
 
@@ -186,56 +189,74 @@ class _PrayerPageState extends State<PrayerPage> {
                 Expanded(
                   child: Stack(
                     children: [
-                      ScrollablePositionedList.builder(
-                    itemScrollController: controller.itemScrollController,
-                    itemPositionsListener: controller.itemPositionsListener,
-                    itemCount: controller.segments.length + 2,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SacredSpacing.md,
-                    ).copyWith(
-                      top: verticalPadding,
-                      bottom: verticalPadding,
-                    ),
-                    itemBuilder: (context, index) {
-                      if (index == 0) return _buildFlowerIcon(top: true, c: c);
-                      if (index == controller.segments.length + 1) {
-                        return _buildFlowerIcon(top: false, c: c);
-                      }
-
-                      final segmentIndex = index - 1;
-                      final segment = controller.segments[segmentIndex];
-
-                      return Obx(() {
-                        final isPlaybackHighlighted =
-                            controller.primaryMode.value == PrimaryMode.audio &&
-                                segmentIndex == controller.currentSegmentIndex.value;
-
-                        final isFocusHighlighted =
-                            controller.primaryMode.value == PrimaryMode.focus &&
-                                segmentIndex == controller.centerFocusIndex.value;
-
-                        return GestureDetector(
-                          onTap: () {
-                            controller.showHeader();
-                            controller.onTapSegment(segmentIndex);
-                          },
-                          onDoubleTap: () {
-                            controller.showHeader();
-                            controller.onDoubleTapSegment(segment, segmentIndex);
-                          },
-                          child: FocusTranscriptLine(
-                            text: segment.forLanguage(
-                              controller.languageCode.value,
-                              enableHindi: controller.enableHindi.value,
-                              enableEnglish: controller.enableEnglish.value,
-                            ),
-                            isPlaybackHighlighted: isPlaybackHighlighted,
-                            isFocusHighlighted: isFocusHighlighted,
-                            isFocusMode: controller.primaryMode.value == PrimaryMode.focus,
+                      NotificationListener<ScrollNotification>(
+                        onNotification: (notification) {
+                          if ((notification is ScrollStartNotification &&
+                                  notification.dragDetails != null) ||
+                              (notification is ScrollUpdateNotification &&
+                                  notification.dragDetails != null) ||
+                              (notification is UserScrollNotification &&
+                                  notification.direction != ScrollDirection.idle)) {
+                            controller.onUserScrollStart();
+                          }
+                          return false;
+                        },
+                        child: ScrollablePositionedList.builder(
+                          itemScrollController: controller.itemScrollController,
+                          itemPositionsListener: controller.itemPositionsListener,
+                          itemCount: controller.segments.length + 2,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SacredSpacing.md,
+                          ).copyWith(
+                            top: verticalPadding,
+                            bottom: verticalPadding,
                           ),
-                        );
-                      });
-                    },
+                          itemBuilder: (context, index) {
+                            if (index == 0) return _buildFlowerIcon(top: true, c: c);
+                            if (index == controller.segments.length + 1) {
+                              return _buildFlowerIcon(top: false, c: c);
+                            }
+
+                            final segmentIndex = index - 1;
+                            final segment = controller.segments[segmentIndex];
+
+                            return Obx(() {
+                              final isPlaybackHighlighted =
+                                  controller.primaryMode.value == PrimaryMode.audio &&
+                                      segmentIndex == controller.currentSegmentIndex.value;
+
+                              final isFocusHighlighted =
+                                  controller.primaryMode.value == PrimaryMode.focus &&
+                                      segmentIndex == controller.centerFocusIndex.value;
+
+                              final isHighlightDimmed =
+                                  isPlaybackHighlighted &&
+                                      controller.isAutoScrollPaused.value;
+
+                              return GestureDetector(
+                                onTap: () {
+                                  controller.showHeader();
+                                  controller.onTapSegment(segmentIndex);
+                                },
+                                onDoubleTap: () {
+                                  controller.showHeader();
+                                  controller.onDoubleTapSegment(segment, segmentIndex);
+                                },
+                                child: FocusTranscriptLine(
+                                  text: segment.forLanguage(
+                                    controller.languageCode.value,
+                                    enableHindi: controller.enableHindi.value,
+                                    enableEnglish: controller.enableEnglish.value,
+                                  ),
+                                  isPlaybackHighlighted: isPlaybackHighlighted,
+                                  isFocusHighlighted: isFocusHighlighted,
+                                  isFocusMode: controller.primaryMode.value == PrimaryMode.focus,
+                                  isHighlightDimmed: isHighlightDimmed,
+                                ),
+                              );
+                            });
+                          },
+                        ),
                       ),
                       Obx(() => controller.primaryMode.value == PrimaryMode.audio
                           ? Positioned(
@@ -259,6 +280,43 @@ class _PrayerPageState extends State<PrayerPage> {
                               ),
                             )
                           : const SizedBox.shrink()),
+                      Obx(() {
+                        final showSyncButton =
+                            controller.primaryMode.value == PrimaryMode.audio &&
+                                controller.hasTimings.value &&
+                                controller.isAutoScrollPaused.value &&
+                                controller.currentSegmentIndex.value >= 0;
+                        final isUp = controller.syncReturnDirection.value ==
+                            SyncReturnDirection.up;
+                        return Positioned(
+                          right: SacredSpacing.marginMobile,
+                          bottom: SacredSpacing.md,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                              opacity: animation,
+                              child: ScaleTransition(
+                                scale: Tween<double>(begin: 0.9, end: 1.0)
+                                    .animate(animation),
+                                child: child,
+                              ),
+                            ),
+                            child: showSyncButton
+                                ? _SyncReturnButton(
+                                    key: const ValueKey('sync_return_button'),
+                                    isUp: isUp,
+                                    c: c,
+                                    onTap: controller.resumeAutoScroll,
+                                  )
+                                : const SizedBox.shrink(
+                                    key: ValueKey('sync_return_hidden'),
+                                  ),
+                          ),
+                        );
+                      }),
                     ],
                   ),
                 ),
@@ -280,7 +338,8 @@ class _PrayerPageState extends State<PrayerPage> {
               ],
             );
           },
-        ));
+        ),
+        );
       }),
     );
   }
@@ -488,6 +547,72 @@ class _PrayerPageState extends State<PrayerPage> {
           Icons.local_florist_rounded,
           size: 36,
           color: c.primaryAccent.withValues(alpha: 0.25),
+        ),
+      ),
+    );
+  }
+}
+
+class _SyncReturnButton extends StatelessWidget {
+  const _SyncReturnButton({
+    super.key,
+    required this.isUp,
+    required this.c,
+    required this.onTap,
+  });
+
+  final bool isUp;
+  final SacredColors c;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: isUp
+          ? 'Scroll up'
+          : 'Scroll down',
+      child: Material(
+        color: c.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(SacredRadius.full),
+        elevation: 6,
+        shadowColor: Colors.black.withValues(alpha: 0.35),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(SacredRadius.full),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 10,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(SacredRadius.full),
+              border: Border.all(
+                color: c.primaryAccent.withValues(alpha: 0.4),
+                width: 1,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  isUp
+                      ? Icons.arrow_upward_rounded
+                      : Icons.arrow_downward_rounded,
+                  size: 18,
+                  color: c.primaryAccent,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Sync',
+                  style: SacredTypography.labelSm.copyWith(
+                    color: c.primaryAccent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

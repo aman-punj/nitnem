@@ -6,10 +6,12 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:nitnem/services/notification_service.dart';
-import 'package:flutter/services.dart' show DeviceOrientation, SystemChrome;
+import 'package:flutter/services.dart'
+    show DeviceOrientation, SystemChrome, SystemUiMode;
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/font_size_controller.dart';
 import 'package:nitnem/controllers/theme_controller.dart';
+import 'package:nitnem/core/design_system/theme/sacred_dark_theme.dart';
 import 'package:nitnem/screens/splash_screen.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 import 'package:nitnem/core/design_system/models/theme_config.dart';
@@ -26,6 +28,7 @@ Future<void> main() async {
       WidgetsFlutterBinding.ensureInitialized();
 
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
@@ -83,11 +86,14 @@ class MyApp extends StatelessWidget {
         darkTheme: AppTheme.resolve(const ThemeConfig(amoled: true)),
         navigatorObservers: [appRouteObserver],
         builder: (context, child) {
-          return Stack(
-            children: [
-              if (child != null) child,
-              const OperationalStatusOverlay(),
-            ],
+          return AnnotatedRegion(
+            value: sacredSystemOverlayStyle(Theme.of(context).brightness),
+            child: Stack(
+              children: [
+                if (child != null) child,
+                const OperationalStatusOverlay(),
+              ],
+            ),
           );
         },
         home: const SplashScreen(),

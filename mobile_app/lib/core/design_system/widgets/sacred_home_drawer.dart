@@ -583,7 +583,7 @@ class _DrawerShabadCard extends StatelessWidget {
       final shabadCount = homeCtrl.shabadItems.length;
       final liveCount = homeCtrl.liveAudioItems.length;
       final subtitle = shabadCount > 0 || liveCount > 0
-          ? '$shabadCount Shabads · $liveCount Live'
+          ? '$shabadCount Shabad · $liveCount Live'
           : 'Stream Gurbani Kirtan & Live';
 
       return Material(
@@ -625,7 +625,7 @@ class _DrawerShabadCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Shabads & Kirtan',
+                        'Shabad & Kirtan',
                         style: SacredTypography.bodyMd.copyWith(
                           color: c.textPrimary,
                           fontWeight: FontWeight.w600,

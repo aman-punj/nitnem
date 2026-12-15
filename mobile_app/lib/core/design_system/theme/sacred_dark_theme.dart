@@ -5,6 +5,22 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/app_tokens.dart';
 import 'theme_extensions.dart';
 
+/// Shared system bar styling so status and navigation bars remain transparent
+/// and icon contrast matches the active theme brightness.
+SystemUiOverlayStyle sacredSystemOverlayStyle(Brightness brightness) {
+  final isDark = brightness == Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+    statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness:
+        isDark ? Brightness.light : Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
+
 /// Builds a [ThemeData] entirely from [AppTokens].
 /// This is the single function that turns raw token values into Flutter's
 /// material theme. Swap the tokens → entire theme changes.
@@ -97,15 +113,7 @@ ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.
       ),
       iconTheme: IconThemeData(color: t.primary),
       actionsIconTheme: IconThemeData(color: t.primary),
-      systemOverlayStyle: brightness == Brightness.dark
-          ? const SystemUiOverlayStyle(
-              statusBarBrightness: Brightness.dark,
-              statusBarIconBrightness: Brightness.light,
-            )
-          : const SystemUiOverlayStyle(
-              statusBarBrightness: Brightness.light,
-              statusBarIconBrightness: Brightness.dark,
-            ),
+      systemOverlayStyle: sacredSystemOverlayStyle(brightness),
     ),
 
     // ── Cards ─────────────────────────────────────────────────────────────

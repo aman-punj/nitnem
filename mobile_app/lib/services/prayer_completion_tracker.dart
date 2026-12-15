@@ -104,6 +104,14 @@ class PrayerCompletionTracker {
     return activeElapsed >= req;
   }
 
+  /// Segment index at which the user is considered to be approaching the end
+  /// (within the last 10 lines for full prayers, scaled for very short texts).
+  int get bottomThreshold {
+    if (_totalSegments <= 0) return -1;
+    final minBound = (_totalSegments * 0.7).floor();
+    return (_totalSegments - 10).clamp(minBound, _totalSegments - 1);
+  }
+
   void recordVisibleBounds({
     required int minVisibleSegment,
     required int maxVisibleSegment,
@@ -115,7 +123,8 @@ class PrayerCompletionTracker {
     if (sawTop || (minVisibleSegment >= 0 && minVisibleSegment <= topThreshold)) {
       startedAtTop = true;
     }
-    if (sawBottom || maxVisibleSegment >= _totalSegments - 1) {
+    final threshold = bottomThreshold;
+    if (sawBottom || (threshold >= 0 && maxVisibleSegment >= threshold)) {
       reachedBottom = true;
     }
   }
@@ -124,6 +133,7 @@ class PrayerCompletionTracker {
     required Duration position,
     required Duration total,
     required bool completed,
+    int? currentSegment,
   }) {
     if (total > Duration.zero) {
       updateAudioDuration(total);
@@ -133,6 +143,10 @@ class PrayerCompletionTracker {
             position.inMilliseconds <= total.inMilliseconds * 0.1);
     if (isNearStart) {
       startedAtTop = true;
+    }
+    final threshold = bottomThreshold;
+    if (currentSegment != null && threshold >= 0 && currentSegment >= threshold) {
+      reachedBottom = true;
     }
     final isNearEnd = total > Duration.zero &&
         position.inMilliseconds >= (total.inMilliseconds * 0.97).round();

@@ -236,7 +236,7 @@ void main() {
     expect(find.text('Today · 1/2'), findsOneWidget);
   });
 
-  testWidgets('SacredHomeDrawer Shabads & Kirtan card navigates to ShabadsListingScreen', (tester) async {
+  testWidgets('SacredHomeDrawer Shabad& Kirtan card navigates to ShabadsListingScreen', (tester) async {
     await tester.pumpWidget(
       GetMaterialApp(
         theme: testTheme(),
@@ -247,7 +247,7 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.text('Shabads & Kirtan'));
+    await tester.tap(find.text('Shabad& Kirtan'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ShabadsListingScreen), findsOneWidget);

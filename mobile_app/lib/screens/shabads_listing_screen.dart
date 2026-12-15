@@ -12,12 +12,12 @@ import '../core/design_system/widgets/sacred_app_bar.dart';
 import '../core/design_system/widgets/shabad_and_live_tiles.dart';
 import '../models/content_item.dart';
 
-/// Dedicated searchable directory for all Shabads & Kirtan tracks, built to
+/// Dedicated searchable directory for all Shabad& Kirtan tracks, built to
 /// stay smooth and scannable as the catalog grows to 50+ tracks.
 class ShabadsListingScreen extends StatefulWidget {
   const ShabadsListingScreen({
     super.key,
-    this.title = 'Shabads & Kirtan',
+    this.title = 'Shabad & Kirtan',
     this.categoryId,
   });
 
@@ -98,33 +98,35 @@ class _ShabadsListingScreenState extends State<ShabadsListingScreen> {
         return Column(
           children: [
             _buildSearchBar(c),
+            SizedBox(height: 10,),
             if (artists.length > 1) _buildArtistChips(c, artists, activeArtist),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                SacredSpacing.marginMobile,
-                SacredSpacing.base,
-                SacredSpacing.marginMobile,
-                SacredSpacing.xs,
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    '${filtered.length} ${filtered.length == 1 ? 'shabad' : 'shabads'}',
-                    style: SacredTypography.meta.copyWith(
-                      color: c.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            SizedBox(height: 10,),
+            // Padding(
+            //   padding: const EdgeInsets.fromLTRB(
+            //     SacredSpacing.marginMobile,
+            //     SacredSpacing.base,
+            //     SacredSpacing.marginMobile,
+            //     SacredSpacing.xs,
+            //   ),
+            //   child: Row(
+            //     children: [
+            //       Text(
+            //         "shabad",
+            //         style: SacredTypography.meta.copyWith(
+            //           color: c.textSecondary,
+            //           fontSize: 12,
+            //         ),
+            //       ),
+            //     ],
+            //   ),
+            // ),
             Expanded(
               child: filtered.isEmpty
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(SacredSpacing.md),
                         child: Text(
-                          'No matching Shabads found.',
+                          'No matching Shabad found.',
                           style: SacredTypography.bodyMd.copyWith(
                             color: c.textSecondary,
                           ),

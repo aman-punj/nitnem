@@ -12,23 +12,32 @@ class FocusTranscriptLine extends StatelessWidget {
     required this.isPlaybackHighlighted,
     required this.isFocusHighlighted,
     required this.isFocusMode,
+    this.isHighlightDimmed = false,
   });
 
   final String text;
   final bool isPlaybackHighlighted;
   final bool isFocusHighlighted;
   final bool isFocusMode;
+  final bool isHighlightDimmed;
 
   @override
   Widget build(BuildContext context) {
     final c = SacredColors.of(context);
     final isHighlighted = isPlaybackHighlighted || isFocusHighlighted;
+    final isDimmedHighlight = isHighlighted && isHighlightDimmed;
 
     final double opacity = isHighlighted
-        ? 1.0
+        ? (isDimmedHighlight ? 0.65 : 1.0)
         : (isFocusMode ? 0.25 : 0.6);
 
-    final double scale = isHighlighted ? 1.02 : 1.0;
+    final double scale = (isHighlighted && !isDimmedHighlight) ? 1.02 : 1.0;
+
+    final Color textColor = isHighlighted
+        ? (isDimmedHighlight
+            ? Color.lerp(c.textPrimary, c.primaryAccent, 0.45)!
+            : c.primaryAccent)
+        : c.textPrimary;
 
     return AnimatedScale(
       duration: const Duration(milliseconds: SacredMotion.slow),
@@ -47,29 +56,33 @@ class FocusTranscriptLine extends StatelessWidget {
                 text,
                 textAlign: TextAlign.center,
                 style: SacredTypography.transcript.copyWith(
-                  color: isHighlighted ? c.primaryAccent : c.textPrimary,
+                  color: textColor,
                   fontWeight: FontWeight.w500,
-                  shadows: isHighlighted ? [
-                    Shadow(
-                      color: c.primaryAccent.withValues(alpha: 0.3),
-                      blurRadius: 15,
-                    ),
-                  ] : null,
+                  shadows: (isHighlighted && !isDimmedHighlight)
+                      ? [
+                          Shadow(
+                            color: c.primaryAccent.withValues(alpha: 0.3),
+                            blurRadius: 15,
+                          ),
+                        ]
+                      : null,
                 ),
               )),
               AnimatedOpacity(
                 duration: const Duration(milliseconds: SacredMotion.normal),
-                opacity: isHighlighted ? 1.0 : 0.0,
+                opacity: isHighlighted ? (isDimmedHighlight ? 0.4 : 1.0) : 0.0,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: SacredMotion.normal),
                   margin: const EdgeInsets.only(top: 8),
                   height: 1,
-                  width: isHighlighted ? 40 : 0,
+                  width: isHighlighted ? (isDimmedHighlight ? 24 : 40) : 0,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
                         Colors.transparent,
-                        c.primaryAccent.withValues(alpha: 0.5),
+                        c.primaryAccent.withValues(
+                          alpha: isDimmedHighlight ? 0.3 : 0.5,
+                        ),
                         Colors.transparent,
                       ],
                     ),

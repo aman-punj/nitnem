@@ -23,6 +23,8 @@ import '../core/design_system/widgets/sacred_snack_bar.dart';
 
 enum PrimaryMode { audio, focus }
 
+enum SyncReturnDirection { up, down }
+
 class PrayerController extends GetxController with WidgetsBindingObserver {
   PrayerController({
     required this.transcriptSyncEngine,
@@ -75,6 +77,9 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
 
   final RxBool isHeaderVisible = true.obs;
   final RxBool hasShownSyncWarning = false.obs;
+  final RxBool isAutoScrollPaused = false.obs;
+  final Rx<SyncReturnDirection> syncReturnDirection = SyncReturnDirection.up.obs;
+  static const double _audioTargetAlignment = 0.38;
   Timer? _headerHideTimer;
   Timer? _seekDebounce;
   Timer? _focusCompletionTimer;
@@ -125,6 +130,9 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
           position: position,
           total: totalDuration.value,
           completed: _playbackService.isCompleted.value,
+          currentSegment: hasTimings.value && currentSegmentIndex.value >= 0
+              ? currentSegmentIndex.value
+              : null,
         );
         _evaluateCompletion();
       }
@@ -150,6 +158,9 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
           position: currentPosition.value,
           total: totalDuration.value,
           completed: true,
+          currentSegment: hasTimings.value && currentSegmentIndex.value >= 0
+              ? currentSegmentIndex.value
+              : null,
         );
         _evaluateCompletion();
       }
@@ -200,9 +211,65 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
   void _onScroll() {
     if (primaryMode.value == PrimaryMode.focus) {
       _updateCenterFocusIndex();
+      _recordVisibleSegmentsForCompletion();
+    } else if (isAutoScrollPaused.value) {
+      _updateSyncReturnDirection();
     }
-    _recordVisibleSegmentsForCompletion();
     showHeader();
+  }
+
+  /// Called when the user manually drags/scrolls the transcript list.
+  void onUserScrollStart() {
+    if (primaryMode.value != PrimaryMode.audio ||
+        !hasTimings.value ||
+        currentSegmentIndex.value < 0) {
+      return;
+    }
+    if (!isAutoScrollPaused.value) {
+      isAutoScrollPaused.value = true;
+    }
+    _updateSyncReturnDirection();
+  }
+
+  /// Re-engages lyric auto-scroll and jumps back to the active line.
+  void resumeAutoScroll() {
+    isAutoScrollPaused.value = false;
+    final targetIndex = currentSegmentIndex.value;
+    if (targetIndex >= 0) {
+      _scrollToIndex(targetIndex, force: true);
+    }
+    showHeader();
+  }
+
+  void _updateSyncReturnDirection() {
+    if (!isAutoScrollPaused.value || currentSegmentIndex.value < 0) return;
+    final positions = itemPositionsListener.itemPositions.value;
+    if (positions.isEmpty) return;
+
+    final targetListIndex = currentSegmentIndex.value + 1;
+    ItemPosition? targetPos;
+    var minVisibleIndex = 1 << 30;
+    var maxVisibleIndex = -1;
+
+    for (final pos in positions) {
+      if (pos.itemTrailingEdge <= 0.0 || pos.itemLeadingEdge >= 1.0) continue;
+      if (pos.index < minVisibleIndex) minVisibleIndex = pos.index;
+      if (pos.index > maxVisibleIndex) maxVisibleIndex = pos.index;
+      if (pos.index == targetListIndex) {
+        targetPos = pos;
+      }
+    }
+
+    if (targetPos != null) {
+      syncReturnDirection.value =
+          targetPos.itemLeadingEdge < _audioTargetAlignment
+              ? SyncReturnDirection.up
+              : SyncReturnDirection.down;
+    } else if (minVisibleIndex <= maxVisibleIndex) {
+      syncReturnDirection.value = targetListIndex < minVisibleIndex
+          ? SyncReturnDirection.up
+          : SyncReturnDirection.down;
+    }
   }
 
   void _recordVisibleSegmentsForCompletion() {
@@ -283,6 +350,7 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
   void setPrimaryMode(PrimaryMode mode) {
     final oldMode = primaryMode.value;
     primaryMode.value = mode;
+    isAutoScrollPaused.value = false;
 
     if (mode == PrimaryMode.audio) {
       if (!hasTimings.value && !hasShownSyncWarning.value) {
@@ -328,7 +396,7 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
   void _scrollToCenter(int index) {
     if (!itemScrollController.isAttached || segments.isEmpty) return;
     itemScrollController.scrollTo(
-      index: hasTimings.value ? index + 1 : index, // Offset for flower icon only if sync available
+      index: index + 1, // Index 0 is the top flower icon in PrayerPage
       duration: const Duration(milliseconds: 600),
       curve: Curves.easeInOutCubic,
       alignment: 0.4, // Slightly above center for better reading position
@@ -453,6 +521,7 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
       hasTimings.value = segments.any((s) => s.start > 0 || s.end > 0);
 
       // 5. Default Mode
+      isAutoScrollPaused.value = false;
       if (hasAudio.value) {
         primaryMode.value = PrimaryMode.audio;
       } else {
@@ -504,15 +573,19 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
     );
     if (index != -1 && index != currentSegmentIndex.value) {
       currentSegmentIndex.value = index;
-      _scrollToIndex(index);
+      if (isAutoScrollPaused.value) {
+        _updateSyncReturnDirection();
+      } else {
+        _scrollToIndex(index);
+      }
     }
   }
 
-  void _scrollToIndex(int index) {
+  void _scrollToIndex(int index, {bool force = false}) {
     if (!itemScrollController.isAttached) return;
+    if (isAutoScrollPaused.value && !force) return;
 
-    const double targetAlignment = 0.38;
-    final targetIndex = hasTimings.value ? index + 1 : index;
+    final targetIndex = index + 1; // Index 0 is the top flower icon in PrayerPage
 
     // Keep each active line gently anchored near the reading focal line
     // instead of waiting for it to reach the bottom edge and lurching.
@@ -523,7 +596,8 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
       if (targetPos.isNotEmpty) {
         isVisible = true;
         final pos = targetPos.first;
-        if ((pos.itemLeadingEdge - targetAlignment).abs() <= 0.03 &&
+        if (!force &&
+            (pos.itemLeadingEdge - _audioTargetAlignment).abs() <= 0.03 &&
             pos.itemTrailingEdge <= 0.78) {
           return;
         }
@@ -531,16 +605,17 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
     }
 
     itemScrollController.scrollTo(
-      index: targetIndex, // Offset for flower icon only if sync available
+      index: targetIndex,
       duration: Duration(milliseconds: isVisible ? 550 : 700),
       curve: Curves.easeOutCubic,
-      alignment: targetAlignment,
+      alignment: _audioTargetAlignment,
     );
   }
 
   void seekToWithDebounce(Duration position) {
     if (primaryMode.value == PrimaryMode.focus && !hasAudio.value) return;
     isUserSeeking.value = true;
+    isAutoScrollPaused.value = false;
     _playbackService.seek(position);
     _seekDebounce?.cancel();
     _seekDebounce = Timer(const Duration(milliseconds: 250), () {
@@ -555,9 +630,11 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
 
   void onDoubleTapSegment(TranscriptSegment segment, int index) {
     currentSegmentIndex.value = index;
+    isAutoScrollPaused.value = false;
     if (hasAudio.value) {
       seekToWithDebounce(Duration(milliseconds: (segment.start * 1000).round()));
     }
+    _scrollToIndex(index, force: true);
   }
 
   void togglePlayback() {
