@@ -4,6 +4,7 @@ const cors = require('cors');
 const express = require('express');
 const admin = require('firebase-admin');
 const { syncHukamnama } = require('./syncHandler');
+const { checkLiveStreamsHandler } = require('./liveStreamHandler');
 const { sendAnnouncement } = require('./announcementHandler');
 const { requireFirebaseAuth } = require('./auth');
 const logger = require('./logger');
@@ -86,6 +87,7 @@ app.get('/health', async (_req, res) => {
 
 // Triggered by GitHub Actions cron — protected by static API key
 app.post('/sync-hukamnama', requireApiKey, syncHukamnama);
+app.post('/check-live-streams', requireApiKey, checkLiveStreamsHandler);
 
 // Triggered by admin panel — protected by Firebase ID token
 app.post('/send-announcement', requireFirebaseAuth, sendAnnouncement);
