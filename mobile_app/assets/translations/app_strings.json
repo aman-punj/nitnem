@@ -18,6 +18,10 @@
       "en": "Shabad & Kirtan",
       "pa": "ਸ਼ਬਦ ਅਤੇ ਕੀਰਤਨ"
     },
+    "common.app_name": {
+      "en": "Bani Sagar",
+      "pa": "ਬਾਣੀ ਸਾਗਰ"
+    },
     "common.cancel": {
       "en": "Cancel",
       "pa": "ਰੱਦ ਕਰੋ"
@@ -320,7 +324,7 @@
     },
     "home.permission_body": {
       "en": "Nitnem reminds you of morning and evening prayers at just the right time. Allow notifications so your reminders always arrive — even when the app is closed.",
-      "pa": "Bani Sagar ਤੁਹਾਨੂੰ ਸਵੇਰ ਅਤੇ ਸ਼ਾਮ ਦੀਆਂ ਬਾਣੀਆਂ ਦੀ ਸਹੀ ਸਮੇਂ 'ਤੇ ਯਾਦ ਦਿਵਾਉਂਦੀ ਹੈ। ਸੂਚਨਾਵਾਂ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ ਤਾਂ ਜੋ ਐਪ ਬੰਦ ਹੋਣ 'ਤੇ ਵੀ ਰੀਮਾਈਂਡਰ ਤੁਹਾਨੂੰ ਮਿਲਦੇ ਰਹਿਣ।"
+      "pa": "ਬਾਣੀ ਸਾਗਰ ਤੁਹਾਨੂੰ ਸਵੇਰ ਅਤੇ ਸ਼ਾਮ ਦੀਆਂ ਬਾਣੀਆਂ ਦੀ ਸਹੀ ਸਮੇਂ 'ਤੇ ਯਾਦ ਦਿਵਾਉਂਦੀ ਹੈ। ਸੂਚਨਾਵਾਂ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ ਤਾਂ ਜੋ ਐਪ ਬੰਦ ਹੋਣ 'ਤੇ ਵੀ ਰੀਮਾਈਂਡਰ ਤੁਹਾਨੂੰ ਮਿਲਦੇ ਰਹਿਣ।"
     },
     "home.permission_later": {
       "en": "Maybe Later",
@@ -344,7 +348,7 @@
     },
     "hukamnama.share.footer": {
       "en": "Shared via Bani Sagar 🙏",
-      "pa": "Bani Sagar ਰਾਹੀਂ ਸਾਂਝਾ ਕੀਤਾ ਗਿਆ 🙏"
+      "pa": "ਬਾਣੀ ਸਾਗਰ ਰਾਹੀਂ ਸਾਂਝਾ ਕੀਤਾ ਗਿਆ 🙏"
     },
     "hukamnama.share.tooltip": {
       "en": "Share Hukamnama",
@@ -824,11 +828,11 @@
     },
     "share.message": {
       "en": "🌟 Check out the Bani Sagar app!\n\n🔗 Play Store: {url}\n\nFeel the divine connection daily 🙏",
-      "pa": "🌟 Bani Sagar ਐਪ ਜ਼ਰੂਰ ਦੇਖੋ!\n\n🔗 ਪਲੇ ਸਟੋਰ: {url}\n\nਰੋਜ਼ਾਨਾ ਗੁਰਬਾਣੀ ਨਾਲ ਜੁੜੋ 🙏"
+      "pa": "🌟 ਬਾਣੀ ਸਾਗਰ ਐਪ ਜ਼ਰੂਰ ਦੇਖੋ!\n\n🔗 ਪਲੇ ਸਟੋਰ: {url}\n\nਰੋਜ਼ਾਨਾ ਗੁਰਬਾਣੀ ਨਾਲ ਜੁੜੋ 🙏"
     },
     "share.subject": {
       "en": "Bani Sagar - Daily Nitnem & Bani App",
-      "pa": "Bani Sagar - ਰੋਜ਼ਾਨਾ ਨਿਤਨੇਮ ਅਤੇ ਬਾਣੀ ਐਪ"
+      "pa": "ਬਾਣੀ ਸਾਗਰ - ਰੋਜ਼ਾਨਾ ਨਿਤਨੇਮ ਅਤੇ ਬਾਣੀ ਐਪ"
     },
     "splash.connected": {
       "en": "I'm Connected",
@@ -864,7 +868,7 @@
     },
     "status.maintenance_body": {
       "en": "Bani Sagar is temporarily under maintenance.",
-      "pa": "Bani Sagar ਮੁਰੰਮਤ ਲਈ ਕੁਝ ਸਮੇਂ ਵਾਸਤੇ ਬੰਦ ਹੈ।"
+      "pa": "ਬਾਣੀ ਸਾਗਰ ਮੁਰੰਮਤ ਲਈ ਕੁਝ ਸਮੇਂ ਵਾਸਤੇ ਬੰਦ ਹੈ।"
     },
     "status.maintenance_title": {
       "en": "Maintenance Mode",
@@ -1024,7 +1028,7 @@
     },
     "update.required_body": {
       "en": "Please update the app to continue using Bani Sagar.",
-      "pa": "Bani Sagar ਵਰਤਦੇ ਰਹਿਣ ਲਈ ਕਿਰਪਾ ਕਰਕੇ ਐਪ ਅੱਪਡੇਟ ਕਰੋ।"
+      "pa": "ਬਾਣੀ ਸਾਗਰ ਵਰਤਦੇ ਰਹਿਣ ਲਈ ਕਿਰਪਾ ਕਰਕੇ ਐਪ ਅੱਪਡੇਟ ਕਰੋ।"
     },
     "update.required_title": {
       "en": "Update Required",

@@ -123,7 +123,7 @@ class SacredHomeDrawer extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Bani Sagar',
+              tr('common.app_name'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: SacredTypography.headlineLgMobile.copyWith(

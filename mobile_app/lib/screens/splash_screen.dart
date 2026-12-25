@@ -228,10 +228,11 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                   const SizedBox(height: 32),
                   Text(
-                    'Bani Sagar',
+                    tr('common.app_name'),
                     style: SacredTypography.displayLg.copyWith(
                       color: c.primaryAccent,
-                      letterSpacing: -0.5,
+                      letterSpacing:
+                          LocalizationService.languageCode == 'en' ? -0.5 : 0,
                     ),
                   ),
                   const SizedBox(height: 8),

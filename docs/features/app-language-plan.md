@@ -12,7 +12,7 @@ Status: built on the `feat/app-language` branch, 25 December 2026. Not released,
 
 The app's own text (buttons, headings, messages) follows one chosen language. Today it is almost all hardcoded English, with a few Punjabi strings, mostly on the Hukamnama screens. The Language setting only changes prayer titles and which prayer text file loads.
 
-The app has 258 strings, including dates and weekday letters.
+The app has 259 strings, including dates and weekday letters.
 
 ## Recommendation
 
@@ -55,7 +55,7 @@ The user never sees a blank or a raw key. Hindi can be added later as `hi` witho
 
 ## What stays in English
 
-- The name Bani Sagar, and Ko-fi, YouTube, UPI, email addresses and version numbers.
+- Ko-fi, YouTube, UPI, email addresses and version numbers.
 - Names of shabad artists and sources, unless a Punjabi name is entered for them.
 - Any string with no good Punjabi word yet. It shows English until one is added.
 

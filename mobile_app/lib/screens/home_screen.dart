@@ -292,7 +292,7 @@ class _HomeScreenState extends State<HomeScreen>
         backgroundColor: c.backgroundPrimary,
         drawer: const SacredHomeDrawer(),
         appBar: SacredDsAppBar(
-          title: 'Bani Sagar',
+          title: tr('common.app_name'),
           appBarStyle: TextStyle(
             fontSize: 24,
             color: c.primary,
