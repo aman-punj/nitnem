@@ -40,7 +40,8 @@ class AudioPlaybackService extends GetxService {
       currentPosition.value = position;
     }));
     _subs.add(_player.durationStream.listen((duration) {
-      if (duration != null) {
+      // Live streams have no length, even if the player reports one.
+      if (duration != null && !isLive.value) {
         totalDuration.value = duration;
       }
     }));

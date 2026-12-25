@@ -66,7 +66,7 @@ class _FakeHomeController extends GetxController implements HomeController {
     const ContentCategory(id: 'live', title: 'Live', displayOrder: 2),
     const ContentCategory(
       id: 'shabads',
-      title: 'Shabad& Kirtan',
+      title: 'Shabad & Kirtan',
       displayOrder: 3,
     ),
   ].obs;
@@ -192,7 +192,7 @@ void main() {
         const ThemeConfig(themeId: 'sacred_radiance_dark', amoled: true),
       );
 
-  testWidgets('ListingScreen caps Home Shabadat 5, shows See all, and filters via chips', (tester) async {
+  testWidgets('ListingScreen caps Home Shabad at 5, shows See all, and filters via chips', (tester) async {
     await tester.pumpWidget(
       GetMaterialApp(
         theme: testTheme(),
@@ -213,9 +213,9 @@ void main() {
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('VIDEO'), findsOneWidget);
 
-    // Scroll to Shabadsection and verify 5-item cap + See all button
+    // Scroll to Shabad section and verify 5-item cap + See all button
     await tester.scrollUntilVisible(
-      find.text('See all 7 Shabad& Kirtan'),
+      find.text('See all 7 Shabad & Kirtan'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
@@ -239,7 +239,7 @@ void main() {
     expect(find.text('Shabad Track 1'), findsNothing);
   });
 
-  testWidgets('ShabadsListingScreen displays all Shabadand supports search & Ragi filter', (tester) async {
+  testWidgets('ShabadsListingScreen displays all Shabad and supports search & Ragi filter', (tester) async {
     await tester.pumpWidget(
       GetMaterialApp(
         theme: testTheme(),
@@ -248,19 +248,21 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('7 shabads'), findsOneWidget);
+    expect(find.text('Shabad Track 1'), findsOneWidget);
     expect(find.text('All Ragis'), findsOneWidget);
     expect(find.text('Bhai Harjinder Singh Ji'), findsWidgets);
 
     // Filter by artist chip
     await tester.tap(find.text('Bhai Nirmal Singh Ji').first);
     await tester.pump();
-    expect(find.text('3 shabads'), findsOneWidget);
+    expect(find.text('Shabad Track 1'), findsNothing);
+    expect(find.text('Shabad Track 4'), findsOneWidget);
 
     // Search within filtered artist
     await tester.enterText(find.byType(TextField), 'Track 4');
     await tester.pump();
-    expect(find.text('1 shabad'), findsOneWidget);
     expect(find.text('Shabad Track 4'), findsOneWidget);
+    expect(find.text('Shabad Track 5'), findsNothing);
+    expect(find.text('Shabad Track 6'), findsNothing);
   });
 }
