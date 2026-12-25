@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'cached_svg_image.dart';
+import '../../../services/localization_service.dart';
 import '../tokens/colors.dart';
 import '../tokens/radius.dart';
 import '../tokens/spacing.dart';
@@ -75,8 +76,7 @@ class _BaniListTileState extends State<BaniListTile>
   }
 
   String _formatDuration(Duration duration) {
-    final minutes = duration.inMinutes;
-    return '${minutes}min';
+    return tr('tile.minutes', {'count': duration.inMinutes});
   }
 
   Widget _buildLeadingIcon(SacredColors c) {
@@ -180,7 +180,8 @@ class _BaniListTileState extends State<BaniListTile>
                             color: c.primaryAccent,
                             fontWeight: FontWeight.w600,
                             height: 1.25,
-                            letterSpacing: 0.2,
+                            letterSpacing:
+                              LocalizationService.languageCode == 'en' ? 0.2 : 0,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

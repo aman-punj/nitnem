@@ -13,6 +13,7 @@ import '../../../controllers/settings_controller.dart';
 import '../../../screens/settings_screen.dart';
 import '../../../screens/shabads_listing_screen.dart';
 import '../../../screens/streak_screen.dart';
+import '../../../services/localization_service.dart';
 import '../tokens/colors.dart';
 import '../tokens/radius.dart';
 import '../tokens/spacing.dart';
@@ -181,7 +182,7 @@ class SacredHomeDrawer extends StatelessWidget {
           const SizedBox(height: SacredSpacing.xs),
           _DrawerNavItem(
             iconAsset: 'assets/icons/ic_bell.svg',
-            label: 'Reminders',
+            label: tr('drawer.reminders'),
             onTap: () {
               Navigator.of(context).pop();
               Get.to(() => const NotificationsSettingsScreen());
@@ -189,7 +190,7 @@ class SacredHomeDrawer extends StatelessWidget {
           ),
           _DrawerNavItem(
             iconAsset: 'assets/icons/ic_settings_sacred.svg',
-            label: 'Settings',
+            label: tr('drawer.settings'),
             onTap: () {
               Navigator.of(context).pop();
               if (Get.isRegistered<SettingsController>()) {
@@ -273,8 +274,6 @@ class _DrawerStreakCard extends StatelessWidget {
 
   final DateTime now;
 
-  static const _dayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
   @override
   Widget build(BuildContext context) {
     final c = SacredColors.of(context);
@@ -299,8 +298,11 @@ class _DrawerStreakCard extends StatelessWidget {
       }
 
       final completionLabel = totalPrayers > 0
-          ? 'Today · $completedTodayCount/$totalPrayers Banis'
-          : 'Today · $completedTodayCount ${completedTodayCount == 1 ? 'Bani' : 'Banis'}';
+          ? tr('drawer.today_progress', {
+              'done': completedTodayCount,
+              'total': totalPrayers,
+            })
+          : trCount('drawer.today_banis', completedTodayCount);
 
       final progress = totalPrayers > 0
           ? (completedTodayCount / totalPrayers).clamp(0.0, 1.0)
@@ -350,8 +352,8 @@ class _DrawerStreakCard extends StatelessWidget {
                         children: [
                           Text(
                             streak > 0
-                                ? '$streak Day Streak'
-                                : 'Start Your Streak',
+                                ? trCount('drawer.streak_days', streak)
+                                : tr('drawer.start_streak'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: SacredTypography.bodySm.copyWith(
@@ -429,9 +431,11 @@ class _DrawerStreakCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _dayLetters[index],
+                          tr('date.weekday_letter.${index + 1}'),
                           style: SacredTypography.labelSm.copyWith(
                             fontSize: 10,
+                            letterSpacing:
+                                LocalizationService.languageCode == 'en' ? 0.6 : 0,
                             fontWeight:
                                 isToday ? FontWeight.w700 : FontWeight.w500,
                             color: isToday ? c.primary : c.textSecondary,
@@ -502,20 +506,21 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'HUKAMNAMA SAHIB',
+                        tr('common.hukamnama_sahib').toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: SacredTypography.labelSm.copyWith(
                           color: c.primary,
                           fontSize: 10.5,
-                          letterSpacing: 1.0,
+                          letterSpacing:
+                              LocalizationService.languageCode == 'en' ? 1.0 : 0,
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     if (data != null)
                       Text(
-                        data.date,
+                        trIsoDate(data.date),
                         style: SacredTypography.labelSm.copyWith(
                           color: c.textSecondary,
                           fontWeight: FontWeight.w400,
@@ -535,7 +540,7 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  previewLines ?? 'Loading today\'s Hukamnama...',
+                  previewLines ?? tr('home.loading_hukamnama'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -550,11 +555,13 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Text(
-                        'Read full Hukamnama',
-                        style: SacredTypography.meta.copyWith(
-                          color: c.primaryAccent,
-                          fontSize: 12,
+                      Flexible(
+                        child: Text(
+                          tr('drawer.read_hukamnama'),
+                          style: SacredTypography.meta.copyWith(
+                            color: c.primaryAccent,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -587,8 +594,11 @@ class _DrawerShabadCard extends StatelessWidget {
       final shabadCount = homeCtrl.shabadItems.length;
       final liveCount = homeCtrl.liveAudioItems.length;
       final subtitle = shabadCount > 0 || liveCount > 0
-          ? '$shabadCount Shabad · $liveCount Live'
-          : 'Stream Gurbani Kirtan & Live';
+          ? tr('drawer.shabad_summary', {
+              'shabads': shabadCount,
+              'live': liveCount,
+            })
+          : tr('drawer.shabad_empty');
 
       return Material(
         color: c.surfaceContainerLow,
@@ -629,7 +639,7 @@ class _DrawerShabadCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Shabad & Kirtan',
+                        tr('common.shabad_kirtan'),
                         style: SacredTypography.bodyMd.copyWith(
                           color: c.textPrimary,
                           fontWeight: FontWeight.w600,

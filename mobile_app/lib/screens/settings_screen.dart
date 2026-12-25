@@ -23,6 +23,7 @@ import 'package:nitnem/screens/feedback_screen.dart';
 import 'package:nitnem/screens/notifications_settings_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/share_service.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -41,7 +42,8 @@ class SettingsScreen extends StatelessWidget {
 
     final groupedItems = <SettingsSection, List<DrawerMenuItem>>{};
     for (var item in DrawerMenuItem.values) {
-      if (enabledIds.contains(item.id)) {
+      // Language is always available, whatever the remote list says.
+      if (item == DrawerMenuItem.language || enabledIds.contains(item.id)) {
         groupedItems.putIfAbsent(item.section, () => []).add(item);
       }
     }
@@ -49,7 +51,15 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: c.backgroundPrimary,
       appBar: AppBar(
-        title: Text('Settings', style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+        title: Text(
+          tr('settings.title'),
+          style: TextStyle(
+            color: c.textPrimary,
+            fontWeight: FontWeight.bold,
+            // Letter spacing breaks up Gurmukhi words.
+            letterSpacing: LocalizationService.languageCode == 'en' ? 1.5 : 0,
+          ),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -70,10 +80,14 @@ class SettingsScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _IconLabel(asset: 'assets/icons/ic_theme.svg', text: 'Theme', c: c),
+                            _IconLabel(asset: 'assets/icons/ic_theme.svg', text: item.title, c: c),
                             const SizedBox(height: SacredSpacing.base),
                             SacredSegmentedControl<String>(
-                              segments: const {'auto': 'Auto', 'light': 'Light', 'dark': 'Dark'},
+                              segments: {
+                                'auto': tr('settings.theme.auto'),
+                                'light': tr('settings.theme.light'),
+                                'dark': tr('settings.theme.dark'),
+                              },
                               selected: _themeModeToString(themeController.themeMode.value),
                               onSelected: themeController.setTheme,
                             ),
@@ -87,12 +101,25 @@ class SettingsScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _IconLabel(asset: 'assets/icons/ic_language.svg', text: 'Language', c: c),
+                            _IconLabel(asset: 'assets/icons/ic_language.svg', text: item.title, c: c),
                             const SizedBox(height: SacredSpacing.base),
                             SacredSegmentedControl<String>(
-                              segments: const {'pa': 'ਪੰਜਾਬੀ', 'en': 'English', 'hi': 'हिन्दी'},
+                              segments: LanguageController.appLanguages,
                               selected: languageController.currentLang.value,
                               onSelected: languageController.setLanguage,
+                            ),
+                            const SizedBox(height: SacredSpacing.gutter),
+                            _IconLabel(asset: 'assets/icons/ic_quote.svg', text: tr('settings.prayer_script.title'), c: c),
+                            const SizedBox(height: SacredSpacing.base),
+                            SacredSegmentedControl<String>(
+                              segments: LanguageController.prayerScripts,
+                              selected: languageController.prayerScript.value,
+                              onSelected: languageController.setPrayerScript,
+                            ),
+                            const SizedBox(height: SacredSpacing.base),
+                            Text(
+                              tr('settings.prayer_script.help'),
+                              style: SacredTypography.bodySm.copyWith(color: c.textSecondary),
                             ),
                           ],
                         ),
@@ -128,25 +155,26 @@ class SettingsScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Clear Prayer Cache', style: SacredTypography.bodyMd.copyWith(color: c.textPrimary)),
+                              Text(tr('settings.cache.title'), style: SacredTypography.bodyMd.copyWith(color: c.textPrimary)),
                               const SizedBox(height: SacredSpacing.base),
                               Text(
-                                'Removes downloaded prayer audio and text to free up space or '
-                                'fix a prayer that looks out of date. The latest version '
-                                'downloads again when needed. Your streak and settings '
-                                'stay untouched.',
+                                tr('settings.cache.description'),
                                 style: SacredTypography.bodySm.copyWith(color: c.textSecondary),
                               ),
                               const SizedBox(height: SacredSpacing.gutter),
                               Text(
-                                'Stored Playback Cache: ${settingsController.storageUsage.value}',
+                                tr('settings.cache.usage', {
+                                  'size': settingsController.storageUsage.value.isEmpty
+                                      ? tr('settings.cache.calculating')
+                                      : settingsController.storageUsage.value,
+                                }),
                                 style: SacredTypography.meta.copyWith(color: c.textSecondary),
                               ),
                               const SizedBox(height: SacredSpacing.gutter),
                               SacredButton(
                                 label: settingsController.isClearingCache.value
-                                    ? 'Clearing...'
-                                    : 'Clear Cache',
+                                    ? tr('settings.cache.clearing')
+                                    : item.title,
                                 fullWidth: true,
                                 onPressed: settingsController.isClearingCache.value
                                     ? null
@@ -177,7 +205,11 @@ class SettingsScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: SacredSpacing.base),
                             Obx(() => SacredSegmentedControl<int>(
-                              segments: const {0: 'Small', 1: 'Medium', 2: 'Large'},
+                              segments: {
+                                0: tr('settings.size.small'),
+                                1: tr('settings.size.medium'),
+                                2: tr('settings.size.large'),
+                              },
                               selected: fontSizeController.currentStep,
                               onSelected: fontSizeController.setFontSizeStep,
                             )),
@@ -198,18 +230,24 @@ class SettingsScreen extends StatelessWidget {
                 }
 
                 return FrostedSettingsCard(
-                  title: entry.key.name.toUpperCase(),
+                  title: entry.key.title.toUpperCase(),
                   children: sectionChildren,
                 );
               }),
               if (!groupedItems.containsKey(SettingsSection.experience))
                 FrostedSettingsCard(
-                  title: SettingsSection.experience.name.toUpperCase(),
+                  title: SettingsSection.experience.title.toUpperCase(),
                   children: [_buildHomeHukamnamaToggle(c, settingsController)],
                 ),
               const SizedBox(height: SacredSpacing.marginMobile),
               Center(
-                child: Text('Version $version', style: SacredTypography.labelSm.copyWith(color: c.textSecondary)),
+                child: Text(
+                  tr('settings.version', {'version': version}),
+                  style: SacredTypography.labelSm.copyWith(
+                    color: c.textSecondary,
+                    letterSpacing: LocalizationService.languageCode == 'en' ? null : 0,
+                  ),
+                ),
               ),
               const SizedBox(height: SacredSpacing.xxl),
               Center(
@@ -296,7 +334,7 @@ class SettingsScreen extends StatelessWidget {
       if (!featureEnabled) return const SizedBox.shrink();
 
       return SettingsTile(
-        title: 'Show Hukamnama on Home',
+        title: tr('settings.show_hukamnama_on_home'),
         icon: Icons.auto_stories_rounded,
         iconAsset: 'assets/icons/ic_hukamnama.svg',
         onTap: () => settingsController.toggleShowHukamnamaOnHome(

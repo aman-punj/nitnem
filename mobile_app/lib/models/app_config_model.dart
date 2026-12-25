@@ -19,6 +19,7 @@ class AppConfig {
   final StoreUrl storeUrl;
   final Features features;
   final String backendUrl;
+  final TranslationsConfig? translations;
 
   const AppConfig({
     required this.versions,
@@ -27,6 +28,7 @@ class AppConfig {
     required this.storeUrl,
     required this.features,
     this.backendUrl = '',
+    this.translations,
   });
 
   factory AppConfig.fromMap(Map<String, dynamic> map) {
@@ -37,7 +39,23 @@ class AppConfig {
       storeUrl: StoreUrl.fromMap(_asStringMap(map['storeUrl'])),
       features: Features.fromMap(_asStringMap(map['features'])),
       backendUrl: (map['backendUrl'] as String?) ?? '',
+      translations: TranslationsConfig.fromMap(_asStringMap(map['translations'])),
     );
+  }
+}
+
+/// Where the published app text is, and which version it is.
+class TranslationsConfig {
+  final String url;
+  final int version;
+
+  const TranslationsConfig({required this.url, required this.version});
+
+  static TranslationsConfig? fromMap(Map<String, dynamic> map) {
+    final url = map['url'];
+    final version = _parseOptionalInt(map['version']);
+    if (url is! String || url.isEmpty || version == null) return null;
+    return TranslationsConfig(url: url, version: version);
   }
 }
 

@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/radius.dart';
+import 'package:nitnem/services/localization_service.dart';
 
 class FrostedSettingsCard extends StatelessWidget {
   final String title;
@@ -29,7 +30,7 @@ class FrostedSettingsCard extends StatelessWidget {
               color: c.primaryAccent,
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              letterSpacing: 1.5,
+              letterSpacing: LocalizationService.languageCode == 'en' ? 1.5 : 0,
             ),
           ),
         ),

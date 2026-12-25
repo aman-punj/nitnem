@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:nitnem/services/localization_service.dart';
 
 enum SettingsSection {
-  appearance,
-  notifications,
-  storage,
-  experience,
-  support,
+  appearance('settings.section.appearance'),
+  notifications('settings.section.notifications'),
+  storage('settings.section.storage'),
+  experience('settings.section.experience'),
+  support('settings.section.support');
+
+  final String titleKey;
+
+  const SettingsSection(this.titleKey);
+
+  /// In the app language.
+  String get title => tr(titleKey);
 }
 
 enum SettingsItemType {
@@ -19,7 +27,7 @@ enum SettingsItemType {
 enum DrawerMenuItem {
   theme(
     id: 'theme',
-    title: 'Theme',
+    titleKey: 'settings.item.theme',
     icon: Icons.palette,
     iconAsset: 'assets/icons/ic_theme.svg',
     section: SettingsSection.appearance,
@@ -27,7 +35,7 @@ enum DrawerMenuItem {
   ),
   language(
     id: 'language',
-    title: 'Change Language',
+    titleKey: 'settings.item.language',
     icon: Icons.language,
     iconAsset: 'assets/icons/ic_language.svg',
     section: SettingsSection.appearance,
@@ -35,7 +43,7 @@ enum DrawerMenuItem {
   ),
   typography(
     id: 'typography',
-    title: 'Reading Size',
+    titleKey: 'settings.item.typography',
     icon: Icons.format_size,
     iconAsset: 'assets/icons/ic_fontsize.svg',
     section: SettingsSection.appearance,
@@ -43,7 +51,7 @@ enum DrawerMenuItem {
   ),
   notifications(
     id: 'notifications',
-    title: 'Notifications',
+    titleKey: 'settings.item.notifications',
     icon: Icons.notifications,
     iconAsset: 'assets/icons/ic_bell.svg',
     section: SettingsSection.notifications,
@@ -51,7 +59,7 @@ enum DrawerMenuItem {
   ),
   clear_cache(
     id: 'clear_cache',
-    title: 'Clear Cache',
+    titleKey: 'settings.item.clear_cache',
     icon: Icons.delete_outline,
     iconAsset: 'assets/icons/ic_storage.svg',
     section: SettingsSection.storage,
@@ -59,7 +67,7 @@ enum DrawerMenuItem {
   ),
   keep_awake(
     id: 'keep_awake',
-    title: 'Keep Screen Awake',
+    titleKey: 'settings.item.keep_awake',
     icon: Icons.visibility,
     iconAsset: 'assets/icons/ic_lock.svg',
     section: SettingsSection.experience,
@@ -67,21 +75,21 @@ enum DrawerMenuItem {
   ),
   share(
     id: 'share',
-    title: 'Share App',
+    titleKey: 'settings.item.share',
     icon: Icons.share,
     section: SettingsSection.support,
     itemType: SettingsItemType.action,
   ),
   support_dev(
     id: 'support_dev',
-    title: 'Support Development',
+    titleKey: 'settings.item.support_dev',
     icon: Icons.volunteer_activism,
     section: SettingsSection.support,
     itemType: SettingsItemType.navigation,
   ),
   feedback(
     id: 'feedback',
-    title: 'Feedback',
+    titleKey: 'settings.item.feedback',
     icon: Icons.feedback,
     iconAsset: 'assets/icons/ic_quote.svg',
     section: SettingsSection.support,
@@ -89,7 +97,7 @@ enum DrawerMenuItem {
   ),
   faq(
     id: 'faq',
-    title: 'FAQ',
+    titleKey: 'settings.item.faq',
     icon: Icons.help_outline,
     iconAsset: 'assets/icons/ic_faq.svg',
     section: SettingsSection.support,
@@ -97,7 +105,7 @@ enum DrawerMenuItem {
   ),
   privacy_policy(
     id: 'privacy_policy',
-    title: 'Privacy Policy',
+    titleKey: 'settings.item.privacy_policy',
     icon: Icons.privacy_tip,
     iconAsset: 'assets/icons/ic_hukamnama.svg',
     section: SettingsSection.support,
@@ -105,7 +113,7 @@ enum DrawerMenuItem {
   );
 
   final String id;
-  final String title;
+  final String titleKey;
   final IconData icon;
   final String? iconAsset;
   final SettingsSection section;
@@ -113,10 +121,13 @@ enum DrawerMenuItem {
 
   const DrawerMenuItem({
     required this.id,
-    required this.title,
+    required this.titleKey,
     required this.icon,
     this.iconAsset,
     required this.section,
     required this.itemType,
   });
+
+  /// In the app language.
+  String get title => tr(titleKey);
 }

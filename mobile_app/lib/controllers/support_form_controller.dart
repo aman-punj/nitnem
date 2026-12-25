@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:nitnem/models/support_request_model.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/support_service.dart';
 
 enum SupportRequestType { feedback, bug }
@@ -20,9 +21,11 @@ class SupportFormController extends GetxController {
 
   final isSubmitting = false.obs;
 
+  /// Stored in Firestore, so it is never translated.
   String get requestTypeValue => type == SupportRequestType.feedback ? 'feedback' : 'bug';
 
-  String get pageTitle => type == SupportRequestType.feedback ? 'Feedback' : 'Report Issue';
+  String get pageTitle =>
+      type == SupportRequestType.feedback ? tr('feedback.title') : tr('report.title');
 
   Future<bool> submit() async {
     final title = titleController.text.trim();
@@ -30,7 +33,7 @@ class SupportFormController extends GetxController {
     final email = emailController.text.trim();
 
     if (title.isEmpty || message.isEmpty) {
-      Get.snackbar('Required', 'Please fill title and message.');
+      Get.snackbar(tr('support.required_title'), tr('support.required_body'));
       return false;
     }
 
@@ -50,7 +53,7 @@ class SupportFormController extends GetxController {
       await supportService.submitRequest(request);
       return true;
     } catch (_) {
-      Get.snackbar('Error', 'Could not submit request. Please try again.');
+      Get.snackbar(tr('common.error'), tr('support.submit_failed'));
       return false;
     } finally {
       isSubmitting.value = false;

@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:nitnem/models/app_config_model.dart';
 import 'package:nitnem/models/developer_support_model.dart';
 import 'package:nitnem/services/app_info_service.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class AppInfoController extends GetxController {
@@ -58,6 +59,7 @@ class AppInfoController extends GetxController {
     if (seq != _configSeq) return;
     _setVersionFlags(config, localBuild);
     appConfig.value = config;
+    unawaited(LocalizationService.refresh(config?.translations));
   }
 
   void _setVersionFlags(AppConfig? config, int localBuild) {

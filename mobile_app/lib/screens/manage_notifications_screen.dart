@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nitnem/services/localization_service.dart';
 
 class ManageNotificationsScreen extends StatelessWidget {
   const ManageNotificationsScreen({super.key});
@@ -6,9 +7,9 @@ class ManageNotificationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Manage Notifications')),
-      body: const Center(
-        child: Text('Notification settings will be managed here.'),
+      appBar: AppBar(title: Text(tr('reminders.manage_title'))),
+      body: Center(
+        child: Text(tr('reminders.manage_body')),
       ),
     );
   }

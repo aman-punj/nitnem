@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../models/content_item.dart';
+import '../../../services/localization_service.dart';
 import '../tokens/colors.dart';
 import '../tokens/radius.dart';
 import '../tokens/spacing.dart';
@@ -298,11 +299,12 @@ class LiveStreamTile extends StatelessWidget {
                       ],
                       Text(
                         isAudioStream
-                            ? (isPlaying ? 'PLAYING' : 'LIVE')
-                            : 'VIDEO',
+                            ? (isPlaying ? tr('tile.playing') : tr('tile.live'))
+                            : tr('tile.video'),
                         style: SacredTypography.labelSm.copyWith(
                           fontSize: 10,
-                          letterSpacing: 0.6,
+                          letterSpacing:
+                              LocalizationService.languageCode == 'en' ? 0.6 : 0,
                           color: isAudioStream
                               ? const Color(0xFF34D399)
                               : c.textSecondary,

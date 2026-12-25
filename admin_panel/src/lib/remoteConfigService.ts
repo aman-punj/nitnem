@@ -85,7 +85,8 @@ export async function saveRemoteConfig(config: RemoteConfig): Promise<RemoteConf
     updatedBy: auth.currentUser?.email ?? 'unknown',
   }
 
-  await setDoc(REMOTE_CONFIG_DOCUMENT, payload)
+  // Replaces only these fields, so others such as `translations` are kept.
+  await setDoc(REMOTE_CONFIG_DOCUMENT, payload, { mergeFields: Object.keys(payload) })
   return payload
 }
 

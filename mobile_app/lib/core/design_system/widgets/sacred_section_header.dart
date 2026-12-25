@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../services/localization_service.dart';
 import '../tokens/colors.dart';
 import '../tokens/typography.dart';
 
@@ -17,7 +18,7 @@ class SacredSectionHeader extends StatelessWidget {
         title,
         style: SacredTypography.meta.copyWith(
           color: c.accentSoft,
-          letterSpacing: 0.6,
+          letterSpacing: LocalizationService.languageCode == 'en' ? 0.6 : 0,
         ),
       ),
     );

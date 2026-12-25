@@ -7,6 +7,7 @@ import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_sheet.dart';
 import 'package:nitnem/bindings/di.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 
 import 'home_screen.dart';
@@ -140,11 +141,10 @@ class _SplashScreenState extends State<SplashScreen>
       isScrollControlled: true,
       isDismissible: false,
       builder: (_) => SacredAppSheet(
-        title: 'Connect to Internet',
-        body: 'Please connect to the internet to download prayers and content '
-            'for the first time. Tap "I\'m Connected" once you\'re online.',
-        primaryButtonText: 'I\'m Connected',
-        secondaryButtonText: 'Continue Offline',
+        title: tr('splash.offline_title'),
+        body: tr('splash.offline_body'),
+        primaryButtonText: tr('splash.connected'),
+        secondaryButtonText: tr('splash.continue_offline'),
         onPrimaryPressed: () => Navigator.pop(context),
         onSecondaryPressed: () => Navigator.pop(context),
       ),
@@ -236,12 +236,14 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Sacred Sound. Calm Presence.',
+                    tr('splash.tagline'),
+                    textAlign: TextAlign.center,
                     style: SacredTypography.headlineMd.copyWith(
                       color: c.textSecondary.withValues(alpha: 0.7),
                       fontSize: 16,
                       fontWeight: FontWeight.w300,
-                      letterSpacing: 2.0,
+                      letterSpacing:
+                          LocalizationService.languageCode == 'en' ? 2.0 : 0,
                     ),
                   ),
                 ],
@@ -298,11 +300,12 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'FINDING STILLNESS',
+                        tr('splash.loading'),
                         textAlign: TextAlign.center,
                         style: SacredTypography.labelSm.copyWith(
                           color: c.textSecondary.withValues(alpha: 0.4),
-                          letterSpacing: 3.0,
+                          letterSpacing:
+                              LocalizationService.languageCode == 'en' ? 3.0 : 0,
                         ),
                       ),
                       const SizedBox(height: 28),
@@ -317,7 +320,7 @@ class _SplashScreenState extends State<SplashScreen>
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              'Crafted for Mindfulness',
+                              tr('splash.footer'),
                               style: SacredTypography.bodySm.copyWith(
                                 fontSize: 11,
                                 color: c.textSecondary.withValues(alpha: 0.3),

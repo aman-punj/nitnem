@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../models/content_category.dart';
 import '../models/content_item.dart';
+import 'localization_service.dart';
 
 /// Service for grouping and organizing content items by category
 class ContentGroupingService {
@@ -68,26 +69,18 @@ class ContentGroupingService {
     String categoryId,
     ContentCategory? category,
   ) {
+    // Published titles are English only, so known sections are translated here.
+    if (LocalizationService.languageCode != 'en') {
+      final slug = categoryId.toLowerCase().replaceAll(RegExp(r'\W+'), '_');
+      if (LocalizationService.has('category.$slug')) {
+        return tr('category.$slug');
+      }
+    }
+
     if (category != null && category.title.isNotEmpty) {
       return category.title;
     }
 
-    // Fallback friendly names
-    return categoryId.capitalizeFirst?? '';
-    // switch (.toLowerCase()) {
-    //   case 'nitnem':
-    //     return 'Nitnem';
-    //   case 'daily':
-    //     return 'Daily Baniss';
-    //   case 'evening':
-    //     return 'Evening Banis';
-    //   case 'youtube_live':
-    //   case 'youtube live':
-    //     return 'YouTube Live';
-    //   case 'live':
-    //     return 'Live';
-    //   default:
-    //     return 'Other Banis';
-    // }
+    return categoryId.capitalizeFirst ?? '';
   }
 }

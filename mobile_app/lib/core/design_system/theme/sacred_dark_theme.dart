@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../models/app_tokens.dart';
 import 'theme_extensions.dart';
+import 'package:nitnem/core/design_system/tokens/typography.dart';
 
 /// Shared system bar styling so status and navigation bars remain transparent
 /// and icon contrast matches the active theme brightness.
@@ -90,7 +91,7 @@ ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.
       labelMedium: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500, color: t.onSurfaceVariant),
       labelSmall:  GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.5, color: t.onSurfaceVariant),
     ),
-  );
+  ).apply(fontFamilyFallback: const [kGurmukhiFontFamily]);
 
   return ThemeData(
     useMaterial3: true,
@@ -110,7 +111,7 @@ ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.
         fontSize: 22,
         fontWeight: FontWeight.w600,
         color: t.onSurface,
-      ),
+      ).withGurmukhi,
       iconTheme: IconThemeData(color: t.primary),
       actionsIconTheme: IconThemeData(color: t.primary),
       systemOverlayStyle: sacredSystemOverlayStyle(brightness),
@@ -134,11 +135,11 @@ ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.
         fontSize: 16,
         fontWeight: FontWeight.w500,
         color: t.onSurface,
-      ),
+      ).withGurmukhi,
       subtitleTextStyle: GoogleFonts.inter(
         fontSize: 13,
         color: t.onSurfaceVariant,
-      ),
+      ).withGurmukhi,
       contentPadding: EdgeInsets.symmetric(horizontal: t.spaceGutter, vertical: 4),
       minLeadingWidth: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radiusMd)),
@@ -161,7 +162,7 @@ ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.
         borderRadius: BorderRadius.circular(t.radiusDef),
         borderSide: BorderSide(color: t.primary, width: 1.5),
       ),
-      hintStyle: GoogleFonts.inter(fontSize: 15, color: t.onSurfaceVariant),
+      hintStyle: GoogleFonts.inter(fontSize: 15, color: t.onSurfaceVariant).withGurmukhi,
     ),
 
     // ── Buttons ───────────────────────────────────────────────────────────
@@ -172,7 +173,7 @@ ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radiusDef)),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600).withGurmukhi,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -181,13 +182,13 @@ ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.
         side: BorderSide(color: t.primary),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radiusDef)),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600).withGurmukhi,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: t.primary,
-        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500),
+        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500).withGurmukhi,
       ),
     ),
 
@@ -212,7 +213,7 @@ ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.
         borderRadius: BorderRadius.circular(t.radiusMd),
         side: BorderSide(color: t.outlineVariant.withValues(alpha: 0.3)),
       ),
-      textStyle: GoogleFonts.inter(fontSize: 14, color: t.onSurface),
+      textStyle: GoogleFonts.inter(fontSize: 14, color: t.onSurface).withGurmukhi,
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: t.surfaceContainerHigh,
@@ -220,8 +221,8 @@ ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radiusLg)),
       titleTextStyle: GoogleFonts.playfairDisplay(
         fontSize: 20, fontWeight: FontWeight.w600, color: t.onSurface,
-      ),
-      contentTextStyle: GoogleFonts.inter(fontSize: 15, color: t.onSurfaceVariant, height: 1.5),
+      ).withGurmukhi,
+      contentTextStyle: GoogleFonts.inter(fontSize: 15, color: t.onSurfaceVariant, height: 1.5).withGurmukhi,
     ),
 
     // ── Slider (audio scrubber) ───────────────────────────────────────────

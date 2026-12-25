@@ -18,6 +18,7 @@ import '../core/design_system/widgets/cached_svg_image.dart';
 import '../core/design_system/widgets/sacred_app_bar.dart';
 import '../models/content_item.dart';
 import '../services/audio_playback_service.dart';
+import '../services/localization_service.dart';
 
 class StreamPlayerPage extends StatefulWidget {
   final String title;
@@ -121,7 +122,9 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
       final artUri = await _resolveArtworkUri();
       final artistLabel = (widget.artist != null && widget.artist!.trim().isNotEmpty)
           ? widget.artist!.trim()
-          : (widget.sourceName ?? (widget.isLive ? 'Live Kirtan' : 'Gurbani Shabad'));
+          : (widget.sourceName ?? tr(widget.isLive
+                  ? 'common.live_kirtan'
+                  : 'stream.gurbani_shabad'));
 
       final loaded = await _playbackService.loadAudio(
         audioPath: widget.audioUrl,
@@ -172,7 +175,9 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
           onVerticalDragCancel: widget.onDragCancel,
           behavior: HitTestBehavior.opaque,
           child: SacredDsAppBar(
-            title: widget.isLive ? 'Live Kirtan' : 'Shabad Audio',
+            title: widget.isLive
+                ? tr('common.live_kirtan')
+                : tr('stream.shabad_audio'),
             leading: IconButton(
               icon: Icon(
                 Icons.keyboard_arrow_down_rounded,
@@ -251,8 +256,8 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
                         ],
                         const SizedBox(height: SacredSpacing.lg),
                         Obx(() {
-                          final error = _playbackService.errorMessage.value;
-                          if (error == null) return const SizedBox.shrink();
+                          final errorKey = _playbackService.errorTextKey.value;
+                          if (errorKey == null) return const SizedBox.shrink();
                           return Container(
                             padding: const EdgeInsets.all(SacredSpacing.md),
                             decoration: BoxDecoration(
@@ -265,7 +270,7 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
                             child: Column(
                               children: [
                                 Text(
-                                  error,
+                                  tr(errorKey),
                                   textAlign: TextAlign.center,
                                   style: SacredTypography.bodySm.copyWith(
                                     color: c.textSecondary,
@@ -281,7 +286,7 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
                                     size: 18,
                                   ),
                                   label: Text(
-                                    'Retry stream',
+                                    tr('stream.retry'),
                                     style: TextStyle(color: c.primaryAccent),
                                   ),
                                 ),
@@ -329,11 +334,11 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
           ),
           const SizedBox(width: 5),
           Text(
-            'LIVE',
+            tr('stream.live_badge'),
             style: SacredTypography.labelSm.copyWith(
               color: c.primaryAccent,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
+              letterSpacing: LocalizationService.languageCode == 'en' ? 0.4 : 0,
             ),
           ),
         ],
@@ -504,26 +509,38 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: c.primaryAccent,
-                    shape: BoxShape.circle,
+            Flexible(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: c.primaryAccent,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  buffering ? 'Connecting to stream...' : 'Live Audio Broadcast',
-                  style: SacredTypography.labelSm.copyWith(
-                    color: c.primaryAccent,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      buffering
+                          ? tr('stream.connecting')
+                          : tr('stream.live_broadcast'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SacredTypography.labelSm.copyWith(
+                        color: c.primaryAccent,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing:
+                            LocalizationService.languageCode == 'en' ? null : 0,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            const SizedBox(width: SacredSpacing.sm),
             Text(
               _formatDuration(pos),
               style: SacredTypography.labelSm.copyWith(color: c.textSecondary),
@@ -626,7 +643,9 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
           size: 20,
           color: allowed ? c.primaryAccent : c.textSecondary.withValues(alpha: 0.5),
         ),
-        tooltip: allowed ? 'Plays when locked' : 'Pauses when locked',
+        tooltip: allowed
+            ? tr('player.plays_when_locked')
+            : tr('player.pauses_when_locked'),
         onPressed: miniCtrl.toggleBackgroundPlay,
         visualDensity: VisualDensity.compact,
       );

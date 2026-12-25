@@ -6,6 +6,7 @@ import 'package:nitnem/core/design_system/tokens/radius.dart';
 import 'package:nitnem/core/design_system/tokens/spacing.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_button.dart';
+import 'package:nitnem/services/localization_service.dart';
 
 enum SacredAppSheetType { info, update, maintenance }
 
@@ -140,6 +141,8 @@ class SacredAppSheet extends StatelessWidget {
                       secondaryButtonText!,
                       style: SacredTypography.labelSm.copyWith(
                         color: c.textSecondary,
+                        letterSpacing:
+                            LocalizationService.languageCode == 'en' ? 0.6 : 0,
                         decoration: TextDecoration.underline,
                       ),
                     ),

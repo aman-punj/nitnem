@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../services/localization_service.dart';
 import '../tokens/colors.dart';
 
 class SacredLoader extends StatelessWidget {
@@ -25,7 +26,8 @@ class SacredLoader extends StatelessWidget {
                 color: c.textSecondary,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                letterSpacing: 0.5,
+                letterSpacing:
+                    LocalizationService.languageCode == 'en' ? 0.5 : 0,
               ),
               textAlign: TextAlign.center,
             ),

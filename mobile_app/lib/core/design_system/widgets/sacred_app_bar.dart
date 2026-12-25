@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../services/localization_service.dart';
 import '../tokens/colors.dart';
 
 class SacredDsAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -40,9 +41,9 @@ class SacredDsAppBar extends StatelessWidget implements PreferredSizeWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: appBarStyle ?? const TextStyle(
+          style: appBarStyle ?? TextStyle(
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
+            letterSpacing: LocalizationService.languageCode == 'en' ? 0.5 : 0,
           ),
         ),
         centerTitle: true,

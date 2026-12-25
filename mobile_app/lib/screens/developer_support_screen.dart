@@ -10,6 +10,7 @@ import 'package:nitnem/core/design_system/widgets/frosted_settings_card.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_snack_bar.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_button.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class DeveloperSupportScreen extends StatelessWidget {
@@ -22,7 +23,7 @@ class DeveloperSupportScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: c.backgroundPrimary,
-      appBar: const SacredDsAppBar(title: 'Support Development'),
+      appBar: SacredDsAppBar(title: tr('donate.title')),
       body: Obx(() {
         final support = controller.developerSupport.value;
         final kofiEnabled = controller.appConfig.value?.features.kofiEnabled ?? false;
@@ -32,7 +33,7 @@ class DeveloperSupportScreen extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(SacredSpacing.marginMobile),
               child: Text(
-                'Support options are not available right now.',
+                tr('donate.unavailable'),
                 style: SacredTypography.bodySm.copyWith(color: c.textSecondary),
                 textAlign: TextAlign.center,
               ),
@@ -54,7 +55,7 @@ class DeveloperSupportScreen extends StatelessWidget {
                     vertical: SacredSpacing.gutter,
                   ),
                   child: Text(
-                    'Your support keeps this app free and growing. Every contribution helps.',
+                    tr('donate.intro'),
                     style: SacredTypography.bodySm.copyWith(
                       color: c.textSecondary,
                       fontStyle: FontStyle.italic,
@@ -64,7 +65,7 @@ class DeveloperSupportScreen extends StatelessWidget {
                 ),
                 if (support.hasUpi) ...[
                   FrostedSettingsCard(
-                    title: 'PAY VIA UPI',
+                    title: tr('donate.pay_via_upi'),
                     children: [
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
@@ -114,7 +115,7 @@ class DeveloperSupportScreen extends StatelessWidget {
                             if (support.upiId.isNotEmpty) ...[
                               const SizedBox(height: SacredSpacing.gutter),
                               Text(
-                                'UPI ID',
+                                tr('donate.upi_id'),
                                 style: SacredTypography.meta.copyWith(color: c.textSecondary),
                                 textAlign: TextAlign.center,
                               ),
@@ -124,7 +125,7 @@ class DeveloperSupportScreen extends StatelessWidget {
                                   Clipboard.setData(ClipboardData(text: support.upiId));
                                   showSacredSnackBar(
                                     context,
-                                    'UPI ID copied',
+                                    tr('donate.upi_id_copied'),
                                     icon: Icons.check_circle_outline,
                                   );
                                 },
@@ -165,7 +166,7 @@ class DeveloperSupportScreen extends StatelessWidget {
                 ],
                 if (support.hasKofi && kofiEnabled)
                   FrostedSettingsCard(
-                    title: 'SUPPORT ON KO-FI',
+                    title: tr('donate.support_on_kofi'),
                     children: [
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
@@ -178,13 +179,13 @@ class DeveloperSupportScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
-                              'International payments via card or PayPal.',
+                              tr('donate.kofi_body'),
                               style: SacredTypography.bodySm.copyWith(color: c.textSecondary),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: SacredSpacing.gutter),
                             SacredButton(
-                              label: 'Open Ko-fi',
+                              label: tr('donate.open_kofi'),
                               fullWidth: true,
                               onPressed: () async {
                                 final uri = Uri.parse(support.kofiUrl);

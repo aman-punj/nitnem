@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:nitnem/controllers/app_info_controller.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_maintenance_sheet.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_update_sheet.dart';
+import 'package:nitnem/services/localization_service.dart';
 
 /// Global overlay that reacts to real-time [AppInfoController] changes so
 /// maintenance mode and force updates take effect immediately anywhere in the app.
@@ -57,29 +58,29 @@ class OperationalStatusOverlay extends StatelessWidget {
                       ? SacredMaintenanceSheet(
                           title: _nonEmptyOr(
                             config?.messages.maintenance?.title,
-                            'Maintenance Mode',
+                            tr('status.maintenance_title'),
                           ),
                           body: _nonEmptyOr(
                             config?.messages.maintenance?.body,
-                            'Bani Sagar is temporarily under maintenance.',
+                            tr('status.maintenance_body'),
                           ),
                           primaryButtonText: _nonEmptyOr(
                             config?.messages.maintenance?.primaryButton,
-                            'Close App',
+                            tr('status.close_app'),
                           ),
                         )
                       : SacredUpdateSheet(
                           title: _nonEmptyOr(
                             config?.messages.forceUpdate?.title,
-                            'Update Required',
+                            tr('update.required_title'),
                           ),
                           body: _nonEmptyOr(
                             config?.messages.forceUpdate?.body,
-                            'Please update the app to continue using Bani Sagar.',
+                            tr('update.required_body'),
                           ),
                           primaryButtonText: _nonEmptyOr(
                             config?.messages.forceUpdate?.primaryButton,
-                            'Update App',
+                            tr('update.app_button'),
                           ),
                           storeUrl: storeUrl,
                         ),

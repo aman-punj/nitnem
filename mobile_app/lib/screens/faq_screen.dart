@@ -8,6 +8,7 @@ import 'package:nitnem/core/design_system/widgets/frosted_settings_card.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_button.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_loader.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/support_service.dart';
 
 class FaqScreen extends StatelessWidget {
@@ -23,18 +24,18 @@ class FaqScreen extends StatelessWidget {
     final c = SacredColors.of(context);
     return Scaffold(
       backgroundColor: c.backgroundPrimary,
-      appBar: const SacredDsAppBar(title: 'FAQ'),
+      appBar: SacredDsAppBar(title: tr('faq.title')),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return const SacredLoader(text: 'Loading FAQ...');
+          return SacredLoader(text: tr('faq.loading'));
         }
 
-        if (controller.errorMessage.value.isNotEmpty) {
+        if (controller.hasError.value) {
           return ListView(
             padding: const EdgeInsets.all(SacredSpacing.marginMobile),
             children: [
               FrostedSettingsCard(
-                title: 'FAQ',
+                title: tr('faq.title'),
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -46,9 +47,9 @@ class FaqScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(controller.errorMessage.value, style: SacredTypography.bodySm),
+                        Text(tr('faq.load_failed'), style: SacredTypography.bodySm),
                         const SizedBox(height: SacredSpacing.gutter),
-                        SacredButton(label: 'Retry', onPressed: controller.load),
+                        SacredButton(label: tr('common.retry'), onPressed: controller.load),
                       ],
                     ),
                   ),
@@ -63,7 +64,7 @@ class FaqScreen extends StatelessWidget {
             padding: const EdgeInsets.all(SacredSpacing.marginMobile),
             children: [
               FrostedSettingsCard(
-                title: 'FAQ',
+                title: tr('faq.title'),
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -72,7 +73,7 @@ class FaqScreen extends StatelessWidget {
                       SacredSpacing.marginMobile,
                       SacredSpacing.marginMobile,
                     ),
-                    child: Text('No FAQ available yet.', style: SacredTypography.bodySm),
+                    child: Text(tr('faq.empty'), style: SacredTypography.bodySm),
                   ),
                 ],
               ),
@@ -90,13 +91,13 @@ class FaqScreen extends StatelessWidget {
                 bottom: SacredSpacing.gutter,
               ),
               child: Text(
-                'Common questions and answers',
+                tr('faq.intro'),
                 style: SacredTypography.meta,
               ),
             ),
             ...controller.items.map(
               (item) => FrostedSettingsCard(
-                title: 'QUESTION',
+                title: tr('faq.question'),
                 children: [
                   Theme(
                     data: Theme.of(context).copyWith(dividerColor: Colors.transparent),

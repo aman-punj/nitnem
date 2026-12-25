@@ -41,6 +41,16 @@ class LocalSyncMetadata {
     };
   }
 
+  /// The downloaded text in [script]. Not every prayer has every script, so
+  /// this falls back to Gurmukhi rather than leaving the page empty.
+  String? transcriptPathFor(String? script) {
+    for (final code in [script, 'pa']) {
+      final path = transcriptLocalPaths[code];
+      if (path != null && path.isNotEmpty) return path;
+    }
+    return null;
+  }
+
   LocalSyncMetadata copyWith({
     String? contentId,
     String? activeTrackId,

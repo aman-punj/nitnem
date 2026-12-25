@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:get/get.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -54,7 +55,7 @@ class NotificationService extends GetxService {
   void Function()? onHukamnamaTap;
 
   static const _channelId = 'nitnem_daily';
-  static const _channelName = 'Daily Nitnem Reminders';
+  static String get _channelName => tr('reminders.channel_daily');
 
   // Some Android versions return deprecated IANA names; map to canonical ones.
   static const _tzAliases = {
@@ -106,7 +107,7 @@ class NotificationService extends GetxService {
     final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _channelId,
         _channelName,
         importance: Importance.max,
@@ -339,7 +340,7 @@ class NotificationService extends GetxService {
       title,
       body,
       scheduledTime,
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
@@ -347,7 +348,7 @@ class NotificationService extends GetxService {
           priority: Priority.high,
           largeIcon: _largeIcon,
         ),
-        iOS: DarwinNotificationDetails(
+        iOS: const DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: false,
           presentSound: true,
@@ -376,7 +377,7 @@ class NotificationService extends GetxService {
       id,
       title,
       body,
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
@@ -384,7 +385,7 @@ class NotificationService extends GetxService {
           priority: Priority.high,
           largeIcon: _largeIcon,
         ),
-        iOS: DarwinNotificationDetails(
+        iOS: const DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: false,
           presentSound: true,
