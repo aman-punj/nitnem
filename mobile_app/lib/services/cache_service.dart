@@ -3,6 +3,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 
 class CacheService {
+  /// Goes up each time prayer data is cleared, so open prayer controllers know
+  /// that what they hold in memory is out of date.
+  int prayerCacheGeneration = 0;
+
   Future<String> getStorageUsage() async {
     final prayersDirectory = await _prayersDirectory();
     int totalSize = 0;
@@ -27,6 +31,7 @@ class CacheService {
   }
 
   Future<void> clearPrayerPlaybackCache() async {
+    prayerCacheGeneration++;
     try {
       final prayersDirectory = await _prayersDirectory();
 

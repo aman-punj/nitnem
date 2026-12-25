@@ -9,6 +9,7 @@ import '../../../models/content_item.dart';
 import '../../../models/hukamnama_model.dart';
 import '../../../screens/hukamnama_screen.dart';
 import '../../../screens/notifications_settings_screen.dart';
+import '../../../controllers/settings_controller.dart';
 import '../../../screens/settings_screen.dart';
 import '../../../screens/shabads_listing_screen.dart';
 import '../../../screens/streak_screen.dart';
@@ -191,6 +192,9 @@ class SacredHomeDrawer extends StatelessWidget {
             label: 'Settings',
             onTap: () {
               Navigator.of(context).pop();
+              if (Get.isRegistered<SettingsController>()) {
+                Get.find<SettingsController>().refreshStorageUsage();
+              }
               Get.to(() => const SettingsScreen());
             },
           ),

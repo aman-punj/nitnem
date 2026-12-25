@@ -1,11 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 import 'package:nitnem/services/cache_service.dart';
+import 'package:nitnem/controllers/mini_player_controller.dart';
+import 'package:nitnem/core/design_system/widgets/sacred_snack_bar.dart';
 
 class SettingsController extends GetxController with WidgetsBindingObserver {
   static const String _kShowHukamnamaOnHome = 'show_hukamnama_on_home';
@@ -79,21 +80,46 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  /// Deletes downloaded prayer audio and transcripts. Streaks, preferences and
+  /// the prayer list are kept; prayers download again when next needed.
   Future<void> clearPrayerCache() async {
     if (isClearingCache.value) return;
     isClearingCache.value = true;
     try {
-      if (Get.isRegistered<AudioPlayer>()) {
-        final player = Get.find<AudioPlayer>();
-        await player.stop();
-      }
+      _closeOpenPrayer();
       await _cacheService.clearPrayerPlaybackCache();
       await refreshStorageUsage();
-      Get.snackbar('Cache Cleared', 'Prayer audio and transcript cache cleared successfully.');
+      _showMessage(
+        'Prayer downloads cleared. Your streak is safe.',
+        Icons.check_circle_outline_rounded,
+      );
     } catch (_) {
-      Get.snackbar('Error', 'Could not clear prayer cache. Please try again.');
+      _showMessage(
+        'Could not clear prayer downloads. Please try again.',
+        Icons.error_outline_rounded,
+      );
     } finally {
       isClearingCache.value = false;
     }
+  }
+
+  /// The loaded prayer plays from a file about to be deleted. Online streams
+  /// don't use the cache, so they keep playing.
+  void _closeOpenPrayer() {
+    if (!Get.isRegistered<MiniPlayerController>()) return;
+    final miniPlayer = Get.find<MiniPlayerController>();
+    final args = miniPlayer.navArgs;
+    if (args != null && !args.isOnlineAudio) miniPlayer.dismiss();
+  }
+
+  void _showMessage(String message, IconData icon) {
+    final context = Get.context;
+    if (context == null) return;
+    showSacredSnackBar(
+      context,
+      message,
+      icon: icon,
+      duration: const Duration(seconds: 3),
+    );
   }
 }

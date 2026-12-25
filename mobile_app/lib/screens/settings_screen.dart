@@ -131,8 +131,10 @@ class SettingsScreen extends StatelessWidget {
                               Text('Clear Prayer Cache', style: SacredTypography.bodyMd.copyWith(color: c.textPrimary)),
                               const SizedBox(height: SacredSpacing.base),
                               Text(
-                                'Removes downloaded prayer audio and transcript files only. '
-                                'Listing data and app settings stay untouched.',
+                                'Removes downloaded prayer audio and text to free up space or '
+                                'fix a prayer that looks out of date. The latest version '
+                                'downloads again when needed. Your streak and settings '
+                                'stay untouched.',
                                 style: SacredTypography.bodySm.copyWith(color: c.textSecondary),
                               ),
                               const SizedBox(height: SacredSpacing.gutter),

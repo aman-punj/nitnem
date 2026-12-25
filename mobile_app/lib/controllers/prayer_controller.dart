@@ -19,6 +19,7 @@ import '../services/transcript_parser.dart';
 import '../services/transcript_sync_engine.dart';
 import '../services/transcript_sync_service.dart';
 import '../services/audio_playback_service.dart';
+import '../services/cache_service.dart';
 import '../core/design_system/widgets/sacred_snack_bar.dart';
 
 enum PrimaryMode { audio, focus }
@@ -403,6 +404,23 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
     );
   }
 
+  int get _cacheGeneration => Get.isRegistered<CacheService>()
+      ? Get.find<CacheService>().prayerCacheGeneration
+      : 0;
+  late int _loadedCacheGeneration = _cacheGeneration;
+
+  /// This controller outlives its page, so after "Clear Cache" it would keep
+  /// showing the old transcript instead of the newly downloaded one.
+  void _dropContentIfCacheCleared() {
+    final generation = _cacheGeneration;
+    if (_loadedCacheGeneration == generation) return;
+    _loadedCacheGeneration = generation;
+    segments.value = []; // The parser returns fixed-length lists.
+    currentSegmentIndex.value = -1;
+    centerFocusIndex.value = -1;
+    _contentLoaded = false;
+  }
+
   Future<void> loadContent({
     required String audioPath,
     required String transcriptPath,
@@ -412,6 +430,7 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
     String? currentLang,
   }) async {
     if (_isLoadingContent) return;
+    _dropContentIfCacheCleared();
 
     final candidateKey = item?.id ??
         (_loadedAudioPath?.isNotEmpty == true ? _loadedAudioPath! : audioPath);
