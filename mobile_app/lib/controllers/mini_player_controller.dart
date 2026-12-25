@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import '../models/content_item.dart';
 import '../services/audio_playback_service.dart';
 import '../services/shared_prefs_service.dart';
+import 'settings_controller.dart';
 
 class PrayerNavArgs {
   final String title;
@@ -63,6 +64,13 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
   final Rxn<PrayerNavArgs> _navArgs = Rxn<PrayerNavArgs>();
   PrayerNavArgs? get navArgs => _navArgs.value;
 
+  /// Whether a prayer's reading page fills the screen. False when it is
+  /// collapsed to the mini player, and for the online stream player.
+  bool get isPrayerPageOpen {
+    final args = _navArgs.value;
+    return isExpanded.value && args != null && !args.isOnlineAudio;
+  }
+
   late final AudioPlayer _player;
   final List<StreamSubscription<dynamic>> _subs = [];
 
@@ -71,6 +79,7 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
     _player = Get.find<AudioPlayer>();
+    everAll([isExpanded, _navArgs], (_) => _notifyPrayerPageOpen());
 
     _subs.add(_player.playingStream.listen((v) => isPlaying.value = v));
     _subs.add(_player.positionStream.listen((v) {
@@ -93,6 +102,12 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
 
     allowBackgroundPlay.value =
         SharedPrefsService.instance.getBool(_kBgPlay) ?? true;
+  }
+
+  void _notifyPrayerPageOpen() {
+    if (Get.isRegistered<SettingsController>()) {
+      Get.find<SettingsController>().setPrayerPageOpen(isPrayerPageOpen);
+    }
   }
 
   bool _isSamePrayer(PrayerNavArgs a, PrayerNavArgs b) {

@@ -1,13 +1,19 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 import 'package:nitnem/services/cache_service.dart';
 
-class SettingsController extends GetxController {
+class SettingsController extends GetxController with WidgetsBindingObserver {
   static const String _kShowHukamnamaOnHome = 'show_hukamnama_on_home';
 
-  final RxBool isKeepAwakeEnabled = false.obs;
+  /// The user's preference. The screen is only held awake while a prayer page
+  /// is also open; see [setPrayerPageOpen].
+  final RxBool isKeepAwakeEnabled = true.obs;
+  bool _isPrayerPageOpen = false;
   final RxBool showHukamnamaOnHome = false.obs;
   final RxBool isClearingCache = false.obs;
   final RxString storageUsage = 'Calculating...'.obs;
@@ -16,16 +22,27 @@ class SettingsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    isKeepAwakeEnabled.value = SharedPrefsService.getBool('keep_awake', defaultValue: false);
+    WidgetsBinding.instance.addObserver(this);
+    isKeepAwakeEnabled.value = SharedPrefsService.getBool('keep_awake', defaultValue: true);
     showHukamnamaOnHome.value =
         SharedPrefsService.getBool(_kShowHukamnamaOnHome, defaultValue: false);
     refreshStorageUsage();
   }
 
   @override
-  void onReady() {
-    super.onReady();
-    _applyKeepAwake(isKeepAwakeEnabled.value);
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
+  }
+
+  /// On Android the wakelock is a flag on the activity's window. Background
+  /// audio keeps the Flutter engine alive after the activity is destroyed, so
+  /// a reopened app gets a new window without the flag; set it again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _shouldKeepAwake) {
+      unawaited(_applyKeepAwake());
+    }
   }
 
   Future<void> refreshStorageUsage() async {
@@ -35,19 +52,30 @@ class SettingsController extends GetxController {
   void toggleKeepAwake(bool enabled) {
     isKeepAwakeEnabled.value = enabled;
     SharedPrefsService.setBool('keep_awake', enabled);
-    _applyKeepAwake(enabled);
+    unawaited(_applyKeepAwake());
   }
+
+  /// Called by the player when a prayer page is expanded or collapsed.
+  void setPrayerPageOpen(bool open) {
+    if (_isPrayerPageOpen == open) return;
+    _isPrayerPageOpen = open;
+    unawaited(_applyKeepAwake());
+  }
+
+  bool get _shouldKeepAwake => isKeepAwakeEnabled.value && _isPrayerPageOpen;
 
   void toggleShowHukamnamaOnHome(bool enabled) {
     showHukamnamaOnHome.value = enabled;
     SharedPrefsService.setBool(_kShowHukamnamaOnHome, enabled);
   }
 
-  void _applyKeepAwake(bool enabled) {
-    if (enabled) {
-      WakelockPlus.enable();
-    } else {
-      WakelockPlus.disable();
+  Future<void> _applyKeepAwake() async {
+    final enabled = _shouldKeepAwake;
+    try {
+      await WakelockPlus.toggle(enable: enabled);
+    } catch (e) {
+      // Android throws when no activity is attached; resuming retries.
+      debugPrint('Could not apply keep awake ($enabled): $e');
     }
   }
 
