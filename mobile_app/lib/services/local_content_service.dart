@@ -5,7 +5,7 @@ import '../models/local_sync_metadata.dart';
 
 class LocalContentService {
   static const String _keyContentCatalog = 'content_catalog';
-  static const String _keySyncMetadataPrefix = 'sync_metadata_';
+  static const String syncMetadataPrefix = 'sync_metadata_';
 
   final SharedPreferences _prefs;
 
@@ -31,13 +31,13 @@ class LocalContentService {
   // Sync Metadata
   Future<void> saveSyncMetadata(LocalSyncMetadata metadata) async {
     await _prefs.setString(
-      '$_keySyncMetadataPrefix${metadata.contentId}',
+      '$syncMetadataPrefix${metadata.contentId}',
       jsonEncode(metadata.toMap()),
     );
   }
 
   LocalSyncMetadata? getSyncMetadata(String contentId) {
-    final json = _prefs.getString('$_keySyncMetadataPrefix$contentId');
+    final json = _prefs.getString('$syncMetadataPrefix$contentId');
     if (json == null) return null;
     try {
       return LocalSyncMetadata.fromMap(jsonDecode(json));
@@ -48,6 +48,6 @@ class LocalContentService {
   }
 
   Future<void> removeSyncMetadata(String contentId) async {
-    await _prefs.remove('$_keySyncMetadataPrefix$contentId');
+    await _prefs.remove('$syncMetadataPrefix$contentId');
   }
 }

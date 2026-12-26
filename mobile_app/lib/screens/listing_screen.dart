@@ -10,6 +10,8 @@ import 'package:nitnem/controllers/streak_controller.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/bani_tiles.dart';
+import 'package:nitnem/core/design_system/widgets/offline_notice.dart';
+import 'package:nitnem/services/connectivity_service.dart';
 import 'package:nitnem/core/design_system/widgets/shabad_and_live_tiles.dart';
 import 'package:nitnem/models/content_category.dart';
 import 'package:nitnem/screens/hukamnama_screen.dart';
@@ -271,15 +273,23 @@ class _ListingScreenState extends State<ListingScreen> {
     final sections = <Widget>[];
 
     if (controller.contentItems.isEmpty && !controller.isLoading.value) {
+      final isOffline = Get.isRegistered<ConnectivityService>() &&
+          !Get.find<ConnectivityService>().isConnected;
       return [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: Center(
-            child: Text(
-              tr('listing.empty'),
-              style: TextStyle(color: c.textSecondary),
-            ),
-          ),
+          child: isOffline
+              ? OfflineNotice(
+                  message: tr('offline.turn_on_internet'),
+                  isOffline: true,
+                  onRetry: controller.refreshContent,
+                )
+              : Center(
+                  child: Text(
+                    tr('listing.empty'),
+                    style: TextStyle(color: c.textSecondary),
+                  ),
+                ),
         ),
       ];
     }

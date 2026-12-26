@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/app_info_controller.dart';
@@ -35,6 +37,7 @@ class HomeController extends GetxController {
   final RxList<ContentCategory> categories = <ContentCategory>[].obs;
   final RxBool isLoading = false.obs;
   final RxString searchQuery = ''.obs;
+  StreamSubscription<bool>? _connectionSub;
 
   List<ContentItem> get shabadItems {
     final items = contentItems
@@ -56,6 +59,18 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     _loadInitialContent();
+    // Picks up whatever could not load or download while offline.
+    if (Get.isRegistered<ConnectivityService>()) {
+      _connectionSub = Get.find<ConnectivityService>().changes.listen((online) {
+        if (online) refreshContent();
+      });
+    }
+  }
+
+  @override
+  void onClose() {
+    _connectionSub?.cancel();
+    super.onClose();
   }
 
   Future<void> _loadInitialContent() async {
@@ -119,8 +134,8 @@ class HomeController extends GetxController {
     final localMetadata = _localContentService.getSyncMetadata(item.id);
     final audioPath = localMetadata?.audioLocalPath;
 
-    // If audio is not downloaded locally, require an internet connection.
-    if (audioPath == null) {
+    // Downloaded text can be read offline, even without the audio.
+    if (audioPath == null && localMetadata?.transcriptPathFor(script) == null) {
       final connectivity = Get.find<ConnectivityService>();
       if (!connectivity.isConnected) {
         connectivity.showOfflineSnackbar(

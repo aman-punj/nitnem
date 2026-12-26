@@ -403,17 +403,18 @@ class _DrawerStreakCard extends StatelessWidget {
                     final isToday = day.year == now.year &&
                         day.month == now.month &&
                         day.day == now.day;
+                    final isFuture = day.isAfter(now);
 
                     return Column(
                       children: [
                         Container(
-                          width: 22,
-                          height: 22,
+                          width: 26,
+                          height: 26,
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: isDone
-                                ? c.primaryAccent
-                                : c.surfaceContainerHigh,
+                            color:
+                                isDone ? c.primaryAccent : Colors.transparent,
                             border: isToday && !isDone
                                 ? Border.all(
                                     color: c.primaryAccent,
@@ -424,10 +425,27 @@ class _DrawerStreakCard extends StatelessWidget {
                           child: isDone
                               ? Icon(
                                   Icons.check_rounded,
-                                  size: 13,
+                                  size: 15,
                                   color: c.onPrimary,
                                 )
-                              : null,
+                              : Text(
+                                  '${day.day}',
+                                  textScaler: TextScaler.noScaling,
+                                  style: SacredTypography.labelSm.copyWith(
+                                    fontSize: 12,
+                                    height: 1,
+                                    letterSpacing: 0,
+                                    fontWeight: isToday
+                                        ? FontWeight.w700
+                                        : FontWeight.w400,
+                                    color: isToday
+                                        ? c.primaryAccent
+                                        : isFuture
+                                            ? c.textSecondary
+                                                .withValues(alpha: 0.45)
+                                            : c.textSecondary,
+                                  ),
+                                ),
                         ),
                         const SizedBox(height: 4),
                         Text(

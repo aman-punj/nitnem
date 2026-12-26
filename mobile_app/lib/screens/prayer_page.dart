@@ -7,6 +7,7 @@ import 'package:nitnem/core/design_system/tokens/radius.dart';
 import 'package:nitnem/core/design_system/tokens/spacing.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/focus_transcript_line.dart';
+import 'package:nitnem/core/design_system/widgets/offline_notice.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_loader.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_mode_toggle.dart';
@@ -186,6 +187,17 @@ class _PrayerPageState extends State<PrayerPage> {
             text: controller.loadingTextKey.value.isEmpty
                 ? ''
                 : tr(controller.loadingTextKey.value),
+          );
+        }
+
+        if (controller.hasNothingToShow) {
+          final isOffline = controller.isOffline;
+          return OfflineNotice(
+            message: tr(isOffline
+                ? 'offline.download_prayer'
+                : 'player.load_failed'),
+            isOffline: isOffline,
+            onRetry: controller.retryLoad,
           );
         }
 

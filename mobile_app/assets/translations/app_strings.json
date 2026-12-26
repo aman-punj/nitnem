@@ -402,6 +402,10 @@
       "en": "Today · {done}/{total}",
       "pa": "ਅੱਜ · {done}/{total}"
     },
+    "offline.download_prayer": {
+      "en": "Connect to the internet to download this contant.",
+      "pa": "ਇਹ ਬਾਣੀ ਡਾਊਨਲੋਡ ਕਰਨ ਲਈ ਇੰਟਰਨੈੱਟ ਨਾਲ ਜੁੜੋ।"
+    },
     "offline.open_video": {
       "en": "Connect to the internet to open this video.",
       "pa": "ਇਹ ਵੀਡੀਓ ਖੋਲ੍ਹਣ ਲਈ ਇੰਟਰਨੈੱਟ ਨਾਲ ਜੁੜੋ।"
@@ -687,16 +691,16 @@
       "pa": "ਡਾਊਨਲੋਡ ਕੀਤੀਆਂ ਬਾਣੀਆਂ ਹਟਾਈਆਂ ਨਹੀਂ ਜਾ ਸਕੀਆਂ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
     },
     "settings.cache.cleared": {
-      "en": "Prayer downloads cleared. Your streak is safe.",
-      "pa": "ਡਾਊਨਲੋਡ ਕੀਤੀਆਂ ਬਾਣੀਆਂ ਹਟਾ ਦਿੱਤੀਆਂ ਗਈਆਂ ਹਨ। ਤੁਹਾਡੀ ਲਗਾਤਾਰਤਾ ਸੁਰੱਖਿਅਤ ਹੈ।"
+      "en": "Audio cleared. Prayer text and your streak are safe.",
+      "pa": "ਆਡੀਓ ਹਟਾ ਦਿੱਤੀ ਗਈ ਹੈ। ਪਾਠ ਅਤੇ ਤੁਹਾਡੀ ਲਗਾਤਾਰਤਾ ਸੁਰੱਖਿਅਤ ਹਨ।"
     },
     "settings.cache.clearing": {
       "en": "Clearing...",
       "pa": "ਸਾਫ਼ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ..."
     },
     "settings.cache.description": {
-      "en": "Removes downloaded prayer audio and text to free up space or fix a prayer that looks out of date. The latest version downloads again when needed. Your streak and settings stay untouched.",
-      "pa": "ਜਗ੍ਹਾ ਖਾਲੀ ਕਰਨ ਜਾਂ ਪੁਰਾਣੀ ਲੱਗਦੀ ਬਾਣੀ ਨੂੰ ਠੀਕ ਕਰਨ ਲਈ ਡਾਊਨਲੋਡ ਕੀਤੀ ਆਡੀਓ ਅਤੇ ਪਾਠ ਹਟਾਉਂਦਾ ਹੈ। ਲੋੜ ਪੈਣ ’ਤੇ ਨਵਾਂ ਰੂਪ ਦੁਬਾਰਾ ਡਾਊਨਲੋਡ ਹੋ ਜਾਵੇਗਾ। ਤੁਹਾਡੀ ਲਗਾਤਾਰਤਾ ਅਤੇ ਸੈਟਿੰਗਾਂ ਨਹੀਂ ਬਦਲਣਗੀਆਂ।"
+      "en": "Deletes downloaded audio. Prayer text stays for offline reading.",
+      "pa": "ਡਾਊਨਲੋਡ ਕੀਤੀ ਆਡੀਓ ਮਿਟਾਉਂਦਾ ਹੈ। ਪਾਠ ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਪੜ੍ਹਨ ਲਈ ਰਹਿੰਦਾ ਹੈ।"
     },
     "settings.cache.title": {
       "en": "Clear Prayer Cache",
@@ -749,10 +753,6 @@
     "settings.item.typography": {
       "en": "Reading Size",
       "pa": "ਅੱਖਰਾਂ ਦਾ ਆਕਾਰ"
-    },
-    "settings.prayer_script.help": {
-      "en": "Prayers without this script are shown in Gurmukhi.",
-      "pa": "ਜਿਹੜੀ ਬਾਣੀ ਇਸ ਲਿਪੀ ਵਿੱਚ ਨਹੀਂ ਹੈ, ਉਹ ਗੁਰਮੁਖੀ ਵਿੱਚ ਦਿਖਾਈ ਜਾਵੇਗੀ।"
     },
     "settings.prayer_script.title": {
       "en": "Prayer script",

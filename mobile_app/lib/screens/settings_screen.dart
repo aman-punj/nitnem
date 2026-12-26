@@ -116,11 +116,6 @@ class SettingsScreen extends StatelessWidget {
                               selected: languageController.prayerScript.value,
                               onSelected: languageController.setPrayerScript,
                             ),
-                            const SizedBox(height: SacredSpacing.base),
-                            Text(
-                              tr('settings.prayer_script.help'),
-                              style: SacredTypography.bodySm.copyWith(color: c.textSecondary),
-                            ),
                           ],
                         ),
                       ));

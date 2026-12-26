@@ -7,6 +7,9 @@ class ConnectivityService extends GetxService {
   final _isConnected = true.obs;
   bool get isConnected => _isConnected.value;
 
+  /// Emits only when the connection is lost or comes back.
+  Stream<bool> get changes => _isConnected.stream;
+
   @override
   void onInit() {
     super.onInit();
