@@ -13,3 +13,6 @@ services:
         sync: false
       - key: SYNC_API_KEY
         sync: false
+      # Off by default; set to "true" in the dashboard to allow live calendar reminders
+      - key: CALENDAR_NOTIFICATIONS_ENABLED
+        sync: false

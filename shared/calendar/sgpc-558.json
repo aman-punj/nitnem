@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "samvat": 558,
+  "validTo": "2027-03-14",
+  "events": [
+    {
+      "id": "558-kehar-singh-satwant-singh",
+      "date": "2027-01-06",
+      "title": {
+        "en": "Shaheedi Diwas of Bhai Kehar Singh and Bhai Satwant Singh Ji",
+        "pa": "ਸ਼ਹੀਦੀ ਦਿਹਾੜਾ ਭਾਈ ਕੇਹਰ ਸਿੰਘ ਤੇ ਭਾਈ ਸਤਵੰਤ ਸਿੰਘ ਜੀ"
+      },
+      "type": "shaheedi",
+      "notify": false
+    },
+    {
+      "id": "558-masya-jan",
+      "date": "2027-01-07",
+      "title": {
+        "en": "Masya (New Moon)",
+        "pa": "ਮੱਸਿਆ"
+      },
+      "type": "masya",
+      "notify": false
+    },
+    {
+      "id": "558-sangrand-magh",
+      "date": "2027-01-14",
+      "title": {
+        "en": "Sangrand (Magh)",
+        "pa": "ਸੰਗਰਾਂਦ (ਮਾਘ)"
+      },
+      "type": "sangrand",
+      "notify": true
+    },
+    {
+      "id": "558-maghi-muktsar",
+      "date": "2027-01-14",
+      "title": {
+        "en": "Maghi Jor Mela Sri Muktsar Sahib",
+        "pa": "ਜੋੜ-ਮੇਲਾ ਸ੍ਰੀ ਮੁਕਤਸਰ ਸਾਹਿਬ (ਮਾਘੀ)"
+      },
+      "type": "historic",
+      "notify": true
+    },
+    {
+      "id": "558-neenh-patthar-harmandir",
+      "date": "2027-01-14",
+      "title": {
+        "en": "Foundation Stone of Sachkhand Sri Harmandir Sahib",
+        "pa": "ਨੀਂਹ ਪੱਥਰ ਸੱਚਖੰਡ ਸ੍ਰੀ ਹਰਿਮੰਦਰ ਸਾਹਿਬ"
+      },
+      "type": "historic",
+      "notify": false
+    },
+    {
+      "id": "558-parkash-guru-gobind-singh",
+      "date": "2027-01-15",
+      "title": {
+        "en": "Parkash Gurpurab Sri Guru Gobind Singh Ji",
+        "pa": "ਪ੍ਰਕਾਸ਼ ਗੁਰਪੁਰਬ ਸ੍ਰੀ ਗੁਰੂ ਗੋਬਿੰਦ ਸਿੰਘ ਸਾਹਿਬ ਜੀ"
+      },
+      "type": "gurpurab",
+      "notify": true
+    },
+    {
+      "id": "558-chabian-morcha",
+      "date": "2027-01-20",
+      "title": {
+        "en": "Chabian da Morcha (Keys Morcha)",
+        "pa": "ਚਾਬੀਆਂ ਦਾ ਮੋਰਚਾ"
+      },
+      "type": "historic",
+      "notify": false
+    },
+    {
+      "id": "558-puranmashi-jan",
+      "date": "2027-01-22",
+      "title": {
+        "en": "Puranmashi (Full Moon)",
+        "pa": "ਪੂਰਨਮਾਸੀ"
+      },
+      "type": "puranmashi",
+      "notify": false
+    },
+    {
+      "id": "558-janam-deep-singh",
+      "date": "2027-01-27",
+      "title": {
+        "en": "Birth Anniversary of Baba Deep Singh Ji",
+        "pa": "ਜਨਮ ਦਿਹਾੜਾ ਬਾਬਾ ਦੀਪ ਸਿੰਘ ਜੀ"
+      },
+      "type": "historic",
+      "notify": false
+    },
+    {
+      "id": "558-masya-feb",
+      "date": "2027-02-06",
+      "title": {
+        "en": "Masya (New Moon)",
+        "pa": "ਮੱਸਿਆ"
+      },
+      "type": "masya",
+      "notify": false
+    },
+    {
+      "id": "558-vadda-ghalughara",
+      "date": "2027-02-09",
+      "title": {
+        "en": "Vadda Ghallughara (Kupp-Rohira)",
+        "pa": "ਵੱਡਾ ਘੱਲੂਘਾਰਾ (ਕੁੱਪ-ਰੋਹੀੜਾ)"
+      },
+      "type": "historic",
+      "notify": false
+    },
+    {
+      "id": "558-vivah-purab-guru-gobind-singh",
+      "date": "2027-02-11",
+      "title": {
+        "en": "Viah Purab Sri Guru Gobind Singh Ji",
+        "pa": "ਵਿਆਹ ਪੁਰਬ ਸ੍ਰੀ ਗੁਰੂ ਗੋਬਿੰਦ ਸਿੰਘ ਸਾਹਿਬ ਜੀ"
+      },
+      "type": "gurpurab",
+      "notify": false
+    },
+    {
+      "id": "558-basant-panchami",
+      "date": "2027-02-11",
+      "title": {
+        "en": "Basant Panchami",
+        "pa": "ਬਸੰਤ ਪੰਚਮੀ"
+      },
+      "type": "historic",
+      "notify": false
+    },
+    {
+      "id": "558-janam-ajit-singh",
+      "date": "2027-02-12",
+      "title": {
+        "en": "Birth Anniversary of Sahibzada Baba Ajit Singh Ji",
+        "pa": "ਜਨਮ ਦਿਹਾੜਾ ਸਾਹਿਬਜ਼ਾਦਾ ਬਾਬਾ ਅਜੀਤ ਸਿੰਘ ਜੀ"
+      },
+      "type": "historic",
+      "notify": false
+    },
+    {
+      "id": "558-sangrand-phagan",
+      "date": "2027-02-13",
+      "title": {
+        "en": "Sangrand (Phaggan)",
+        "pa": "ਸੰਗਰਾਂਦ (ਫੱਗਣ)"
+      },
+      "type": "sangrand",
+      "notify": true
+    },
+    {
+      "id": "558-parkash-guru-har-rai",
+      "date": "2027-02-19",
+      "title": {
+        "en": "Parkash Gurpurab Sri Guru Har Rai Sahib Ji",
+        "pa": "ਪ੍ਰਕਾਸ਼ ਗੁਰਪੁਰਬ ਸ੍ਰੀ ਗੁਰੂ ਹਰਿਰਾਇ ਸਾਹਿਬ ਜੀ"
+      },
+      "type": "gurpurab",
+      "notify": true
+    },
+    {
+      "id": "558-janam-bhagat-ravidas",
+      "date": "2027-02-20",
+      "title": {
+        "en": "Birth Anniversary of Bhagat Ravidas Ji (650 years)",
+        "pa": "ਜਨਮ ਦਿਹਾੜਾ ਭਗਤ ਰਵਿਦਾਸ ਜੀ (੬੫੦ ਸਾਲਾ)"
+      },
+      "type": "bhagat",
+      "notify": false
+    },
+    {
+      "id": "558-puranmashi-feb",
+      "date": "2027-02-20",
+      "title": {
+        "en": "Puranmashi (Full Moon)",
+        "pa": "ਪੂਰਨਮਾਸੀ"
+      },
+      "type": "puranmashi",
+      "notify": false
+    },
+    {
+      "id": "558-saka-nankana-sahib",
+      "date": "2027-02-21",
+      "title": {
+        "en": "Saka Nankana Sahib",
+        "pa": "ਸਾਕਾ ਨਨਕਾਣਾ ਸਾਹਿਬ"
+      },
+      "type": "historic",
+      "notify": false
+    },
+    {
+      "id": "558-jaito-morcha",
+      "date": "2027-02-21",
+      "title": {
+        "en": "Jaito da Morcha",
+        "pa": "ਜੈਤੋ ਦਾ ਮੋਰਚਾ"
+      },
+      "type": "historic",
+      "notify": false
+    },
+    {
+      "id": "558-masya-mar",
+      "date": "2027-03-08",
+      "title": {
+        "en": "Masya (New Moon)",
+        "pa": "ਮੱਸਿਆ"
+      },
+      "type": "masya",
+      "notify": false
+    }
+  ]
+}
