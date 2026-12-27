@@ -2,6 +2,7 @@ import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CALENDAR_EVENT_TYPES,
   CALENDAR_SCHEMA,
+  diffCalendarEvents,
   getValidToWarning,
   groupEventsByMonth,
   isValidCalendarDate,
@@ -80,6 +81,13 @@ export function CalendarEditor({
   const monthGroups = useMemo(() => groupEventsByMonth(config.events), [config.events])
   const validationErrors = useMemo(() => validateCalendar(config), [config])
   const expiryWarning = useMemo(() => getValidToWarning(config.validTo), [config.validTo])
+  const liveImportDiff = useMemo(
+    () =>
+      importPreview?.result.calendar
+        ? diffCalendarEvents(config.events, importPreview.result.calendar.events)
+        : null,
+    [importPreview, config.events],
+  )
 
   // Do not show red validation errors on a brand-new empty calendar before any edit.
   const showValidation =
@@ -368,9 +376,9 @@ export function CalendarEditor({
             ) : (
               <div className="stack" style={{ gap: '12px' }}>
                 <div className="row" style={{ gap: '8px', flexWrap: 'wrap' }}>
-                  <span className="badge active">+{importPreview.result.diff.added} added</span>
-                  <span className="badge track">~{importPreview.result.diff.changed} changed</span>
-                  <span className="badge inactive">-{importPreview.result.diff.removed} removed</span>
+                  <span className="badge active">+{liveImportDiff?.added ?? 0} added</span>
+                  <span className="badge track">~{liveImportDiff?.changed ?? 0} changed</span>
+                  <span className="badge inactive">-{liveImportDiff?.removed ?? 0} removed</span>
                   <span className="info-text">
                     Schema: {String(importPreview.result.calendar?.schema)} ·
                     {' '}Samvat: {String(importPreview.result.calendar?.samvat)} ·

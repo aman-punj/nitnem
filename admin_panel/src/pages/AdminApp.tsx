@@ -55,6 +55,8 @@ import { TranslationsEditor } from '../components/admin/TranslationsEditor'
 
 type AdminSection = 'config' | 'content' | 'menu' | 'notifications' | 'quotes' | 'calendar' | 'translations' | 'support'
 
+const OPEN_FORM_CALENDAR_ERROR = 'Calendar will not be published: save or cancel the open event first.'
+
 function SortableItem({ item, onEdit, onDelete }: { item: ContentItem; onEdit: () => void; onDelete: () => void }) {
   const {
     attributes,
@@ -128,7 +130,7 @@ export function AdminApp() {
   )
   const calendarBlockedReason = useMemo(() => {
     if (calendarFormOpen) {
-      return 'Calendar will not be published: save or cancel the open event first.'
+      return OPEN_FORM_CALENDAR_ERROR
     }
     if (!dirtyCalendar) return null
     if (!calendarLoaded) {
@@ -261,6 +263,25 @@ export function AdminApp() {
     setDirtyCalendar(true)
     setCalendarError('')
   }, [])
+
+  const handleCalendarFormOpenChange = useCallback((open: boolean) => {
+    setCalendarFormOpen(open)
+    if (!open) {
+      setCalendarError((prev) => (prev === OPEN_FORM_CALENDAR_ERROR ? '' : prev))
+    }
+  }, [])
+
+  function selectSection(next: AdminSection) {
+    if (
+      section === 'calendar' &&
+      next !== 'calendar' &&
+      calendarFormOpen &&
+      !confirm('Discard the open calendar event form and leave Calendar?')
+    ) {
+      return
+    }
+    setSection(next)
+  }
 
   async function loadTranslations(): Promise<void> {
     setTranslationsLoading(true)
@@ -488,9 +509,9 @@ export function AdminApp() {
               Last Menu Update: {formatTimestampLabel(menuSettings.updatedAt)}
             </span>
             {(otherDirty || dirtyCalendar || calendarFormOpen || changedTranslations > 0) && <span className="badge accent">Unsaved changes</span>}
-            {calendarBlockedReason && (
+            {(calendarBlockedReason || calendarError) && (
               <span className="error-text" style={{ marginTop: 0 }}>
-                {calendarBlockedReason}
+                {calendarBlockedReason ?? calendarError}
               </span>
             )}
           </div>
@@ -509,49 +530,49 @@ export function AdminApp() {
         <aside className="admin-sidebar card">
           <button
             className={section === 'config' ? '' : 'secondary'}
-            onClick={() => setSection('config')}
+            onClick={() => selectSection('config')}
           >
             App Config
           </button>
           <button
             className={section === 'content' ? '' : 'secondary'}
-            onClick={() => setSection('content')}
+            onClick={() => selectSection('content')}
           >
             Content
           </button>
           <button
             className={section === 'menu' ? '' : 'secondary'}
-            onClick={() => setSection('menu')}
+            onClick={() => selectSection('menu')}
           >
             Menu
           </button>
           <button
             className={section === 'notifications' ? '' : 'secondary'}
-            onClick={() => setSection('notifications')}
+            onClick={() => selectSection('notifications')}
           >
             Notifications
           </button>
           <button
             className={section === 'quotes' ? '' : 'secondary'}
-            onClick={() => setSection('quotes')}
+            onClick={() => selectSection('quotes')}
           >
             Quotes
           </button>
           <button
             className={section === 'calendar' ? '' : 'secondary'}
-            onClick={() => setSection('calendar')}
+            onClick={() => selectSection('calendar')}
           >
             Calendar
           </button>
           <button
             className={section === 'translations' ? '' : 'secondary'}
-            onClick={() => setSection('translations')}
+            onClick={() => selectSection('translations')}
           >
             Translations
           </button>
           <button
             className={section === 'support' ? '' : 'secondary'}
-            onClick={() => setSection('support')}
+            onClick={() => selectSection('support')}
           >
             Support
           </button>
@@ -693,7 +714,7 @@ export function AdminApp() {
                     key={calendarLoadEpoch}
                     config={calendarConfig}
                     onChange={handleCalendarChange}
-                    onFormOpenChange={setCalendarFormOpen}
+                    onFormOpenChange={handleCalendarFormOpenChange}
                     saving={publishing}
                     dirty={dirtyCalendar}
                     lastPublishedLabel={formatTimestampLabel(calendarConfig.updatedAt)}
