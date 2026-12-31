@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -381,9 +383,16 @@ void main() {
     await tester.pumpWidget(
       GetMaterialApp(
         theme: _darkTheme(),
-        home: const Scaffold(body: Text('Home')),
+        home: const Scaffold(body: Text('Splash')),
       ),
     );
+    await tester.pumpAndSettle();
+    // Home replaces the splash screen by an unnamed route, as in the app.
+    unawaited(Navigator.of(tester.element(find.text('Splash'))).pushReplacement(
+      PageRouteBuilder<void>(
+        pageBuilder: (context, animation, secondaryAnimation) => const Scaffold(body: Text('Home')),
+      ),
+    ));
     await tester.pumpAndSettle();
 
     final openers = <void Function(BuildContext)>[

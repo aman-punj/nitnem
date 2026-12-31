@@ -42,6 +42,8 @@ Future<void> openCalendarScreen() {
   final nav = Get.to<void>(
     () => const CalendarScreen(),
     routeName: CalendarScreen.routeName,
+    // Checked above; GetX would compare with the same outdated currentRoute.
+    preventDuplicates: false,
   );
   if (nav == null) {
     _calendarPushInFlight = false;
