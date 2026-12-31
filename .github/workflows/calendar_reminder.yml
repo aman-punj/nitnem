@@ -5,6 +5,7 @@ on:
   # The backend only sends live reminders between 17:00 and 23:00 IST.
   schedule:
     - cron: '30 12 * * *' # 18:00 IST
+    - cron: '30 14 * * *' # 20:00 IST, backup if the first run is late; never sends twice
 
   workflow_dispatch:
     inputs:
@@ -18,6 +19,8 @@ on:
         required: false
         type: boolean
         default: false
+
+permissions: {}
 
 concurrency:
   group: calendar-reminder

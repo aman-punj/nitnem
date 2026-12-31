@@ -28,6 +28,10 @@ class CalendarService {
   final FirebaseFirestore? _firestore;
   final Future<Map<String, dynamic>?> Function()? _remoteLoader;
 
+  /// True when the server answered that no calendar is published yet, which is
+  /// not a failed load.
+  bool notPublished = false;
+
   FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
 
   /// Fetches `app_config/calendar`, caches valid remote data, and falls back
@@ -37,12 +41,14 @@ class CalendarService {
   /// ("never loaded and failed").
   Future<CalendarLoadResult?> fetchCalendar() async {
     final cached = _loadCachedCalendar();
+    notPublished = false;
 
     try {
       final raw = _remoteLoader != null
           ? await _remoteLoader()
           : await _fetchFromFirestore();
 
+      notPublished = raw == null;
       if (raw != null) {
         final parsed = SikhCalendar.tryFromMap(raw);
         final rawEvents = raw['events'];
@@ -89,7 +95,11 @@ class CalendarService {
         .doc('calendar')
         .get()
         .timeout(const Duration(seconds: 10));
-    if (!doc.exists) return null;
+    if (!doc.exists) {
+      // Offline, Firestore can answer "missing" from its own cache.
+      if (doc.metadata.isFromCache) throw StateError('calendar not reachable');
+      return null;
+    }
     return doc.data();
   }
 }

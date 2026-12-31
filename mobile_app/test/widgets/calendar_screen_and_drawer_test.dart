@@ -235,6 +235,32 @@ void main() {
     Get.delete<CalendarController>(force: true);
   });
 
+  testWidgets('shows coming soon while no calendar is published, and the dates on the next open', (tester) async {
+    Map<String, dynamic>? published;
+    Get.put(CalendarController(
+      service: CalendarService(remoteLoader: () async => published),
+      nowProvider: () => DateTime(2027, 1, 14, 9, 0),
+    ));
+
+    await tester.pumpWidget(
+      GetMaterialApp(theme: _lightTheme(), home: const SizedBox.shrink()),
+    );
+    openCalendarScreen();
+    await tester.pumpAndSettle();
+    expect(find.text('New calendar coming soon'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+
+    Get.back<void>();
+    await tester.pumpAndSettle();
+    published = _sampleCalendar().toMap();
+    openCalendarScreen();
+    await tester.pumpAndSettle();
+    expect(find.text('Sangrand (Magh)'), findsOneWidget);
+    Get.back<void>();
+    await tester.pumpAndSettle();
+    Get.delete<CalendarController>(force: true);
+  });
+
   testWidgets('CalendarScreen shows coming soon when expired', (tester) async {
     final svc = _StubCalendarService(
       CalendarLoadResult(calendar: _sampleCalendar(), source: CalendarSource.remote),

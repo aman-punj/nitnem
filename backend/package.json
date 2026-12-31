@@ -11,8 +11,7 @@
     "test": "node --test",
     "sync": "node scripts/trigger-sync.js",
     "sync:local": "node scripts/trigger-sync.js",
-    "check-live": "node scripts/check-live-streams.js",
-    "test": "node --test"
+    "check-live": "node scripts/check-live-streams.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
