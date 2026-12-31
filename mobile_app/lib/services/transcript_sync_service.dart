@@ -14,8 +14,8 @@ class TranscriptSyncService {
   final Map<String, Future<void>> _running = {};
 
   /// Opening a prayer while it is already downloading waits for that download.
-  Future<void> syncContent(ContentItem remote) => _running[remote.id] ??=
-      _sync(remote).whenComplete(() {
+  Future<void> syncContent(ContentItem remote) =>
+      _running[remote.id] ??= _sync(remote).whenComplete(() {
         // Not an arrow: returning the removed future would wait on itself.
         _running.remove(remote.id);
       });
@@ -59,7 +59,8 @@ class TranscriptSyncService {
       needsTranscripts = true;
     } else {
       // Check versions
-      if (activeTrack.audio != null && activeTrack.audio!.version > local.audioVersion) {
+      if (activeTrack.audio != null &&
+          activeTrack.audio!.version > local.audioVersion) {
         needsAudio = true;
       }
       activeTrack.transcripts.forEach((lang, file) {
@@ -72,7 +73,8 @@ class TranscriptSyncService {
     if (!needsAudio && !needsTranscripts) {
       // Check if files actually exist
       if (activeTrack.audio != null) {
-        final audioFile = await _assetService.existingAudio(prayerId: remote.id, trackId: activeTrack.id);
+        final audioFile = await _assetService.existingAudio(
+            prayerId: remote.id, trackId: activeTrack.id);
         if (audioFile == null) needsAudio = true;
       }
       for (var lang in activeTrack.transcripts.keys) {
@@ -85,14 +87,29 @@ class TranscriptSyncService {
       }
     }
 
+    if (local.transcriptLocalPaths.keys
+            .any((lang) => !activeTrack.transcripts.containsKey(lang)) ||
+        local.transcriptVersions.keys
+            .any((lang) => !activeTrack.transcripts.containsKey(lang))) {
+      needsTranscripts = true;
+    }
+
     if (!needsAudio && !needsTranscripts) return;
 
     final previousTrackId = local.activeTrackId;
     final trackChanged = previousTrackId != remote.activeTrackId;
     try {
       String? newAudioPath = local.audioLocalPath;
-      Map<String, int> newTranscriptVersions = Map.from(local.transcriptVersions);
-      Map<String, String> newTranscriptPaths = Map.from(local.transcriptLocalPaths);
+      Map<String, int> newTranscriptVersions =
+          trackChanged ? {} : Map.from(local.transcriptVersions);
+      Map<String, String> newTranscriptPaths =
+          trackChanged ? {} : Map.from(local.transcriptLocalPaths);
+
+      // Keep only this track's scripts, before any text is saved.
+      newTranscriptVersions
+          .removeWhere((lang, _) => !activeTrack.transcripts.containsKey(lang));
+      newTranscriptPaths
+          .removeWhere((lang, _) => !activeTrack.transcripts.containsKey(lang));
 
       final texts = <String, String>{};
 
@@ -126,7 +143,8 @@ class TranscriptSyncService {
           if (isMissing ||
               trackChanged ||
               needsAudio ||
-              entry.value.version > (local.transcriptVersions[entry.key] ?? 0)) {
+              entry.value.version >
+                  (local.transcriptVersions[entry.key] ?? 0)) {
             final response = await _download(entry.value.url);
             if (response.statusCode == 200) texts[entry.key] = response.body;
           }
@@ -155,7 +173,8 @@ class TranscriptSyncService {
             trackId: activeTrack.id,
             bytes: audioResponse.bodyBytes,
           );
-          newAudioPath = await _assetService.audioPath(prayerId: remote.id, trackId: activeTrack.id);
+          newAudioPath = await _assetService.audioPath(
+              prayerId: remote.id, trackId: activeTrack.id);
         } else {
           throw Exception('Failed to download audio for ${remote.id}');
         }
@@ -178,7 +197,6 @@ class TranscriptSyncService {
       if (previousTrackId.isNotEmpty && trackChanged) {
         await runGarbageCollection();
       }
-
     } catch (e) {
       print('Sync failed for ${remote.id}: $e');
       // We don't update metadata, so it will retry next time
@@ -207,7 +225,8 @@ class TranscriptSyncService {
           final trackEntities = await entity.list().toList();
           for (final trackEntity in trackEntities) {
             if (trackEntity is Directory) {
-              final trackId = trackEntity.path.split(Platform.pathSeparator).last;
+              final trackId =
+                  trackEntity.path.split(Platform.pathSeparator).last;
               if (trackId != activeTrackId) {
                 // Delete obsolete track directory
                 await trackEntity.delete(recursive: true);
