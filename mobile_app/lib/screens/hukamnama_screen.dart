@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../core/design_system/theme/sacred_art.dart';
 import '../core/design_system/tokens/colors.dart';
@@ -7,7 +6,9 @@ import '../core/design_system/tokens/typography.dart';
 import '../core/design_system/widgets/sacred_app_bar.dart';
 import '../core/design_system/widgets/sacred_arches.dart';
 import '../models/hukamnama_model.dart';
+import '../services/hukamnama_share_service.dart';
 import '../services/localization_service.dart';
+import 'hukamnama_share_screen.dart';
 
 class HukamnamaScreen extends StatefulWidget {
   const HukamnamaScreen({super.key, required this.data});
@@ -21,6 +22,7 @@ class HukamnamaScreen extends StatefulWidget {
 class _HukamnamaScreenState extends State<HukamnamaScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  bool _isShareOpen = false;
 
   @override
   void initState() {
@@ -85,52 +87,34 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
   //   if (await canLaunchUrl(url)) launchUrl(url);
   // }
 
-  Future<void> _shareHukamnama() async {
-    final d = widget.data;
-    final buf = StringBuffer();
-
-    buf.writeln('ੴ ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ॥');
-    buf.writeln();
-    buf.writeln('🙏 ${tr('common.hukamnama_sahib')}');
-    buf.writeln('📅 ${_formatDate(d.date)}');
-    if (d.source.isNotEmpty) buf.writeln('📍 ${d.source}');
-    buf.writeln();
-    buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-    buf.writeln();
-    buf.writeln(d.gurmukhi.trim());
-
-    if (d.translationPunjabi.isNotEmpty) {
-      buf.writeln();
-      buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-      buf.writeln(tr('hukamnama.tab.explanation'));
-      buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-      buf.writeln();
-      buf.writeln(d.translationPunjabi.trim());
+  Future<void> _openSharePreview() async {
+    if (_isShareOpen) return;
+    _isShareOpen = true;
+    final service = HukamnamaShareService();
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) => HukamnamaShareScreen(
+            data: widget.data,
+            onShare: (ctx, pages, palette) => service.share(
+              ctx,
+              pages: pages,
+              palette: palette,
+              date: widget.data.date,
+            ),
+            onSave: (ctx, pages, palette) => service.save(
+              ctx,
+              pages: pages,
+              palette: palette,
+              date: widget.data.date,
+            ),
+          ),
+        ),
+      );
+    } finally {
+      _isShareOpen = false;
     }
-
-    if (d.translationEnglish.isNotEmpty) {
-      buf.writeln();
-      buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-      buf.writeln(tr('hukamnama.share.english_translation'));
-      buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-      buf.writeln();
-      buf.writeln(d.translationEnglish.trim());
-    }
-
-    buf.writeln();
-    buf.writeln('─────────────────────');
-    buf.writeln(tr('hukamnama.share.footer'));
-
-    final box = context.findRenderObject() as RenderBox?;
-    final rect = box != null ? box.localToGlobal(Offset.zero) & box.size : null;
-
-    await SharePlus.instance.share(
-      ShareParams(
-        text: buf.toString(),
-        subject: '${tr('common.hukamnama_sahib')} — ${_formatDate(d.date)}',
-        sharePositionOrigin: rect,
-      ),
-    );
   }
 
   @override
@@ -160,7 +144,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
               color: art != null ? c.textPrimary : c.primary,
             ),
             tooltip: tr('hukamnama.share.tooltip'),
-            onPressed: _shareHukamnama,
+            onPressed: _openSharePreview,
           ),
         ],
       ),
