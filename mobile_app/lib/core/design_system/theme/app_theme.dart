@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/app_tokens.dart';
 import '../models/theme_config.dart';
+import 'sacred_art.dart';
 import 'sacred_dark_theme.dart';
 
 class AppTheme {
@@ -23,13 +24,28 @@ class AppTheme {
         ? Brightness.light
         : Brightness.dark;
 
-    return buildThemeFromTokens(tokens, brightness: brightness);
+    final sacredArt = switch (config.themeId) {
+      'sacred_radiance_light' => SacredArt.light,
+      'green' => SacredArt.green,
+      'purple' => SacredArt.purple,
+      'sacred_radiance_dark' || _ => SacredArt.dark,
+    };
+
+    return buildThemeFromTokens(
+      tokens,
+      brightness: brightness,
+      sacredArt: sacredArt,
+    );
   }
 
   static AppTokens _baseTokens(String themeId) {
     switch (themeId) {
       case 'sacred_radiance_light':
         return AppTokens.sacredRadianceLight();
+      case 'green':
+        return AppTokens.green();
+      case 'purple':
+        return AppTokens.purple();
       case 'sacred_radiance_dark':
       default:
         return AppTokens.sacredRadianceDark();

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/design_system/theme/sacred_art.dart';
 import '../core/design_system/tokens/colors.dart';
 import '../core/design_system/tokens/typography.dart';
 import '../core/design_system/widgets/sacred_app_bar.dart';
+import '../core/design_system/widgets/sacred_arches.dart';
 import '../models/hukamnama_model.dart';
 import '../services/localization_service.dart';
 
@@ -134,19 +136,29 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
   @override
   Widget build(BuildContext context) {
     final c = SacredColors.of(context);
+    final art = SacredArt.maybeOf(context);
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final accentText = art != null && isLight ? art.highlight : c.primary;
     final tabs = _tabs;
 
-    return Scaffold(
-      backgroundColor: c.backgroundPrimary,
+    final scaffold = Scaffold(
+      backgroundColor: art != null ? Colors.transparent : c.backgroundPrimary,
       appBar: SacredDsAppBar(
         title: tr('common.hukamnama_sahib'),
+        transparent: art != null,
         // The default style's letter spacing breaks up Gurmukhi words.
         appBarStyle: LocalizationService.languageCode == 'en'
-            ? null
-            : const TextStyle(fontWeight: FontWeight.w600),
+            ? (art != null ? TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600) : null)
+            : TextStyle(
+                color: art != null ? c.textPrimary : null,
+                fontWeight: FontWeight.w600,
+              ),
         actions: [
           IconButton(
-            icon: Icon(Icons.share_rounded, color: c.primary),
+            icon: Icon(
+              Icons.share_rounded,
+              color: art != null ? c.textPrimary : c.primary,
+            ),
             tooltip: tr('hukamnama.share.tooltip'),
             onPressed: _shareHukamnama,
           ),
@@ -157,7 +169,8 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
         children: [
           // Date + source header
           Container(
-            color: c.surfaceContainerLow,
+            width: double.infinity,
+            color: art != null ? Colors.transparent : c.surfaceContainerLow,
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,7 +179,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
                   Text(
                     widget.data.source,
                     style: SacredTypography.bodySm
-                        .copyWith(color: c.primary, fontWeight: FontWeight.w600),
+                        .copyWith(color: accentText, fontWeight: FontWeight.w600),
                   ),
                 const SizedBox(height: 2),
                 Text(
@@ -178,12 +191,14 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
             ),
           ),
 
+          if (art != null) const ArchFrieze(),
+
           // Tab bar
           TabBar(
             controller: _tabController,
-            labelColor: c.primary,
+            labelColor: accentText,
             unselectedLabelColor: c.textSecondary,
-            indicatorColor: c.primary,
+            indicatorColor: accentText,
             indicatorWeight: 2.5,
             labelStyle: SacredTypography.bodySm
                 .copyWith(fontWeight: FontWeight.w600),
@@ -203,7 +218,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
 
           // SGPC attribution footer
           Container(
-            color: c.surfaceContainerLow,
+            color: art != null ? art.footerBg : c.surfaceContainerLow,
             child: SafeArea(
               top: false,
               child: Padding(
@@ -231,6 +246,14 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
         ],
       ),
     );
+
+    if (art != null) {
+      return DecoratedBox(
+        decoration: BoxDecoration(gradient: art.pageGradient),
+        child: scaffold,
+      );
+    }
+    return scaffold;
   }
 }
 

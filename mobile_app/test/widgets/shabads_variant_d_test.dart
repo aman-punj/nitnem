@@ -10,6 +10,7 @@ import 'package:nitnem/controllers/settings_controller.dart';
 import 'package:nitnem/controllers/streak_controller.dart';
 import 'package:nitnem/core/design_system/models/theme_config.dart';
 import 'package:nitnem/core/design_system/theme/app_theme.dart';
+import 'package:nitnem/core/design_system/widgets/bani_tiles.dart';
 import 'package:nitnem/models/content_category.dart';
 import 'package:nitnem/models/content_item.dart';
 import 'package:nitnem/models/hukamnama_model.dart';
@@ -209,32 +210,47 @@ void main() {
     expect(find.text('Shabad'), findsOneWidget);
     expect(find.text('Live'), findsNWidgets(2)); // chip + section heading
 
-    // Live badges
+    // Live badges (scroll into view now that the sacred hero sits above the list)
+    await tester.scrollUntilVisible(
+      find.text('VIDEO'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('VIDEO'), findsOneWidget);
 
     // Scroll to Shabad section and verify 5-item cap + See all button
     await tester.scrollUntilVisible(
+      find.text('See all (7)'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('See all (7)'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Shabad Track 1'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Shabad Track 1'), findsOneWidget);
+    await tester.scrollUntilVisible(
       find.text('See all 7 Shabad & Kirtan'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Shabad Track 1'), findsOneWidget);
     expect(find.text('Shabad Track 5'), findsOneWidget);
     expect(find.text('Shabad Track 6'), findsNothing);
     expect(find.text('Shabad Track 7'), findsNothing);
-    expect(find.text('See all (7)'), findsOneWidget);
 
-    // Filter to Live chip only
-    await tester.scrollUntilVisible(
-      find.text('All'),
-      -250,
-      scrollable: find.byType(Scrollable).first,
-    );
+    // Filter to Live chip only (header stays visible with Japji Sahib, list filters to live)
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(0);
+    await tester.pump();
     await tester.tap(find.text('Live').first);
     await tester.pump();
 
-    expect(find.text('Japji Sahib'), findsNothing);
+    expect(find.byType(BaniListTile), findsNothing);
     expect(find.text('Sri Harmandir Sahib Live Audio'), findsOneWidget);
     expect(find.text('Shabad Track 1'), findsNothing);
   });

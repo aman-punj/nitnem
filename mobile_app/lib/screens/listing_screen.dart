@@ -7,10 +7,12 @@ import 'package:nitnem/controllers/language_controller.dart';
 import 'package:nitnem/controllers/mini_player_controller.dart';
 import 'package:nitnem/controllers/settings_controller.dart';
 import 'package:nitnem/controllers/streak_controller.dart';
+import 'package:nitnem/core/design_system/theme/sacred_art.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/bani_tiles.dart';
 import 'package:nitnem/core/design_system/widgets/offline_notice.dart';
+import 'package:nitnem/core/design_system/widgets/sacred_home_hero.dart';
 import 'package:nitnem/services/connectivity_service.dart';
 import 'package:nitnem/core/design_system/widgets/shabad_and_live_tiles.dart';
 import 'package:nitnem/models/content_category.dart';
@@ -27,7 +29,9 @@ import 'package:nitnem/services/localization_service.dart';
 enum _HomeFilter { all, nitnem, shabads, live }
 
 class ListingScreen extends StatefulWidget {
-  const ListingScreen({super.key});
+  const ListingScreen({super.key, this.dayBand});
+
+  final DayBand? dayBand;
 
   @override
   State<ListingScreen> createState() => _ListingScreenState();
@@ -56,6 +60,7 @@ class _ListingScreenState extends State<ListingScreen> {
   Widget build(BuildContext context) {
     final controller = Get.find<HomeController>();
     final c = SacredColors.of(context);
+    final art = SacredArt.maybeOf(context);
 
     final langController = Get.find<LanguageController>();
 
@@ -103,6 +108,135 @@ class _ListingScreenState extends State<ListingScreen> {
       final sortedCategoryIds = ContentGroupingService.getSortedCategoryIds(
           allCategoryIds, categoryMap);
 
+      final isOfflineEmpty = controller.contentItems.isEmpty &&
+          !controller.isLoading.value &&
+          Get.isRegistered<ConnectivityService>() &&
+          !Get.find<ConnectivityService>().isConnected;
+
+      final List<ContentItem> countedPrayers = <ContentItem>[];
+      final List<ContentItem> allPrayerItems = <ContentItem>[];
+      for (final categoryId in sortedCategoryIds) {
+        final rawItems = groupedContent[categoryId];
+        if (rawItems == null || rawItems.isEmpty) continue;
+        final catPrayers =
+            rawItems.where((item) => item.type == ContentType.prayer).toList();
+        if (catPrayers.isNotEmpty) {
+          allPrayerItems.addAll(catPrayers);
+          if (countedPrayers.isEmpty) {
+            countedPrayers.addAll(catPrayers);
+          }
+        }
+      }
+
+      final showHero = art != null &&
+          !isOfflineEmpty &&
+          controller.contentItems.isNotEmpty &&
+          countedPrayers.isNotEmpty;
+
+      final bodySlivers = <Widget>[
+        // ─── Minimal Hukamnama Strip (optional via Settings) ───────────
+        const SliverToBoxAdapter(child: _MinimalHukamnamaBar()),
+
+        // ─── Variant D Filter Chips ────────────────────────────────────
+        if (showFilterChips)
+          SliverToBoxAdapter(
+            child: _buildFilterChips(
+              c,
+              art,
+              availableFilters,
+              effectiveFilter,
+            ),
+          ),
+
+        // ─── Search Bar ───────────────────────────────────────────────
+        // SliverToBoxAdapter(
+        //   child: Padding(
+        //     padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        //     child: Container(
+        //       decoration: BoxDecoration(
+        //         color: c.surfaceContainerLow.withValues(alpha: 0.5),
+        //         borderRadius: BorderRadius.circular(25),
+        //         border: Border.all(
+        //           color: c.borderGold.withValues(alpha: 0.1),
+        //         ),
+        //         boxShadow: [
+        //           BoxShadow(
+        //             color: c.primaryAccent.withValues(alpha: 0.05),
+        //             blurRadius: 20,
+        //           ),
+        //         ],
+        //       ),
+        //       child: TextField(
+        //         style: TextStyle(color: c.textPrimary),
+        //         decoration: InputDecoration(
+        //           hintText: 'Search for a Bani or Shabad...',
+        //           hintStyle: TextStyle(
+        //             color: c.textSecondary.withValues(alpha: 0.4),
+        //           ),
+        //           prefixIcon: Icon(
+        //             Icons.search,
+        //             color: c.primaryAccent,
+        //             size: 20,
+        //           ),
+        //           border: InputBorder.none,
+        //           contentPadding: const EdgeInsets.symmetric(vertical: 16),
+        //         ),
+        //         onChanged: (val) {
+        //           controller.searchQuery.value = val;
+        //         },
+        //       ),
+        //     ),
+        //   ),
+        // ),
+
+        // ─── Content Sections ─────────────────────────────────────────
+        ..._buildCategorySections(
+          sortedCategoryIds,
+          categoryMap,
+          groupedContent,
+          controller,
+          c,
+          currentLang,
+          effectiveFilter,
+        ),
+
+        SliverToBoxAdapter(child: _QuoteCard()),
+        const SliverToBoxAdapter(child: SizedBox(height: 32)),
+      ];
+
+      final scrollView = CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        slivers: [
+          if (showHero) ...[
+            _buildSacredHeaderSliver(
+              context: context,
+              art: art,
+              countedPrayers: countedPrayers,
+              allPrayerItems: allPrayerItems,
+              currentLang: currentLang,
+              controller: controller,
+            ),
+            DecoratedSliver(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+              ),
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  ...bodySlivers,
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          ] else
+            ...bodySlivers,
+        ],
+      );
+
       return GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         behavior: HitTestBehavior.translucent,
@@ -120,87 +254,96 @@ class _ListingScreenState extends State<ListingScreen> {
             }
             await Future.wait(futures);
           },
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            slivers: [
-              // ─── Minimal Hukamnama Strip (optional via Settings) ───────────
-              const SliverToBoxAdapter(child: _MinimalHukamnamaBar()),
-
-              // ─── Variant D Filter Chips ────────────────────────────────────
-              if (showFilterChips)
-                SliverToBoxAdapter(
-                  child: _buildFilterChips(
-                    c,
-                    availableFilters,
-                    effectiveFilter,
-                  ),
-                ),
-
-              // ─── Search Bar ───────────────────────────────────────────────
-              // SliverToBoxAdapter(
-              //   child: Padding(
-              //     padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              //     child: Container(
-              //       decoration: BoxDecoration(
-              //         color: c.surfaceContainerLow.withValues(alpha: 0.5),
-              //         borderRadius: BorderRadius.circular(25),
-              //         border: Border.all(
-              //           color: c.borderGold.withValues(alpha: 0.1),
-              //         ),
-              //         boxShadow: [
-              //           BoxShadow(
-              //             color: c.primaryAccent.withValues(alpha: 0.05),
-              //             blurRadius: 20,
-              //           ),
-              //         ],
-              //       ),
-              //       child: TextField(
-              //         style: TextStyle(color: c.textPrimary),
-              //         decoration: InputDecoration(
-              //           hintText: 'Search for a Bani or Shabad...',
-              //           hintStyle: TextStyle(
-              //             color: c.textSecondary.withValues(alpha: 0.4),
-              //           ),
-              //           prefixIcon: Icon(
-              //             Icons.search,
-              //             color: c.primaryAccent,
-              //             size: 20,
-              //           ),
-              //           border: InputBorder.none,
-              //           contentPadding: const EdgeInsets.symmetric(vertical: 16),
-              //         ),
-              //         onChanged: (val) {
-              //           controller.searchQuery.value = val;
-              //         },
-              //       ),
-              //     ),
-              //   ),
-              // ),
-
-              // ─── Content Sections ─────────────────────────────────────────
-              ..._buildCategorySections(
-                sortedCategoryIds,
-                categoryMap,
-                groupedContent,
-                controller,
-                c,
-                currentLang,
-                effectiveFilter,
-              ),
-
-              SliverToBoxAdapter(child: _QuoteCard()),
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
-            ],
-          ),
+          child: art != null && !showHero
+              ? ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) {
+                    final stop = bounds.height > 0
+                        ? (20.0 / bounds.height).clamp(0.0, 0.15)
+                        : 0.0;
+                    return LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.0, stop, 1.0],
+                      colors: const [
+                        Colors.transparent,
+                        Colors.white,
+                        Colors.white,
+                      ],
+                    ).createShader(bounds);
+                  },
+                  child: scrollView,
+                )
+              : scrollView,
         ),
       );
     });
   }
 
+  Widget _buildSacredHeaderSliver({
+    required BuildContext context,
+    required SacredArt art,
+    required List<ContentItem> countedPrayers,
+    required List<ContentItem> allPrayerItems,
+    required String currentLang,
+    required HomeController controller,
+  }) {
+    final media = MediaQuery.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final textDirection = Directionality.of(context);
+    final band = widget.dayBand ?? dayBandForTime(DateTime.now());
+    // Scaffold removes the status bar padding from its body, so read it from
+    // the view to line this gradient up with the one behind the app bar.
+    final topInset =
+        MediaQueryData.fromView(View.of(context)).viewPadding.top +
+            kToolbarHeight;
+
+    Widget buildHeader(Set<String> completedIds) {
+      final litCount =
+          countedPrayers.where((p) => completedIds.contains(p.id)).length;
+      final nextPrayer = selectHeroPrayer(
+        now: DateTime.now(),
+        nitnem: countedPrayers,
+        allPrayers: allPrayerItems,
+        completedIds: completedIds,
+      );
+      // Home fills the screen width. A SliverLayoutBuilder would measure the
+      // title again on every scroll frame.
+      return SliverPersistentHeader(
+        pinned: true,
+        delegate: SacredHomeHeaderDelegate.measure(
+          art: art,
+          dayBand: band,
+          screenHeight: media.size.height,
+          topInset: topInset,
+          width: media.size.width,
+          devicePixelRatio: media.devicePixelRatio,
+          textScaler: media.textScaler,
+          textDirection: textDirection,
+          totalPrayers: countedPrayers.length,
+          litCount: litCount,
+          nextPrayer: nextPrayer,
+          currentLang: currentLang,
+          onPlay: controller.onContentTap,
+          onSurface: cs.onSurface,
+          surface: cs.surface,
+        ),
+      );
+    }
+
+    if (!Get.isRegistered<StreakController>()) {
+      return buildHeader(const {});
+    }
+
+    final streakCtrl = Get.find<StreakController>();
+    return Obx(() => buildHeader(
+          streakCtrl.todayCompletedPrayerIds.toSet(),
+        ));
+  }
+
   Widget _buildFilterChips(
     SacredColors c,
+    SacredArt? art,
     List<_HomeFilter> filters,
     _HomeFilter active,
   ) {
@@ -236,7 +379,10 @@ class _ListingScreenState extends State<ListingScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                 decoration: BoxDecoration(
-                  color: selected ? c.primaryAccent : c.surfaceContainerLow,
+                  color: selected
+                      ? (art == null ? c.primaryAccent : null)
+                      : c.surfaceContainerLow,
+                  gradient: selected && art != null ? art.accentGradient : null,
                   borderRadius: BorderRadius.circular(SacredRadius.full),
                   border: Border.all(
                     color: selected
@@ -250,7 +396,9 @@ class _ListingScreenState extends State<ListingScreen> {
                     fontSize: 12,
                     letterSpacing:
                         LocalizationService.languageCode == 'en' ? 0.6 : 0,
-                    color: selected ? c.onPrimary : c.textSecondary,
+                    color: selected
+                        ? (art?.onAccent ?? c.onPrimary)
+                        : c.textSecondary,
                   ),
                 ),
               ),

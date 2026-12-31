@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/mini_player_controller.dart';
+import 'package:nitnem/core/design_system/theme/sacred_art.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/radius.dart';
 import 'package:nitnem/core/design_system/tokens/spacing.dart';
@@ -9,6 +10,7 @@ import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/focus_transcript_line.dart';
 import 'package:nitnem/core/design_system/widgets/offline_notice.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
+import 'package:nitnem/core/design_system/widgets/sacred_arches.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_loader.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_mode_toggle.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -128,6 +130,7 @@ class _PrayerPageState extends State<PrayerPage> {
   @override
   Widget build(BuildContext context) {
     final c = SacredColors.of(context);
+    final art = SacredArt.maybeOf(context);
 
     final handleClose = widget.onCollapse ?? () {
       if (Get.isRegistered<MiniPlayerController>()) {
@@ -137,8 +140,8 @@ class _PrayerPageState extends State<PrayerPage> {
       }
     };
 
-    return Scaffold(
-      backgroundColor: c.backgroundPrimary,
+    final scaffold = Scaffold(
+      backgroundColor: art != null ? Colors.transparent : c.backgroundPrimary,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
         child: GestureDetector(
@@ -148,16 +151,17 @@ class _PrayerPageState extends State<PrayerPage> {
           behavior: HitTestBehavior.opaque,
           child: SacredDsAppBar(
             title: widget.title,
+            transparent: art != null,
             leading: IconButton(
               icon: Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 28,
-                color: c.primaryAccent,
+                color: art != null ? c.textPrimary : c.primaryAccent,
               ),
               onPressed: handleClose,
             ),
             appBarStyle: SacredTypography.headlineMd.copyWith(
-              color: c.primaryAccent,
+              color: art != null ? c.textPrimary : c.primaryAccent,
               fontWeight: FontWeight.w700,
             ),
             actions: [
@@ -206,103 +210,127 @@ class _PrayerPageState extends State<PrayerPage> {
           child: LayoutBuilder(
           builder: (context, constraints) {
             final double verticalPadding = constraints.maxHeight * 0.38;
+            final double horizontalPadding = art != null
+                ? PrayerArch.horizontalContentPadding(constraints.maxWidth)
+                : SacredSpacing.md;
+
+            final listView = NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if ((notification is ScrollStartNotification &&
+                        notification.dragDetails != null) ||
+                    (notification is ScrollUpdateNotification &&
+                        notification.dragDetails != null) ||
+                    (notification is UserScrollNotification &&
+                        notification.direction != ScrollDirection.idle)) {
+                  controller.onUserScrollStart();
+                }
+                return false;
+              },
+              child: ScrollablePositionedList.builder(
+                itemScrollController: controller.itemScrollController,
+                itemPositionsListener: controller.itemPositionsListener,
+                itemCount: controller.segments.length + 2,
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPadding,
+                ).copyWith(
+                  top: verticalPadding,
+                  bottom: verticalPadding,
+                ),
+                itemBuilder: (context, index) {
+                  if (index == 0) return _buildFlowerIcon(top: true, c: c);
+                  if (index == controller.segments.length + 1) {
+                    return _buildFlowerIcon(top: false, c: c);
+                  }
+
+                  final segmentIndex = index - 1;
+                  final segment = controller.segments[segmentIndex];
+
+                  return Obx(() {
+                    final isPlaybackHighlighted =
+                        controller.primaryMode.value == PrimaryMode.audio &&
+                            segmentIndex == controller.currentSegmentIndex.value;
+
+                    final isFocusHighlighted =
+                        controller.primaryMode.value == PrimaryMode.focus &&
+                            segmentIndex == controller.centerFocusIndex.value;
+
+                    final isHighlightDimmed =
+                        isPlaybackHighlighted &&
+                            controller.isAutoScrollPaused.value;
+
+                    return GestureDetector(
+                      onTap: () {
+                        controller.showHeader();
+                        controller.onTapSegment(segmentIndex);
+                      },
+                      onDoubleTap: () {
+                        controller.showHeader();
+                        controller.onDoubleTapSegment(segment, segmentIndex);
+                      },
+                      child: FocusTranscriptLine(
+                        text: segment.forLanguage(
+                          controller.languageCode.value,
+                          enableHindi: controller.enableHindi.value,
+                          enableEnglish: controller.enableEnglish.value,
+                        ),
+                        isPlaybackHighlighted: isPlaybackHighlighted,
+                        isFocusHighlighted: isFocusHighlighted,
+                        isFocusMode: controller.primaryMode.value == PrimaryMode.focus,
+                        isHighlightDimmed: isHighlightDimmed,
+                      ),
+                    );
+                  });
+                },
+              ),
+            );
 
             return Column(
               children: [
                 Expanded(
                   child: Stack(
                     children: [
-                      NotificationListener<ScrollNotification>(
-                        onNotification: (notification) {
-                          if ((notification is ScrollStartNotification &&
-                                  notification.dragDetails != null) ||
-                              (notification is ScrollUpdateNotification &&
-                                  notification.dragDetails != null) ||
-                              (notification is UserScrollNotification &&
-                                  notification.direction != ScrollDirection.idle)) {
-                            controller.onUserScrollStart();
-                          }
-                          return false;
-                        },
-                        child: ScrollablePositionedList.builder(
-                          itemScrollController: controller.itemScrollController,
-                          itemPositionsListener: controller.itemPositionsListener,
-                          itemCount: controller.segments.length + 2,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: SacredSpacing.md,
-                          ).copyWith(
-                            top: verticalPadding,
-                            bottom: verticalPadding,
-                          ),
-                          itemBuilder: (context, index) {
-                            if (index == 0) return _buildFlowerIcon(top: true, c: c);
-                            if (index == controller.segments.length + 1) {
-                              return _buildFlowerIcon(top: false, c: c);
-                            }
-
-                            final segmentIndex = index - 1;
-                            final segment = controller.segments[segmentIndex];
-
-                            return Obx(() {
-                              final isPlaybackHighlighted =
-                                  controller.primaryMode.value == PrimaryMode.audio &&
-                                      segmentIndex == controller.currentSegmentIndex.value;
-
-                              final isFocusHighlighted =
-                                  controller.primaryMode.value == PrimaryMode.focus &&
-                                      segmentIndex == controller.centerFocusIndex.value;
-
-                              final isHighlightDimmed =
-                                  isPlaybackHighlighted &&
-                                      controller.isAutoScrollPaused.value;
-
-                              return GestureDetector(
-                                onTap: () {
-                                  controller.showHeader();
-                                  controller.onTapSegment(segmentIndex);
-                                },
-                                onDoubleTap: () {
-                                  controller.showHeader();
-                                  controller.onDoubleTapSegment(segment, segmentIndex);
-                                },
-                                child: FocusTranscriptLine(
-                                  text: segment.forLanguage(
-                                    controller.languageCode.value,
-                                    enableHindi: controller.enableHindi.value,
-                                    enableEnglish: controller.enableEnglish.value,
-                                  ),
-                                  isPlaybackHighlighted: isPlaybackHighlighted,
-                                  isFocusHighlighted: isFocusHighlighted,
-                                  isFocusMode: controller.primaryMode.value == PrimaryMode.focus,
-                                  isHighlightDimmed: isHighlightDimmed,
-                                ),
-                              );
-                            });
-                          },
+                      if (art != null)
+                        const Positioned.fill(
+                          child: PrayerArch(),
                         ),
-                      ),
-                      Obx(() => controller.primaryMode.value == PrimaryMode.audio
-                          ? Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              child: IgnorePointer(
-                                child: Container(
-                                  height: 72,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        c.backgroundPrimary.withValues(alpha: 0),
-                                        c.backgroundPrimary.withValues(alpha: 0.9),
-                                      ],
+                      if (art != null)
+                        Obx(() {
+                          final isAudioMode =
+                              controller.primaryMode.value == PrimaryMode.audio;
+                          return ShaderMask(
+                          blendMode: BlendMode.dstIn,
+                          shaderCallback: (bounds) => PrayerArch.textFade(
+                            bounds.size,
+                            fadeBottom: isAudioMode,
+                          ).createShader(bounds),
+                          child: listView,
+                        );
+                        })
+                      else
+                        listView,
+                      if (art == null)
+                        Obx(() => controller.primaryMode.value == PrimaryMode.audio
+                            ? Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                child: IgnorePointer(
+                                  child: Container(
+                                    height: 72,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          c.backgroundPrimary.withValues(alpha: 0),
+                                          c.backgroundPrimary.withValues(alpha: 0.9),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            )
-                          : const SizedBox.shrink()),
+                              )
+                            : const SizedBox.shrink()),
                       Obx(() {
                         final showSyncButton =
                             controller.primaryMode.value == PrimaryMode.audio &&
@@ -355,7 +383,7 @@ class _PrayerPageState extends State<PrayerPage> {
                     child: child,
                   ),
                   child: controller.primaryMode.value == PrimaryMode.audio
-                      ? _buildPlayer(context, c, controller)
+                      ? _buildPlayer(context, c, art, controller)
                       : const SizedBox.shrink(key: ValueKey('focus_spacer')),
                 )),
               ],
@@ -365,9 +393,22 @@ class _PrayerPageState extends State<PrayerPage> {
         );
       }),
     );
+
+    if (art != null) {
+      return DecoratedBox(
+        decoration: BoxDecoration(gradient: art.pageGradient),
+        child: scaffold,
+      );
+    }
+    return scaffold;
   }
 
-  Widget _buildPlayer(BuildContext context, SacredColors c, PrayerController controller) {
+  Widget _buildPlayer(
+    BuildContext context,
+    SacredColors c,
+    SacredArt? art,
+    PrayerController controller,
+  ) {
     return GestureDetector(
       key: const ValueKey('audio_player'),
       onVerticalDragUpdate: widget.onDragUpdate,
@@ -377,10 +418,18 @@ class _PrayerPageState extends State<PrayerPage> {
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: c.surfaceContainerLowest,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(SacredRadius.lg)),
+          color: art == null ? c.surfaceContainerLowest : null,
+          gradient: art?.panelGradient,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(art != null ? 24 : SacredRadius.lg),
+          ),
           border: Border(
-            top: BorderSide(color: c.primaryAccent.withValues(alpha: 0.12), width: 0.5),
+            top: BorderSide(
+              color: art != null
+                  ? art.panelBorder
+                  : c.primaryAccent.withValues(alpha: 0.12),
+              width: art != null ? 1.5 : 0.5,
+            ),
           ),
           boxShadow: [
             BoxShadow(
@@ -450,18 +499,18 @@ class _PrayerPageState extends State<PrayerPage> {
                     children: [
                       _iconBtn(Icons.replay_10_rounded, c.textPrimary, 26, controller.skipBackward),
                       const SizedBox(width: SacredSpacing.xxl),
-                      Obx(() => _playPauseButton(c, controller)),
+                      Obx(() => _playPauseButton(c, art, controller)),
                       const SizedBox(width: SacredSpacing.xxl),
                       _iconBtn(Icons.forward_10_rounded, c.textPrimary, 26, controller.skipForward),
                     ],
                   ),
                   Positioned(
                     left: 0,
-                    child: _buildLockButton(c),
+                    child: _buildLockButton(c, art),
                   ),
                   Positioned(
                     right: 0,
-                    child: Obx(() => _buildSpeedButton(context, c, controller)),
+                    child: Obx(() => _buildSpeedButton(context, c, art, controller)),
                   ),
                 ],
               ),
@@ -474,7 +523,14 @@ class _PrayerPageState extends State<PrayerPage> {
     );
   }
 
-  Widget _buildSpeedButton(BuildContext context, SacredColors c, PrayerController controller) {
+  Widget _buildSpeedButton(
+    BuildContext context,
+    SacredColors c,
+    SacredArt? art,
+    PrayerController controller,
+  ) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final accent = art != null && isLight ? art.highlight : c.primaryAccent;
     return PopupMenuButton<double>(
       padding: EdgeInsets.zero,
       color: c.surfaceContainer,
@@ -490,13 +546,13 @@ class _PrayerPageState extends State<PrayerPage> {
           vertical: SacredSpacing.xs,
         ),
         decoration: BoxDecoration(
-          border: Border.all(color: c.primaryAccent.withValues(alpha: 0.25), width: 0.5),
+          border: Border.all(color: accent.withValues(alpha: 0.35), width: 0.5),
           borderRadius: BorderRadius.circular(SacredRadius.full),
         ),
         child: Text(
           '${controller.playbackSpeed.value}x',
           style: SacredTypography.meta.copyWith(
-            color: c.primaryAccent,
+            color: accent,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -504,16 +560,18 @@ class _PrayerPageState extends State<PrayerPage> {
     );
   }
 
-  Widget _buildLockButton(SacredColors c) {
+  Widget _buildLockButton(SacredColors c, SacredArt? art) {
     if (!Get.isRegistered<MiniPlayerController>()) return const SizedBox.shrink();
     final miniCtrl = Get.find<MiniPlayerController>();
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final accent = art != null && isLight ? art.highlight : c.primaryAccent;
     return Obx(() {
       final allowed = miniCtrl.allowBackgroundPlay.value;
       return IconButton(
         icon: Icon(
           allowed ? Icons.lock_open_rounded : Icons.lock_rounded,
           size: 20,
-          color: allowed ? c.primaryAccent : c.textSecondary.withValues(alpha: 0.5),
+          color: allowed ? accent : c.textSecondary.withValues(alpha: 0.6),
         ),
         tooltip: allowed
             ? tr('player.plays_when_locked')
@@ -524,14 +582,19 @@ class _PrayerPageState extends State<PrayerPage> {
     });
   }
 
-  Widget _playPauseButton(SacredColors c, PrayerController controller) {
+  Widget _playPauseButton(
+    SacredColors c,
+    SacredArt? art,
+    PrayerController controller,
+  ) {
     return GestureDetector(
       onTap: controller.togglePlayback,
       child: Container(
         width: 60,
         height: 60,
         decoration: BoxDecoration(
-          color: c.primaryAccent,
+          color: art == null ? c.primaryAccent : null,
+          gradient: art?.accentGradient,
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
@@ -546,7 +609,7 @@ class _PrayerPageState extends State<PrayerPage> {
           controller.isPlaying.value
               ? Icons.pause_rounded
               : Icons.play_arrow_rounded,
-          color: c.onPrimary,
+          color: art?.onAccent ?? c.onPrimary,
           size: 34,
         ),
       ),
@@ -592,6 +655,9 @@ class _SyncReturnButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final art = SacredArt.maybeOf(context);
+    final accent = art != null && isLight ? art.highlight : c.primaryAccent;
     return Semantics(
       button: true,
       label: isUp
@@ -601,7 +667,7 @@ class _SyncReturnButton extends StatelessWidget {
         color: c.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(SacredRadius.full),
         elevation: 6,
-        shadowColor: Colors.black.withValues(alpha: 0.35),
+        shadowColor: Colors.black.withValues(alpha: isLight ? 0.12 : 0.35),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(SacredRadius.full),
@@ -613,7 +679,7 @@ class _SyncReturnButton extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(SacredRadius.full),
               border: Border.all(
-                color: c.primaryAccent.withValues(alpha: 0.4),
+                color: accent.withValues(alpha: 0.4),
                 width: 1,
               ),
             ),
@@ -625,7 +691,7 @@ class _SyncReturnButton extends StatelessWidget {
                       ? Icons.arrow_upward_rounded
                       : Icons.arrow_downward_rounded,
                   size: 18,
-                  color: c.primaryAccent,
+                  color: accent,
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -633,7 +699,7 @@ class _SyncReturnButton extends StatelessWidget {
                   style: SacredTypography.labelSm.copyWith(
                     letterSpacing:
                         LocalizationService.languageCode == 'en' ? null : 0,
-                    color: c.primaryAccent,
+                    color: accent,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

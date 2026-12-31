@@ -310,6 +310,14 @@
       "en": "Feedback",
       "pa": "ਸੁਝਾਅ"
     },
+    "home.all_done": {
+      "en": "Today's nitnem is complete",
+      "pa": "ਅੱਜ ਦਾ ਨਿਤਨੇਮ ਸੰਪੂਰਨ ਹੋਇਆ"
+    },
+    "home.arcade_semantics": {
+      "en": "{done} of {total} banis done today",
+      "pa": "ਅੱਜ {total} ਵਿੱਚੋਂ {done} ਬਾਣੀਆਂ ਪੂਰੀਆਂ ਹੋਈਆਂ"
+    },
     "home.loading_hukamnama": {
       "en": "Loading today's Hukamnama...",
       "pa": "ਅੱਜ ਦਾ ਹੁਕਮਨਾਮਾ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ..."
@@ -334,9 +342,17 @@
       "en": "Stay in Rhythm",
       "pa": "ਨਿਤਨੇਮ ਨਾਲ ਜੁੜੇ ਰਹੋ"
     },
+    "home.start_bani": {
+      "en": "Start {name}",
+      "pa": "{name} ਸ਼ੁਰੂ ਕਰੋ"
+    },
     "home.streak_semantics": {
       "en": "Nitnem streak: {count} days",
       "pa": "ਨਿਤਨੇਮ ਦੀ ਲਗਾਤਾਰਤਾ: {count} ਦਿਨ"
+    },
+    "home.time_for": {
+      "en": "Time for",
+      "pa": "ਹੁਣ ਸਮਾਂ ਹੈ"
     },
     "hukamnama.read_full": {
       "en": "Read full Hukamnama",
@@ -802,9 +818,17 @@
       "en": "Dark",
       "pa": "ਡਾਰਕ"
     },
+    "settings.theme.green": {
+      "en": "Green",
+      "pa": "ਹਰਾ"
+    },
     "settings.theme.light": {
       "en": "Light",
       "pa": "ਲਾਈਟ"
+    },
+    "settings.theme.purple": {
+      "en": "Purple",
+      "pa": "ਜਾਮਣੀ"
     },
     "settings.title": {
       "en": "Settings",

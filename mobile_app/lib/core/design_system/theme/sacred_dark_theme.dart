@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/app_tokens.dart';
+import 'sacred_art.dart';
 import 'theme_extensions.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 
@@ -25,7 +26,11 @@ SystemUiOverlayStyle sacredSystemOverlayStyle(Brightness brightness) {
 /// Builds a [ThemeData] entirely from [AppTokens].
 /// This is the single function that turns raw token values into Flutter's
 /// material theme. Swap the tokens → entire theme changes.
-ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.dark}) {
+ThemeData buildThemeFromTokens(
+  AppTokens t, {
+  Brightness brightness = Brightness.dark,
+  SacredArt? sacredArt,
+}) {
   final colorScheme = ColorScheme(
     brightness: brightness,
     // Primary gold
@@ -260,6 +265,7 @@ ThemeData buildThemeFromTokens(AppTokens t, {Brightness brightness = Brightness.
     // ── Sacred Palette extension ─────────────────────────────────────────
     extensions: [
       SacredPalette.fromTokens(t),
+      if (sacredArt != null) sacredArt,
     ],
   );
 }

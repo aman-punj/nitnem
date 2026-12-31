@@ -192,6 +192,85 @@ class AppTokens {
     radiusXl:  24,
   );
 }
+
+  /// Green theme — deep water green with lamplight gold. Dark only.
+  factory AppTokens.green() {
+    return const AppTokens(
+      background:               Color(0xFF072830),
+      surface:                  Color(0xFF072830),
+      surfaceContainerLowest:   Color(0xFF041A20),
+      surfaceContainerLow:      Color(0xFF0A313A),
+      surfaceContainer:         Color(0xFF0C3A44),
+      surfaceContainerHigh:     Color(0xFF114852),
+      surfaceContainerHighest:  Color(0xFF165159),
+      onSurface:                Color(0xFFF6F3E8),
+      onSurfaceVariant:         Color(0xFFA9C6C6),
+      primary:                  Color(0xFFF3CB6B),
+      onPrimary:                Color(0xFF2A1A02),
+      primaryContainer:         Color(0xFFEDBB4B),
+      onPrimaryContainer:       Color(0xFF2A1A02),
+      secondary:                Color(0xFFFBE3A0),
+      onSecondary:              Color(0xFF2A1A02),
+      outline:                  Color(0xFF7FA0A1),
+      outlineVariant:           Color(0xFF2C626B),
+      surfaceTint:              Color(0xFFF3CB6B),
+      error:                    Color(0xFFFFB4AB),
+      onError:                  Color(0xFF690005),
+      borderSoft:               Color(0x1AFFFFFF),
+      spaceXs:           4,
+      spaceSm:           12,
+      spaceMd:           24,
+      spaceLg:           48,
+      spaceXl:           64,
+      spaceGutter:       16,
+      spaceMarginMobile: 20,
+      radiusSm:  4,
+      radiusDef: 8,
+      radiusMd:  12,
+      radiusLg:  16,
+      radiusXl:  24,
+    );
+  }
+
+  /// Purple theme — jamuni purple with kesri orange. Dark only.
+  factory AppTokens.purple() {
+    return const AppTokens(
+      background:               Color(0xFF300F28),
+      surface:                  Color(0xFF300F28),
+      surfaceContainerLowest:   Color(0xFF1D0818),
+      surfaceContainerLow:      Color(0xFF3A1430),
+      surfaceContainer:         Color(0xFF451838),
+      surfaceContainerHigh:     Color(0xFF561F45),
+      surfaceContainerHighest:  Color(0xFF5F2750),
+      onSurface:                Color(0xFFFFF3EC),
+      onSurfaceVariant:         Color(0xFFDDBBCF),
+      primary:                  Color(0xFFFF9F5E),
+      onPrimary:                Color(0xFF32100A),
+      primaryContainer:         Color(0xFFF5813A),
+      onPrimaryContainer:       Color(0xFF32100A),
+      secondary:                Color(0xFFFFC08A),
+      onSecondary:              Color(0xFF32100A),
+      outline:                  Color(0xFFB58BA5),
+      outlineVariant:           Color(0xFF7A3F63),
+      surfaceTint:              Color(0xFFFF9F5E),
+      error:                    Color(0xFFFFB4AB),
+      onError:                  Color(0xFF690005),
+      borderSoft:               Color(0x1AFFFFFF),
+      spaceXs:           4,
+      spaceSm:           12,
+      spaceMd:           24,
+      spaceLg:           48,
+      spaceXl:           64,
+      spaceGutter:       16,
+      spaceMarginMobile: 20,
+      radiusSm:  4,
+      radiusDef: 8,
+      radiusMd:  12,
+      radiusLg:  16,
+      radiusXl:  24,
+    );
+  }
+
   // ─── JSON support ─────────────────────────────────────────────────────────
 
   /// Construct tokens entirely from a JSON map (all fields required).
