@@ -1,12 +1,17 @@
 import 'package:flutter/foundation.dart';
 
-/// Set to `true` during local development to use bundled JSON fixtures
-/// instead of hitting Firebase Firestore.
+/// Whether the app should use local JSON mock data instead of Firebase
+/// Firestore.
 ///
-/// The getter [useMockData] also checks [kDebugMode], so this flag has
-/// zero effect in release builds — it can never accidentally ship.
-const bool kUseMockData = true;
-
-/// Whether the app should use local JSON mock data.
-/// Always `false` in release builds regardless of [kUseMockData].
-bool get useMockData => false ?? kDebugMode && kUseMockData;
+/// Turn it on for local development with:
+///
+///     flutter run --dart-define=USE_MOCK_DATA=true
+///
+/// It defaults to off. It can never be on in release builds, because
+/// [kDebugMode] is false there.
+///
+/// This matters because opening the app on live data can make it call the
+/// live backend's /sync-hukamnama endpoint, which can send a real
+/// notification to users. Mock mode avoids that path.
+bool get useMockData =>
+    kDebugMode && const bool.fromEnvironment('USE_MOCK_DATA');

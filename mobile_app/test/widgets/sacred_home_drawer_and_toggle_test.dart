@@ -119,7 +119,7 @@ class _FakeHomeController extends GetxController implements HomeController {
   Map<String, List<ContentItem>> get groupedContent => {'nitnem': contentItems};
 
   @override
-  void onContentTap(ContentItem item) {}
+  void onContentTap(ContentItem item, {List<ContentItem>? queue}) {}
 
   @override
   Future<void> refreshContent() async {}

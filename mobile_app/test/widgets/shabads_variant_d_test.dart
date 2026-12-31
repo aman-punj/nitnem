@@ -93,8 +93,14 @@ class _FakeHomeController extends GetxController implements HomeController {
   @override
   Map<String, List<ContentItem>> get groupedContent => {};
 
+  ContentItem? lastTapped;
+  List<ContentItem>? lastQueue;
+
   @override
-  void onContentTap(ContentItem item) {}
+  void onContentTap(ContentItem item, {List<ContentItem>? queue}) {
+    lastTapped = item;
+    lastQueue = queue;
+  }
 
   @override
   Future<void> refreshContent() async {}
@@ -264,5 +270,15 @@ void main() {
     expect(find.text('Shabad Track 4'), findsOneWidget);
     expect(find.text('Shabad Track 5'), findsNothing);
     expect(find.text('Shabad Track 6'), findsNothing);
+
+    // Tapping a search result passes the full selected-ragi queue (ignoring search text).
+    await tester.tap(find.text('Shabad Track 4'));
+    await tester.pump();
+    final fakeHome = Get.find<HomeController>() as _FakeHomeController;
+    expect(fakeHome.lastTapped?.id, 'shabad-4');
+    expect(
+      fakeHome.lastQueue?.map((e) => e.id).toList(),
+      ['shabad-2', 'shabad-4', 'shabad-6'],
+    );
   });
 }

@@ -312,6 +312,17 @@ class _ListingScreenState extends State<ListingScreen> {
           items.where((item) => item.type == ContentType.prayer).toList();
       final isShabadSection =
           items.every((item) => item.type == ContentType.shabad);
+      final hasAnyShabad =
+          items.any((item) => item.type == ContentType.shabad);
+      final sectionShabadQueue = hasAnyShabad
+          ? (controller.contentItems
+              .where((item) =>
+                  item.enabled &&
+                  item.categoryId == categoryId &&
+                  item.type == ContentType.shabad)
+              .toList()
+            ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder)))
+          : const <ContentItem>[];
       final hasMoreShabads =
           isShabadSection && items.length > _homeShabadLimit;
       final visibleItems = hasMoreShabads
@@ -431,7 +442,10 @@ class _ListingScreenState extends State<ListingScreen> {
                     item: item,
                     primaryTitle: primaryTitle,
                     secondaryTitle: subtitleTitle,
-                    onTap: () => controller.onContentTap(item),
+                    onTap: () => controller.onContentTap(
+                      item,
+                      queue: sectionShabadQueue,
+                    ),
                   );
                 }
 

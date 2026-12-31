@@ -8,6 +8,7 @@ import '../models/content_item.dart';
 import '../services/audio_playback_service.dart';
 import '../services/localization_service.dart';
 import '../services/shared_prefs_service.dart';
+import 'kirtan_queue_controller.dart';
 import 'settings_controller.dart';
 
 class PrayerNavArgs {
@@ -94,6 +95,12 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
 
     _subs.add(_player.playingStream.listen((v) => isPlaying.value = v));
     _subs.add(_player.positionStream.listen((v) {
+      // Stopped from the notification, the player can report an old position.
+      if (!_player.playing &&
+          _player.processingState == ProcessingState.idle &&
+          _navArgs.value != null) {
+        return;
+      }
       position.value = v;
       if (_navArgs.value != null &&
           _player.playing &&
@@ -109,6 +116,13 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
       final playbackService = Get.find<AudioPlaybackService>();
       isBuffering.value = playbackService.isBuffering.value;
       _subs.add(playbackService.isBuffering.listen((v) => isBuffering.value = v));
+      // The place kept by the service while the player is stopped.
+      _subs.add(playbackService.currentPosition.listen((v) {
+        if (_player.processingState == ProcessingState.idle &&
+            _navArgs.value != null) {
+          position.value = v;
+        }
+      }));
     }
 
     allowBackgroundPlay.value =
@@ -174,6 +188,22 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
     _navArgs.value = navArgs;
   }
 
+  /// Updates mini-player metadata when the kirtan queue advances to another
+  /// track without stopping audio or resetting visibility/expansion flags.
+  void updateQueueTrack({
+    required String title,
+    required String subtitle,
+    required String thumbnailUrl,
+    required PrayerNavArgs navArgs,
+  }) {
+    prayerTitle.value = title;
+    this.subtitle.value = subtitle;
+    this.thumbnailUrl.value = thumbnailUrl;
+    isLive.value = navArgs.isLiveStream;
+    isOnlineAudio.value = navArgs.isOnlineAudio;
+    _navArgs.value = navArgs;
+  }
+
   void markPlayedMoreThan1Sec() {
     hasPlayedEnough.value = true;
     isActive.value = true;
@@ -217,6 +247,9 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
   }
 
   void dismiss() {
+    if (Get.isRegistered<KirtanQueueController>()) {
+      Get.find<KirtanQueueController>().clear();
+    }
     if (Get.isRegistered<AudioPlaybackService>()) {
       Get.find<AudioPlaybackService>().stopAndClear();
     } else {
@@ -241,6 +274,12 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
     SharedPrefsService.instance.setBool(_kBgPlay, allowBackgroundPlay.value);
   }
 
+  /// Whether the Play button offers Pause: playing, or about to by itself.
+  bool get showsPause =>
+      isPlaying.value ||
+      (Get.isRegistered<AudioPlaybackService>() &&
+          Get.find<AudioPlaybackService>().isWaitingToResume.value);
+
   void togglePlayback() {
     if (Get.isRegistered<AudioPlaybackService>()) {
       Get.find<AudioPlaybackService>().togglePlayback();
@@ -260,8 +299,17 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
-      if (!allowBackgroundPlay.value && _player.playing) {
-        _player.pause();
+      if (!allowBackgroundPlay.value) {
+        final service = Get.isRegistered<AudioPlaybackService>()
+            ? Get.find<AudioPlaybackService>()
+            : null;
+        if (service != null &&
+            (service.isWaitingForNetwork || service.isResumePending)) {
+          // So that audio does not start by itself on a locked phone.
+          service.pause();
+        } else if (_player.playing) {
+          _player.pause();
+        }
       }
     }
   }

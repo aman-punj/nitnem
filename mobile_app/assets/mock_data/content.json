@@ -210,7 +210,7 @@
     "stream_enabled": true,
     "active_track": "",
     "tracks": {},
-    "audio_url": "https://mock.local/audio/shabad-so-satgur-pyara.mp3",
+    "audio_url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
     "artist": "Bhai Harjinder Singh Ji (Sri Nagar Wale)",
     "source_name": "GurmatVeechar",
     "duration_seconds": 420,
@@ -232,7 +232,7 @@
     "stream_enabled": true,
     "active_track": "",
     "tracks": {},
-    "audio_url": "https://mock.local/audio/shabad-aukhi-ghadi.mp3",
+    "audio_url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
     "artist": "Bhai Nirmal Singh Ji Khalsa",
     "source_name": "Archive.org",
     "duration_seconds": 510,
@@ -241,5 +241,71 @@
     "iconKey": "bani",
     "categoryId": "shabads",
     "displayOrder": 2
+  },
+  {
+    "id": "test-shabad-1",
+    "type": "shabad",
+    "titles": {
+      "en": "Test Shabad 1",
+      "pa": "ਟੈਸਟ ਸ਼ਬਦ 1",
+      "hi": "टेस्ट शबद 1"
+    },
+    "enabled": false,
+    "stream_enabled": true,
+    "active_track": "",
+    "tracks": {},
+    "audio_url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+    "artist": "Test Artist A",
+    "source_name": "Mock",
+    "duration_seconds": 360,
+    "thumbnail": null,
+    "iconUrl": null,
+    "iconKey": "bani",
+    "categoryId": "shabads",
+    "displayOrder": 3
+  },
+  {
+    "id": "test-shabad-2",
+    "type": "shabad",
+    "titles": {
+      "en": "Test Shabad 2",
+      "pa": "ਟੈਸਟ ਸ਼ਬਦ 2",
+      "hi": "टेस्ट शबद 2"
+    },
+    "enabled": false,
+    "stream_enabled": true,
+    "active_track": "",
+    "tracks": {},
+    "audio_url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
+    "artist": "Test Artist B",
+    "source_name": "Mock",
+    "duration_seconds": 360,
+    "thumbnail": null,
+    "iconUrl": null,
+    "iconKey": "bani",
+    "categoryId": "shabads",
+    "displayOrder": 4
+  },
+  {
+    "id": "test-shabad-3",
+    "type": "shabad",
+    "titles": {
+      "en": "Test Shabad 3",
+      "pa": "ਟੈਸਟ ਸ਼ਬਦ 3",
+      "hi": "टेस्ट शबद 3"
+    },
+    "enabled": false,
+    "stream_enabled": true,
+    "active_track": "",
+    "tracks": {},
+    "audio_url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3",
+    "artist": "Test Artist A",
+    "source_name": "Mock",
+    "duration_seconds": 360,
+    "thumbnail": null,
+    "iconUrl": null,
+    "iconKey": "bani",
+    "categoryId": "shabads",
+    "displayOrder": 5
   }
 ]
