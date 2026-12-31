@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -87,6 +88,14 @@ class SettingsScreen extends StatelessWidget {
                               selected: themeController.selectedTheme.value,
                               onSelected: themeController.setTheme,
                             ),
+                            if (!kIsWeb &&
+                                defaultTargetPlatform == TargetPlatform.android) ...[
+                              const SizedBox(height: SacredSpacing.sm),
+                              Text(
+                                tr('settings.theme_icon_note'),
+                                style: SacredTypography.meta.copyWith(color: c.textSecondary),
+                              ),
+                            ],
                           ],
                         ),
                       ));

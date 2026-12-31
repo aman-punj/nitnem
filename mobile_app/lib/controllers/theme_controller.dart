@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:nitnem/services/app_icon_service.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 
 class ThemeController extends GetxController {
@@ -31,6 +34,7 @@ class ThemeController extends GetxController {
   void onInit() {
     super.onInit();
     selectedTheme.value = _savedTheme();
+    unawaited(AppIconService.sync(selectedTheme.value));
   }
 
   void setTheme(String theme) {
@@ -41,6 +45,7 @@ class ThemeController extends GetxController {
     SharedPrefsService.setBool('theme_is_dark', theme == 'dark');
     SharedPrefsService.setBool('theme_is_light', theme == 'light');
     Get.changeThemeMode(themeMode);
+    unawaited(AppIconService.sync(theme));
   }
 
   String _savedTheme() {

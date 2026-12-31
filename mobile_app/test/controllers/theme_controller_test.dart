@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/font_size_controller.dart';
@@ -96,5 +98,96 @@ void main() {
     await tester.tap(find.text('Green'));
     expect(tapped, 'green');
     expect(tester.takeException(), isNull);
+  });
+
+  group('app icon sync', () {
+    const channel = MethodChannel('com.banisagar.app/app_icon');
+    final calls = <MethodCall>[];
+
+    setUp(() {
+      calls.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('sends matching icon name for each theme', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        await tester.pumpWidget(const GetMaterialApp(home: SizedBox()));
+        final controller = await _start({});
+        calls.clear();
+
+        const expected = {
+          'auto': 'default',
+          'dark': 'default',
+          'light': 'light',
+          'green': 'green',
+          'purple': 'purple',
+        };
+        for (final entry in expected.entries) {
+          calls.clear();
+          controller.setTheme(entry.key);
+          await tester.pumpAndSettle();
+          expect(calls, hasLength(1));
+          expect(calls.single.method, 'setIcon');
+          expect(calls.single.arguments, entry.value);
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    test('syncs saved theme on init', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await _start({'theme_is_green': true});
+      expect(calls, hasLength(1));
+      expect(calls.single.method, 'setIcon');
+      expect(calls.single.arguments, 'green');
+
+      calls.clear();
+      await _start({'theme_is_dark': true});
+      expect(calls, hasLength(1));
+      expect(calls.single.method, 'setIcon');
+      expect(calls.single.arguments, 'default');
+    });
+
+    testWidgets('does nothing on iOS', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        await tester.pumpWidget(const GetMaterialApp(home: SizedBox()));
+        final controller = await _start({'theme_is_purple': true});
+        controller.setTheme('light');
+        await tester.pumpAndSettle();
+        expect(calls, isEmpty);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('platform error does not throw', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (_) async {
+          throw PlatformException(code: 'ERR', message: 'failed');
+        });
+        await tester.pumpWidget(const GetMaterialApp(home: SizedBox()));
+        final controller = await _start({'theme_is_light': true});
+        controller.setTheme('purple');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 }

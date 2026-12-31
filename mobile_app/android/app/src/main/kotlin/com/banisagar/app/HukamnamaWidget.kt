@@ -41,7 +41,7 @@ class HukamnamaWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_date, date)
 
             // Tap opens the app and routes to the Hukamnama detail sheet
-            val launchIntent = Intent(context, MainActivity::class.java).apply {
+            val launchIntent = Intent(context, HomeActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 data = Uri.parse("banisagar://hukamnama")
             }

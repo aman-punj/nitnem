@@ -990,6 +990,10 @@
       "en": "Purple",
       "pa": "ਜਾਮਣੀ"
     },
+    "settings.theme_icon_note": {
+      "en": "The app icon changes to match after you close the app.",
+      "pa": "ਐਪ ਬੰਦ ਕਰਨ ਤੋਂ ਬਾਅਦ ਐਪ ਦਾ ਆਈਕਨ ਵੀ ਥੀਮ ਮੁਤਾਬਕ ਬਦਲ ਜਾਵੇਗਾ।"
+    },
     "settings.title": {
       "en": "Settings",
       "pa": "ਸੈਟਿੰਗਾਂ"
