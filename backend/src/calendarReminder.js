@@ -15,6 +15,7 @@ const ALLOWED_TOPICS = Object.freeze([TEST_TOPIC, LIVE_TOPICS.en, LIVE_TOPICS.pa
 const LANGS = Object.freeze(['en', 'pa']);
 const ENABLE_FLAG = 'CALENDAR_NOTIFICATIONS_ENABLED';
 const SENDS_COLLECTION = 'calendar_sends';
+const CALENDAR_SCHEMA = 1;
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 const WINDOW_START_HOUR = 17; // inclusive, IST
@@ -249,10 +250,23 @@ async function runCalendarReminder({ db, messaging, now, env, logger, body = {} 
   if (!snap.exists) {
     return reply(200, { ...result, reason: 'No calendar document' });
   }
-  const events = snap.data()?.events;
+  const { schema, validTo, events } = snap.data() ?? {};
   if (!Array.isArray(events)) {
     logger.warn('Calendar document has no events array');
     return reply(200, { ...result, reason: 'Calendar has no events list' });
+  }
+  if (schema !== CALENDAR_SCHEMA) {
+    logger.warn('Calendar document has an unsupported schema', { schema });
+    return reply(200, { ...result, reason: `Calendar schema is not the number ${CALENDAR_SCHEMA}` });
+  }
+  if (!isValidDate(validTo)) {
+    logger.warn('Calendar document has no valid validTo date', { validTo });
+    return reply(200, { ...result, reason: 'Calendar validTo is missing or not a real YYYY-MM-DD date' });
+  }
+  // validTo is the last valid day. Both are YYYY-MM-DD, so strings compare as days.
+  if (date > validTo) {
+    logger.warn('Calendar has expired for this date', { date, validTo });
+    return reply(200, { ...result, reason: `${date} is after the calendar's validTo ${validTo}` });
   }
 
   const notifications = LANGS

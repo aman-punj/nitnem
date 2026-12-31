@@ -190,7 +190,7 @@ export function groupEventsByMonth(events: CalendarEvent[]): CalendarMonthGroup[
 
 /**
  * Validates a calendar before publishing. Returns an empty array if valid.
- * Blocks on: wrong schema, invalid samvat, invalid validTo, not a real date,
+ * Blocks on: wrong schema, invalid samvat, invalid validTo, no events, not a real date,
  * missing English or Punjabi title, empty or duplicate id, unknown type,
  * or event date after validTo.
  */
@@ -200,7 +200,11 @@ export function validateCalendar(calendar: CalendarConfig): CalendarValidationEr
   if (calendar.schema !== CALENDAR_SCHEMA) {
     errors.push({
       field: 'schema',
-      message: `Wrong schema: expected ${CALENDAR_SCHEMA}, got ${String(calendar.schema)}.`,
+      message: `Wrong schema: expected the number ${CALENDAR_SCHEMA}, got ${
+        typeof calendar.schema === 'string'
+          ? `the text "${calendar.schema}"`
+          : String(calendar.schema)
+      }.`,
     })
   }
 
@@ -228,6 +232,13 @@ export function validateCalendar(calendar: CalendarConfig): CalendarValidationEr
       message: 'Events must be an array.',
     })
     return errors
+  }
+
+  if (calendar.events.length === 0) {
+    errors.push({
+      field: 'events',
+      message: 'At least one event is required (an empty list would clear the live calendar).',
+    })
   }
 
   const idFirstIndex = new Map<string, number>()

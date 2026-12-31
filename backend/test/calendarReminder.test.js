@@ -20,9 +20,9 @@ const ev = (date, extra = {}) => ({
   title: { en: 'Parkash Purab', pa: 'ਪ੍ਰਕਾਸ਼ ਪੁਰਬ' }, ...extra,
 });
 
-function fakeDb(events) {
+function fakeDb(events, meta = {}) {
   const docs = new Map();
-  if (events !== null) docs.set('app_config/calendar', { schema: 1, events });
+  if (events !== null) docs.set('app_config/calendar', { schema: 1, validTo: '2027-12-31', events, ...meta });
   let queue = Promise.resolve();
   let writes = 0;
 
@@ -80,8 +80,8 @@ const ON = { CALENDAR_NOTIFICATIONS_ENABLED: 'true' };
 const EVENING = new Date('2027-01-04T12:30:00Z'); // 18:00 IST
 const DAY = '2027-01-05';
 
-function setup({ events = [ev(DAY)], env = ON, now = EVENING, messaging = fakeMessaging() } = {}) {
-  const deps = { db: fakeDb(events), messaging, now, env, logger: fakeLogger() };
+function setup({ events = [ev(DAY)], meta, env = ON, now = EVENING, messaging = fakeMessaging() } = {}) {
+  const deps = { db: fakeDb(events, meta), messaging, now, env, logger: fakeLogger() };
   // Sends need an explicit dryRun:false; raw() passes the body through untouched.
   const raw = (body) => runCalendarReminder({ ...deps, body });
   const run = (body = {}) => raw({ dryRun: false, ...body });
@@ -294,6 +294,45 @@ test('missing document or events list is success with a reason', async () => {
     assert.ok(body.reason);
     assert.equal(messaging.sent.length, 0);
   }
+});
+
+async function assertSkipped(meta, pattern) {
+  for (const body of [{}, { test: true }, { dryRun: true }]) {
+    const { run, messaging, db, logger } = setup({ meta });
+    const res = await run(body);
+    const label = `${JSON.stringify(meta)} ${JSON.stringify(body)}`;
+    assert.equal(res.status, 200, label);
+    assert.match(res.body.reason, pattern, label);
+    assert.deepEqual(res.body.notifications, [], label);
+    assert.equal(messaging.sent.length, 0, label);
+    assert.equal(db.writes, 0, label);
+    assert.ok(logger.lines.some((l) => l.level === 'warn'), label);
+  }
+}
+
+test('a schema other than the number 1 sends nothing', async () => {
+  for (const schema of [undefined, null, '1', 2, 0, true]) {
+    await assertSkipped({ schema }, /schema/);
+  }
+});
+
+test('a missing or unreal validTo sends nothing', async () => {
+  for (const validTo of [undefined, null, '', 20271231, new Date('2027-12-31'),
+    '2027-02-30', '2027-13-01', '2027-12-31T00:00:00Z', ' 2027-12-31', '31-12-2027']) {
+    await assertSkipped({ validTo }, /validTo/);
+  }
+});
+
+test('an event after validTo sends nothing', async () => {
+  for (const validTo of ['2027-01-04', '2026-12-31']) {
+    await assertSkipped({ validTo }, /after/);
+  }
+});
+
+test('validTo is inclusive: an event on that day is still sent', async () => {
+  const { run, messaging } = setup({ meta: { validTo: DAY } });
+  assert.equal((await run()).status, 200);
+  assert.deepEqual(topics(messaging), ['calendar_en', 'calendar_pa']);
 });
 
 test('outside the window with nothing due stays 200', async () => {
