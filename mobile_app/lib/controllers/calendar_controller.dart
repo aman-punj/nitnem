@@ -85,8 +85,9 @@ class CalendarController extends GetxController with WidgetsBindingObserver {
         source.value = result.source;
         error.value = false;
       } else if (calendar.value == null) {
-        // Distinguish "never loaded and failed" from keeping a loaded copy.
-        error.value = true;
+        // Distinguish "never loaded and failed" from keeping a loaded copy,
+        // and from a calendar that is not published yet.
+        error.value = !_service.notPublished;
       }
       refreshDay();
     } finally {

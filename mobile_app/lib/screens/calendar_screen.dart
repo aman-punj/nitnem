@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -20,6 +22,10 @@ Future<void>? _activeCalendarRouteFuture;
 /// beneath another route, and collapsing the expanded player without stopping
 /// audio. Never stacks a duplicate calendar screen.
 Future<void> openCalendarScreen() {
+  // The app can stay in memory for days, so look for new dates on every open.
+  if (Get.isRegistered<CalendarController>()) {
+    unawaited(Get.find<CalendarController>().load());
+  }
   if (Get.isRegistered<MiniPlayerController>()) {
     final player = Get.find<MiniPlayerController>();
     if (player.isExpanded.value) {
