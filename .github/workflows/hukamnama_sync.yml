@@ -30,7 +30,7 @@ jobs:
               -X POST \
               -H "x-api-key: ${SYNC_API_KEY}" \
               -H "Content-Type: application/json" \
-              "${BACKEND_URL}/sync-hukamnama")
+              "${BACKEND_URL}/sync-hukamnama") || true  # a timeout is retried below
 
             echo "HTTP status: $HTTP_STATUS"
             echo "Response: $(cat /tmp/response.json)"
@@ -40,6 +40,20 @@ jobs:
               echo "Sync succeeded."
               SUCCESS=true
               break
+            fi
+
+            # Today's Hukamnama is not published yet: nothing was saved or sent.
+            # Leave it to the next scheduled run, but fail from 09:30 India time
+            # (04:00 UTC) onwards, so a missing day gets noticed.
+            if [ "$HTTP_STATUS" = "200" ] && \
+               python3 -c "import json,sys; sys.exit(0 if json.load(open('/tmp/response.json')).get('status') == 'not_ready' else 1)"; then
+              INDIA_TIME=$(TZ=Asia/Kolkata date +%H%M)
+              if [ "$INDIA_TIME" -ge 0930 ]; then
+                echo "::error::Hukamnama still not ready at $INDIA_TIME India time."
+                exit 1
+              fi
+              echo "::warning::Hukamnama not ready yet at $INDIA_TIME India time. Next run will retry."
+              exit 0
             fi
 
             if [ $ATTEMPT -lt $MAX_ATTEMPTS ]; then

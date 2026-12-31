@@ -31,14 +31,19 @@ async function main() {
   console.log('HTTP', res.status);
   console.log(JSON.stringify(data, null, 2));
 
+  if (data.status === 'not_ready') {
+    console.log("\nToday's Hukamnama is not ready yet. Nothing was saved — try again later.");
+    return;
+  }
+
   if (!res.ok || !data.success) {
     console.error('\nSync failed.');
     process.exit(1);
   }
 
   console.log('\nSync succeeded.');
-  if (data.fcmAlreadySent) {
-    console.log('FCM was already sent today — notification not re-sent (idempotent).');
+  if (!data.notified) {
+    console.log('Notification was already sent today — not sent again.');
   }
 }
 
