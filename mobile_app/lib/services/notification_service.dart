@@ -106,7 +106,7 @@ class NotificationService extends GetxService {
     final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _channelId,
         _channelName,
         importance: Importance.max,
@@ -339,7 +339,7 @@ class NotificationService extends GetxService {
       title,
       body,
       scheduledTime,
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
@@ -347,7 +347,7 @@ class NotificationService extends GetxService {
           priority: Priority.high,
           largeIcon: _largeIcon,
         ),
-        iOS: DarwinNotificationDetails(
+        iOS: const DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: false,
           presentSound: true,
@@ -376,7 +376,7 @@ class NotificationService extends GetxService {
       id,
       title,
       body,
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
@@ -384,7 +384,7 @@ class NotificationService extends GetxService {
           priority: Priority.high,
           largeIcon: _largeIcon,
         ),
-        iOS: DarwinNotificationDetails(
+        iOS: const DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: false,
           presentSound: true,

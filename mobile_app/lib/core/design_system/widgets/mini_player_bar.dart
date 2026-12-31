@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../controllers/mini_player_controller.dart';
+import '../../../services/localization_service.dart';
 import '../tokens/colors.dart';
 import '../tokens/radius.dart';
 import '../tokens/spacing.dart';
@@ -83,7 +84,7 @@ class MiniPlayerBar extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  ctrl.prayerTitle.value,
+                                  ctrl.displayTitle,
                                   style: SacredTypography.bodyMd.copyWith(
                                     color: c.textPrimary,
                                     fontWeight: FontWeight.w600,
@@ -136,9 +137,8 @@ class MiniPlayerBar extends StatelessWidget {
   String _buildSubtitle(MiniPlayerController ctrl) {
     if (ctrl.isLive.value) {
       final sub = ctrl.subtitle.value;
-      return sub.isNotEmpty
-          ? 'LIVE · $sub'
-          : 'LIVE · ${ctrl.formatDuration(ctrl.position.value)}';
+      return '${tr('stream.live_badge')} · '
+          '${sub.isNotEmpty ? sub : tr('common.live_kirtan')}';
     }
     final timeStr =
         '${ctrl.formatDuration(ctrl.position.value)} / ${ctrl.formatDuration(ctrl.totalDuration.value)}';

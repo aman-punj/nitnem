@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart' show MediaItem;
 
+import 'localization_service.dart';
+
 class AudioPlaybackService extends GetxService {
   late final AudioPlayer _player;
   final List<StreamSubscription<dynamic>> _subs = [];
@@ -14,8 +16,10 @@ class AudioPlaybackService extends GetxService {
   final RxBool isCompleted = false.obs;
   final RxBool isBuffering = false.obs;
   final RxBool isLive = false.obs;
-  final RxString currentArtist = 'Nitnem'.obs;
-  final RxnString errorMessage = RxnString();
+  final RxString currentArtist = ''.obs;
+
+  /// App text key of the current error. Translate it where it is shown.
+  final RxnString errorTextKey = RxnString();
   final Rx<Duration> currentPosition = Duration.zero.obs;
   final Rx<Duration> totalDuration = Duration.zero.obs;
   final RxDouble playbackSpeed = 1.0.obs;
@@ -62,7 +66,7 @@ class AudioPlaybackService extends GetxService {
       onError: (Object error) {
         debugPrint('Audio stream processing error: $error');
         isBuffering.value = false;
-        errorMessage.value = 'Audio stream interrupted. Please try again.';
+        errorTextKey.value = 'player.error_interrupted';
       },
     ));
     _subs.add(_player.speedStream.listen((speed) {
@@ -76,7 +80,7 @@ class AudioPlaybackService extends GetxService {
     required String title,
     required Uri? artworkUri,
     String? contentId,
-    String artist = 'Nitnem',
+    String? artist,
     bool isLive = false,
   }) async {
     final gen = ++_loadGeneration;
@@ -94,10 +98,12 @@ class AudioPlaybackService extends GetxService {
       }
 
       // Stop any previous audio before loading the new source so it never auto-plays.
-      errorMessage.value = null;
+      errorTextKey.value = null;
       isCompleted.value = false;
       this.isLive.value = isLive;
-      currentArtist.value = artist.isNotEmpty ? artist : 'Nitnem';
+      currentArtist.value = artist != null && artist.isNotEmpty
+          ? artist
+          : tr('common.nitnem');
       isBuffering.value = true;
       await _player.stop();
       if (gen != _loadGeneration) return false;
@@ -152,7 +158,7 @@ class AudioPlaybackService extends GetxService {
       if (gen == _loadGeneration) {
         _currentContentKey = null;
         isBuffering.value = false;
-        errorMessage.value = 'Unable to load audio. Please check your connection.';
+        errorTextKey.value = 'player.error_load';
       }
       return false;
     }
@@ -170,13 +176,13 @@ class AudioPlaybackService extends GetxService {
     if (!isLive.value && _player.processingState == ProcessingState.completed) {
       await _player.seek(Duration.zero);
     }
-    errorMessage.value = null;
+    errorTextKey.value = null;
     isCompleted.value = false;
     unawaited(
       _player.play().catchError((Object e) {
         debugPrint('Error playing audio stream: $e');
         isBuffering.value = false;
-        errorMessage.value = 'Unable to play audio stream. Please try again.';
+        errorTextKey.value = 'player.error_play';
       }),
     );
   }
@@ -189,8 +195,8 @@ class AudioPlaybackService extends GetxService {
     isCompleted.value = false;
     isBuffering.value = false;
     isLive.value = false;
-    errorMessage.value = null;
-    currentArtist.value = 'Nitnem';
+    errorTextKey.value = null;
+    currentArtist.value = '';
     await _player.stop();
     currentPosition.value = Duration.zero;
     totalDuration.value = Duration.zero;

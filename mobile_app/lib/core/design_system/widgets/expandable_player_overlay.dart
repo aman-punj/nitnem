@@ -139,7 +139,7 @@ class _ExpandablePlayerOverlayState extends State<ExpandablePlayerOverlay>
                           key: ValueKey(
                             'stream_${navArgs.contentItem?.id ?? navArgs.audioPath}_${navArgs.currentLang ?? ''}',
                           ),
-                          title: navArgs.title,
+                          title: navArgs.displayTitle,
                           gurmukhiTitle: navArgs.gurmukhiTitle,
                           audioUrl: navArgs.audioPath,
                           artist: navArgs.artist,
@@ -158,7 +158,7 @@ class _ExpandablePlayerOverlayState extends State<ExpandablePlayerOverlay>
                           key: ValueKey(
                             '${navArgs.contentItem?.id ?? navArgs.title}_${navArgs.currentLang ?? ''}',
                           ),
-                          title: navArgs.title,
+                          title: navArgs.displayTitle,
                           gurmukhiTitle: navArgs.gurmukhiTitle,
                           audioPath: navArgs.audioPath,
                           transcriptPath: navArgs.transcriptPath,

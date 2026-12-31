@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 import 'package:nitnem/services/cache_service.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/controllers/mini_player_controller.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_snack_bar.dart';
 
@@ -17,7 +18,9 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   bool _isPrayerPageOpen = false;
   final RxBool showHukamnamaOnHome = false.obs;
   final RxBool isClearingCache = false.obs;
-  final RxString storageUsage = 'Calculating...'.obs;
+
+  /// Empty until it has been worked out.
+  final RxString storageUsage = ''.obs;
   final CacheService _cacheService = Get.find<CacheService>();
 
   @override
@@ -90,12 +93,12 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
       await _cacheService.clearPrayerPlaybackCache();
       await refreshStorageUsage();
       _showMessage(
-        'Prayer downloads cleared. Your streak is safe.',
+        tr('settings.cache.cleared'),
         Icons.check_circle_outline_rounded,
       );
     } catch (_) {
       _showMessage(
-        'Could not clear prayer downloads. Please try again.',
+        tr('settings.cache.clear_failed'),
         Icons.error_outline_rounded,
       );
     } finally {

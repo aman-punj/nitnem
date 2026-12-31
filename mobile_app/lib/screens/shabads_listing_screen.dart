@@ -11,17 +11,19 @@ import '../core/design_system/tokens/typography.dart';
 import '../core/design_system/widgets/sacred_app_bar.dart';
 import '../core/design_system/widgets/shabad_and_live_tiles.dart';
 import '../models/content_item.dart';
+import '../services/localization_service.dart';
 
 /// Dedicated searchable directory for all Shabad& Kirtan tracks, built to
 /// stay smooth and scannable as the catalog grows to 50+ tracks.
 class ShabadsListingScreen extends StatefulWidget {
   const ShabadsListingScreen({
     super.key,
-    this.title = 'Shabad & Kirtan',
+    this.title,
     this.categoryId,
   });
 
-  final String title;
+  /// Falls back to the general Shabad & Kirtan heading.
+  final String? title;
   final String? categoryId;
 
   @override
@@ -48,7 +50,7 @@ class _ShabadsListingScreenState extends State<ShabadsListingScreen> {
     return Scaffold(
       backgroundColor: c.backgroundPrimary,
       appBar: SacredDsAppBar(
-        title: widget.title,
+        title: widget.title ?? tr('common.shabad_kirtan'),
         appBarStyle: SacredTypography.headlineMd.copyWith(
           color: c.primary,
           fontSize: 21,
@@ -126,7 +128,8 @@ class _ShabadsListingScreenState extends State<ShabadsListingScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(SacredSpacing.md),
                         child: Text(
-                          'No matching Shabad found.',
+                          tr('shabads.no_results'),
+                          textAlign: TextAlign.center,
                           style: SacredTypography.bodyMd.copyWith(
                             color: c.textSecondary,
                           ),
@@ -191,7 +194,7 @@ class _ShabadsListingScreenState extends State<ShabadsListingScreen> {
           style: SacredTypography.bodySm.copyWith(color: c.textPrimary),
           onChanged: (value) => setState(() => _query = value),
           decoration: InputDecoration(
-            hintText: 'Search Shabad or Ragi...',
+            hintText: tr('shabads.search_hint'),
             hintStyle: SacredTypography.bodySm.copyWith(
               color: c.textSecondary.withValues(alpha: 0.7),
             ),
@@ -236,7 +239,7 @@ class _ShabadsListingScreenState extends State<ShabadsListingScreen> {
         padding: const EdgeInsets.symmetric(horizontal: SacredSpacing.gutter),
         children: [
           _ArtistChip(
-            label: 'All Ragis',
+            label: tr('shabads.all_ragis'),
             selected: activeArtist == null,
             onTap: () => setState(() => _selectedArtist = null),
           ),
@@ -287,6 +290,8 @@ class _ArtistChip extends StatelessWidget {
             label,
             style: SacredTypography.labelSm.copyWith(
               fontSize: 11.5,
+              letterSpacing:
+                  LocalizationService.languageCode == 'en' ? 0.6 : 0,
               color: selected ? c.onPrimary : c.textSecondary,
             ),
           ),

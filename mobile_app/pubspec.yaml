@@ -2,13 +2,15 @@ name: nitnem
 description: "A new Flutter project." 
 publish_to: 'none'  
 
-version: 1.1.15+15
+version: 1.1.16+16
 
 environment:
   sdk: ^3.6.2
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
 
   cupertino_icons: ^1.0.8
@@ -59,3 +61,17 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/mock_data/
+    - assets/translations/
+    - assets/fonts/OFL-MuktaMahee.txt
+
+  fonts:
+    - family: Mukta Mahee
+      fonts:
+        - asset: assets/fonts/MuktaMahee-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/MuktaMahee-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/MuktaMahee-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/MuktaMahee-Bold.ttf
+          weight: 700

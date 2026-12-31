@@ -5,6 +5,7 @@ import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_button.dart';
 import 'package:nitnem/core/design_system/widgets/support_request_form.dart';
 import 'package:nitnem/screens/report_issue_screen.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/support_service.dart';
 
 class FeedbackScreen extends StatelessWidget {
@@ -21,11 +22,11 @@ class FeedbackScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const SacredDsAppBar(title: 'Feedback'),
+      appBar: SacredDsAppBar(title: tr('feedback.title')),
       body: SupportRequestForm(
         controller: controller,
         trailingAction: SacredButton(
-          label: 'Report an issue instead',
+          label: tr('feedback.report_instead'),
           fullWidth: true,
           variant: SacredButtonVariant.secondary,
           onPressed: () => Get.to(() => ReportIssueScreen()),

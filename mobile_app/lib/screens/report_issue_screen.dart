@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:nitnem/controllers/support_form_controller.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
 import 'package:nitnem/core/design_system/widgets/support_request_form.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/support_service.dart';
 
 class ReportIssueScreen extends StatelessWidget {
@@ -19,7 +20,7 @@ class ReportIssueScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const SacredDsAppBar(title: 'Report Issue'),
+      appBar: SacredDsAppBar(title: tr('report.title')),
       body: SupportRequestForm(controller: controller),
     );
   }

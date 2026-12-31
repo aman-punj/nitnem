@@ -4,11 +4,12 @@ import '../models/quote_model.dart';
 import 'shared_prefs_service.dart';
 
 class QuoteService {
-  static const _fallback = [
-    QuoteModel(text: 'Truth is the highest virtue, but higher still is truthful living.'),
-    QuoteModel(text: 'In the ambrosial hours of the early morning, meditate and contemplate the True Name.'),
-    QuoteModel(text: 'One who serves becomes one with the Lord.'),
-    QuoteModel(text: 'Within the heart, the Name of the Lord abides.'),
+  /// App text keys for the quotes shown when none could be loaded.
+  static const fallbackKeys = [
+    'quote.fallback_1',
+    'quote.fallback_2',
+    'quote.fallback_3',
+    'quote.fallback_4',
   ];
 
   final FirebaseFirestore _firestore;
@@ -16,6 +17,7 @@ class QuoteService {
   QuoteService({FirebaseFirestore? firestoreInstance})
       : _firestore = firestoreInstance ?? FirebaseFirestore.instance;
 
+  /// Empty when there are no published or saved quotes.
   Future<List<QuoteModel>> fetchQuotes() async {
     try {
       final doc = await _firestore.collection('app_config').doc('quotes').get();
@@ -39,7 +41,7 @@ class QuoteService {
       debugPrint('QuoteService fetch error: $e');
     }
 
-    // Try cached quotes before using hardcoded fallback
+    // Use the quotes saved from the last successful fetch.
     final cached = SharedPrefsService.getCachedQuotes();
     if (cached != null && cached.isNotEmpty) {
       return cached
@@ -47,6 +49,6 @@ class QuoteService {
           .where((q) => q.text.isNotEmpty)
           .toList();
     }
-    return _fallback;
+    return [];
   }
 }

@@ -6,7 +6,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:nitnem/controllers/language_controller.dart';
 import 'package:nitnem/services/analytics_service.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/notification_service.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 
@@ -100,9 +102,12 @@ class NotificationSettingsController extends GetxService {
   final liveEnabled = true.obs;
   final customReminders = <CustomReminder>[].obs;
 
-  // Server-controlled message text (not user-editable)
-  String _morningMsg = 'Time for your morning Nitnem';
-  String _eveningMsg = 'Time for your evening Nitnem';
+  // Server-controlled message text (not user-editable). Null until the server
+  // has sent one; the app's own text is used meanwhile.
+  String? _morningMsg;
+  String? _eveningMsg;
+
+  Worker? _languageWorker;
 
   NotificationService get _svc => _svcOverride ?? Get.find<NotificationService>();
 
@@ -119,13 +124,36 @@ class NotificationSettingsController extends GetxService {
 
   Future<NotificationSettingsController> init({bool syncRemote = true}) async {
     _loadFromPrefs();
+    final language = LocalizationService.languageCode;
     // Apply local notification schedules immediately so offline startup or
     // slow Firestore/FCM calls never block or drop user reminders.
     await _applyLocalSchedules();
+    // Not after the remote sync, which can hang while offline.
+    _followAppLanguage();
+    if (LocalizationService.languageCode != language) {
+      await _applyLocalSchedules();
+    }
     if (syncRemote) {
       await _syncRemoteAndReschedule();
     }
     return this;
+  }
+
+  /// Scheduled reminders keep the text they were created with, so schedule them
+  /// again when the app language changes.
+  void _followAppLanguage() {
+    if (isClosed || !Get.isRegistered<LanguageController>()) return;
+    _languageWorker?.dispose();
+    _languageWorker = ever<String>(
+      Get.find<LanguageController>().currentLang,
+      (_) => _applyLocalSchedules(),
+    );
+  }
+
+  @override
+  void onClose() {
+    _languageWorker?.dispose();
+    super.onClose();
   }
 
   Future<void> _syncRemoteAndReschedule() async {
@@ -161,10 +189,8 @@ class NotificationSettingsController extends GetxService {
         SharedPrefsService.getBool(_kEveningUserSet, defaultValue: false);
     morningTime.value = _parseTime(prefs.getString(_kMorningTime) ?? '06:00');
     eveningTime.value = _parseTime(prefs.getString(_kEveningTime) ?? '18:30');
-    _morningMsg =
-        prefs.getString(_kMorningMsg) ?? 'Time for your morning Nitnem';
-    _eveningMsg =
-        prefs.getString(_kEveningMsg) ?? 'Time for your evening Nitnem';
+    _morningMsg = prefs.getString(_kMorningMsg);
+    _eveningMsg = prefs.getString(_kEveningMsg);
   }
 
   // Syncs server-defined defaults. Message text always updates.
@@ -185,14 +211,16 @@ class NotificationSettingsController extends GetxService {
 
       if (data['morning_message'] is String &&
           data['morning_message'] != _morningMsg) {
-        _morningMsg = data['morning_message'] as String;
-        await prefs.setString(_kMorningMsg, _morningMsg);
+        final message = data['morning_message'] as String;
+        _morningMsg = message;
+        await prefs.setString(_kMorningMsg, message);
         changed = true;
       }
       if (data['evening_message'] is String &&
           data['evening_message'] != _eveningMsg) {
-        _eveningMsg = data['evening_message'] as String;
-        await prefs.setString(_kEveningMsg, _eveningMsg);
+        final message = data['evening_message'] as String;
+        _eveningMsg = message;
+        await prefs.setString(_kEveningMsg, message);
         changed = true;
       }
       if (!morningUserSetTime.value && data['morning_time'] is String) {
@@ -311,8 +339,8 @@ class NotificationSettingsController extends GetxService {
     if (morningEnabled.value) {
       await _svc.scheduleDailyNotification(
         id: 0,
-        title: 'Morning Nitnem',
-        body: _morningMsg,
+        title: tr('reminders.morning_title'),
+        body: _morningMsg ?? tr('reminders.morning_body'),
         hour: morningTime.value.hour,
         minute: morningTime.value.minute,
       );
@@ -325,8 +353,8 @@ class NotificationSettingsController extends GetxService {
     if (eveningEnabled.value) {
       await _svc.scheduleDailyNotification(
         id: 1,
-        title: 'Evening Nitnem',
-        body: _eveningMsg,
+        title: tr('reminders.evening_title'),
+        body: _eveningMsg ?? tr('reminders.evening_body'),
         hour: eveningTime.value.hour,
         minute: eveningTime.value.minute,
       );
@@ -441,7 +469,7 @@ class NotificationSettingsController extends GetxService {
   String formatTimeLabel(TimeOfDay t) {
     final hour = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
     final minute = t.minute.toString().padLeft(2, '0');
-    final period = t.period == DayPeriod.am ? 'AM' : 'PM';
+    final period = tr(t.period == DayPeriod.am ? 'date.am' : 'date.pm');
     return '$hour:$minute $period';
   }
 }

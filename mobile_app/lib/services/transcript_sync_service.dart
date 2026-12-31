@@ -11,10 +11,40 @@ class TranscriptSyncService {
 
   TranscriptSyncService(this._localContentService, this._assetService);
 
-  Future<void> syncContent(ContentItem remote) async {
+  final Map<String, Future<void>> _running = {};
+
+  /// Opening a prayer while it is already downloading waits for that download.
+  Future<void> syncContent(ContentItem remote) => _running[remote.id] ??=
+      _sync(remote).whenComplete(() {
+        // Not an arrow: returning the removed future would wait on itself.
+        _running.remove(remote.id);
+      });
+
+  /// Gives up when the server stops answering, so a bad connection cannot leave
+  /// the loader on screen forever. A slow download that keeps moving is fine.
+  Future<http.Response> _download(String url) async {
+    final client = http.Client();
+    try {
+      final response = await client
+          .send(http.Request('GET', Uri.parse(url)))
+          .timeout(const Duration(seconds: 15));
+      final bytes = await http.ByteStream(
+        response.stream.timeout(const Duration(seconds: 20)),
+      ).toBytes();
+      return http.Response.bytes(
+        bytes,
+        response.statusCode,
+        headers: response.headers,
+      );
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<void> _sync(ContentItem remote) async {
     if (remote.type != ContentType.prayer) return;
 
-    final local = _localContentService.getSyncMetadata(remote.id) ??
+    var local = _localContentService.getSyncMetadata(remote.id) ??
         LocalSyncMetadata(contentId: remote.id, activeTrackId: '');
 
     final activeTrack = remote.tracks[remote.activeTrackId];
@@ -57,14 +87,68 @@ class TranscriptSyncService {
 
     if (!needsAudio && !needsTranscripts) return;
 
+    final previousTrackId = local.activeTrackId;
+    final trackChanged = previousTrackId != remote.activeTrackId;
     try {
       String? newAudioPath = local.audioLocalPath;
       Map<String, int> newTranscriptVersions = Map.from(local.transcriptVersions);
       Map<String, String> newTranscriptPaths = Map.from(local.transcriptLocalPaths);
 
-      // 1. Download Audio FIRST
+      final texts = <String, String>{};
+
+      Future<void> saveTexts() async {
+        for (final entry in texts.entries) {
+          final lang = entry.key;
+          await _assetService.saveTranscript(
+            prayerId: remote.id,
+            languageCode: lang,
+            trackId: activeTrack.id,
+            content: entry.value,
+          );
+          newTranscriptVersions[lang] = activeTrack.transcripts[lang]!.version;
+          newTranscriptPaths[lang] = await _assetService.transcriptPath(
+            prayerId: remote.id,
+            languageCode: lang,
+            trackId: activeTrack.id,
+          );
+        }
+      }
+
+      // 1. Download text first. It is small, and enough to read the prayer.
+      if (needsTranscripts) {
+        for (final entry in activeTrack.transcripts.entries) {
+          final isMissing = await _assetService.existingTranscript(
+                prayerId: remote.id,
+                languageCode: entry.key,
+                trackId: activeTrack.id,
+              ) ==
+              null;
+          if (isMissing ||
+              trackChanged ||
+              needsAudio ||
+              entry.value.version > (local.transcriptVersions[entry.key] ?? 0)) {
+            final response = await _download(entry.value.url);
+            if (response.statusCode == 200) texts[entry.key] = response.body;
+          }
+        }
+      }
+
+      // Without audio, save the text now, so it can be read even if the audio
+      // fails. Otherwise wait, because its timings must match the audio.
+      final hadAudio = local.audioLocalPath != null;
+      if (!hadAudio && texts.isNotEmpty) {
+        await saveTexts();
+        local = local.copyWith(
+          activeTrackId: remote.activeTrackId,
+          transcriptVersions: newTranscriptVersions,
+          transcriptLocalPaths: newTranscriptPaths,
+        );
+        await _localContentService.saveSyncMetadata(local);
+      }
+
+      // 2. Download audio
       if (needsAudio && activeTrack.audio != null) {
-        final audioResponse = await http.get(Uri.parse(activeTrack.audio!.url));
+        final audioResponse = await _download(activeTrack.audio!.url);
         if (audioResponse.statusCode == 200) {
           await _assetService.saveAudioBytes(
             prayerId: remote.id,
@@ -76,32 +160,7 @@ class TranscriptSyncService {
           throw Exception('Failed to download audio for ${remote.id}');
         }
       }
-
-      // 2. Download Transcripts
-      if (needsTranscripts) {
-        for (var entry in activeTrack.transcripts.entries) {
-          final lang = entry.key;
-          final file = entry.value;
-
-          if (needsAudio || file.version > (local.transcriptVersions[lang] ?? 0)) {
-            final transResponse = await http.get(Uri.parse(file.url));
-            if (transResponse.statusCode == 200) {
-              await _assetService.saveTranscript(
-                prayerId: remote.id,
-                languageCode: lang,
-                trackId: activeTrack.id,
-                content: transResponse.body,
-              );
-              newTranscriptVersions[lang] = file.version;
-              newTranscriptPaths[lang] = await _assetService.transcriptPath(
-                prayerId: remote.id,
-                languageCode: lang,
-                trackId: activeTrack.id,
-              );
-            }
-          }
-        }
-      }
+      if (hadAudio) await saveTexts();
 
       // 3. Update Metadata ONLY after success
       final updatedLocal = local.copyWith(
@@ -116,7 +175,7 @@ class TranscriptSyncService {
       await _localContentService.saveSyncMetadata(updatedLocal);
 
       // 4. Cleanup old track audio if track changed
-      if (local.activeTrackId.isNotEmpty && local.activeTrackId != remote.activeTrackId) {
+      if (previousTrackId.isNotEmpty && trackChanged) {
         await runGarbageCollection();
       }
 
@@ -138,6 +197,7 @@ class TranscriptSyncService {
           final localMetadata = _localContentService.getSyncMetadata(prayerId);
 
           if (localMetadata == null) {
+            if (_running.containsKey(prayerId)) continue; // Still downloading.
             // No metadata exists for this prayer ID locally, clean up the directory
             await entity.delete(recursive: true);
             continue;

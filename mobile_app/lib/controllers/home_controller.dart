@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/app_info_controller.dart';
@@ -10,6 +12,7 @@ import '../services/connectivity_service.dart';
 import '../services/firebase_category_service.dart';
 import '../services/firebase_content_service.dart';
 import '../services/local_content_service.dart';
+import '../services/localization_service.dart';
 import '../services/transcript_sync_service.dart';
 import '../services/analytics_service.dart';
 
@@ -34,6 +37,7 @@ class HomeController extends GetxController {
   final RxList<ContentCategory> categories = <ContentCategory>[].obs;
   final RxBool isLoading = false.obs;
   final RxString searchQuery = ''.obs;
+  StreamSubscription<bool>? _connectionSub;
 
   List<ContentItem> get shabadItems {
     final items = contentItems
@@ -55,6 +59,18 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     _loadInitialContent();
+    // Picks up whatever could not load or download while offline.
+    if (Get.isRegistered<ConnectivityService>()) {
+      _connectionSub = Get.find<ConnectivityService>().changes.listen((online) {
+        if (online) refreshContent();
+      });
+    }
+  }
+
+  @override
+  void onClose() {
+    _connectionSub?.cancel();
+    super.onClose();
   }
 
   Future<void> _loadInitialContent() async {
@@ -112,17 +128,21 @@ class HomeController extends GetxController {
   }
 
   void _openPrayer(ContentItem item) async {
-    final lang = Get.find<LanguageController>().currentLang.value;
+    final languages = Get.find<LanguageController>();
+    final lang = languages.currentLang.value;
+    final script = languages.prayerScript.value;
     final localMetadata = _localContentService.getSyncMetadata(item.id);
     final audioPath = localMetadata?.audioLocalPath;
 
-    // If audio is not downloaded locally, require an internet connection.
-    if (audioPath == null) {
+    // Downloaded text can be read offline, even without the audio.
+    if (audioPath == null && localMetadata?.transcriptPathFor(script) == null) {
       final connectivity = Get.find<ConnectivityService>();
       if (!connectivity.isConnected) {
         connectivity.showOfflineSnackbar(
-          message:
-              'Connect to the internet to play "${item.titles.getForLanguage('en')}".',
+          message: tr(
+            'offline.play_prayer',
+            {'title': item.titles.getForLanguage(lang)},
+          ),
         );
         return;
       }
@@ -134,7 +154,7 @@ class HomeController extends GetxController {
     );
 
     final title = item.titles.getForLanguage(lang);
-    final transcriptPath = localMetadata?.transcriptLocalPaths[lang];
+    final transcriptPath = localMetadata?.transcriptPathFor(script);
 
     final miniCtrl = Get.find<MiniPlayerController>();
     miniCtrl.setCurrentPrayer(
@@ -148,7 +168,7 @@ class HomeController extends GetxController {
         audioIsLocalFile: audioPath != null,
         transcriptIsLocalFile: transcriptPath != null,
         contentItem: item,
-        currentLang: lang,
+        currentLang: script,
       ),
     );
     miniCtrl.expand();
@@ -157,20 +177,22 @@ class HomeController extends GetxController {
   void _openOnlineAudio(ContentItem item) async {
     final audioUrl = item.resolvedAudioUrl;
     if (audioUrl.isEmpty) {
-      Get.snackbar('Unavailable', 'Audio stream URL is not configured yet.');
+      Get.snackbar(tr('common.unavailable'), tr('stream.url_missing'));
       return;
     }
 
     if (!kDebugMode && !audioUrl.startsWith('https://')) {
-      Get.snackbar('Unavailable', 'Stream requires a secure HTTPS audio URL.');
+      Get.snackbar(tr('common.unavailable'), tr('stream.https_required'));
       return;
     }
+
+    final lang = Get.find<LanguageController>().currentLang.value;
+    final title = item.titles.getForLanguage(lang);
 
     final connectivity = Get.find<ConnectivityService>();
     if (!connectivity.isConnected) {
       connectivity.showOfflineSnackbar(
-        message:
-            'Connect to the internet to stream "${item.titles.getForLanguage('en')}".',
+        message: tr('offline.play_stream', {'title': title}),
       );
       return;
     }
@@ -180,9 +202,6 @@ class HomeController extends GetxController {
       title: item.titles.getForLanguage('en'),
       contentType: contentTypeToString(item.type),
     );
-
-    final lang = Get.find<LanguageController>().currentLang.value;
-    final title = item.titles.getForLanguage(lang);
 
     final miniCtrl = Get.find<MiniPlayerController>();
     miniCtrl.setCurrentPrayer(
@@ -214,7 +233,7 @@ class HomeController extends GetxController {
     final connectivity = Get.find<ConnectivityService>();
     if (!connectivity.isConnected) {
       connectivity.showOfflineSnackbar(
-        message: 'Connect to the internet to open this video.',
+        message: tr('offline.open_video'),
       );
       return;
     }

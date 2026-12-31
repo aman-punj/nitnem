@@ -8,11 +8,13 @@ import 'package:get/get.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:nitnem/controllers/app_info_controller.dart';
 import 'package:nitnem/controllers/hukamnama_controller.dart';
+import 'package:nitnem/controllers/language_controller.dart';
 import 'package:nitnem/controllers/streak_controller.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/radius.dart';
 import 'package:nitnem/core/design_system/tokens/spacing.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
+import 'package:nitnem/core/design_system/widgets/language_choice_sheet.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_sheet.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_update_sheet.dart';
 import 'package:nitnem/core/utils/app_route_observer.dart';
@@ -24,6 +26,7 @@ import 'package:nitnem/core/design_system/widgets/expandable_player_overlay.dart
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_home_drawer.dart';
 import 'package:nitnem/controllers/notification_settings_controller.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/notification_service.dart';
 import 'package:nitnem/services/share_service.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
@@ -152,6 +155,10 @@ class _HomeScreenState extends State<HomeScreen>
 
   Future<void> _runStartupSequence() async {
     if (!mounted) return;
+    if (!Get.find<LanguageController>().hasChosenLanguage) {
+      await showLanguageChoiceSheet(context);
+    }
+    if (!mounted) return;
     await _maybeOpenHukamnamaScreen();
     if (!mounted) return;
     await _maybeShowPermissionSheet();
@@ -198,11 +205,10 @@ class _HomeScreenState extends State<HomeScreen>
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (_) => SacredAppSheet(
-        title: 'Stay in Rhythm',
-        body: 'Nitnem reminds you of morning and evening prayers at just the right time. '
-            'Allow notifications so your reminders always arrive — even when the app is closed.',
-        primaryButtonText: 'Allow',
-        secondaryButtonText: 'Maybe Later',
+        title: tr('home.permission_title'),
+        body: tr('home.permission_body'),
+        primaryButtonText: tr('home.permission_allow'),
+        secondaryButtonText: tr('home.permission_later'),
         onPrimaryPressed: () {
           prefs.setBool(_kPermAccepted, true);
           _rescheduleOnResume = true;
@@ -242,17 +248,17 @@ class _HomeScreenState extends State<HomeScreen>
     final message = config?.messages.minorUpdate;
     final title = (message?.title.trim().isNotEmpty == true)
         ? message!.title.trim()
-        : 'Update Available';
+        : tr('update.available_title');
     final body = (message?.body.trim().isNotEmpty == true)
         ? message!.body.trim()
-        : 'New improvements and fixes are available.';
+        : tr('update.available_body');
     final primaryButton = (message?.primaryButton.trim().isNotEmpty == true)
         ? message!.primaryButton.trim()
-        : 'Update';
+        : tr('update.button');
     final secondaryButton =
         (message?.secondaryButton?.trim().isNotEmpty == true)
             ? message!.secondaryButton!.trim()
-            : 'Skip for now';
+            : tr('update.skip');
     final storeUrl = Platform.isIOS
         ? config?.storeUrl.ios ?? ''
         : config?.storeUrl.android ?? '';
@@ -286,7 +292,7 @@ class _HomeScreenState extends State<HomeScreen>
         backgroundColor: c.backgroundPrimary,
         drawer: const SacredHomeDrawer(),
         appBar: SacredDsAppBar(
-          title: 'Bani Sagar',
+          title: tr('common.app_name'),
           appBarStyle: TextStyle(
             fontSize: 24,
             color: c.primary,
@@ -294,7 +300,7 @@ class _HomeScreenState extends State<HomeScreen>
           leading: Builder(
             builder: (ctx) => IconButton(
               icon: Icon(Icons.menu_rounded, color: c.primary),
-              tooltip: 'Open menu',
+              tooltip: tr('home.open_menu'),
               onPressed: () => Scaffold.of(ctx).openDrawer(),
             ),
           ),
@@ -337,7 +343,7 @@ class _StreakAppBarPill extends StatelessWidget {
 
       return Semantics(
         button: true,
-        label: 'Nitnem streak: $streak days',
+        label: tr('home.streak_semantics', {'count': streak}),
         child: GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,

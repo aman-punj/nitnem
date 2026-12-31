@@ -14,12 +14,14 @@ import '../models/content_item.dart';
 import '../bindings/di.dart';
 import '../models/transcript_segment.dart';
 import '../services/local_content_service.dart';
+import '../services/localization_service.dart';
 import '../services/prayer_completion_tracker.dart';
 import '../services/transcript_parser.dart';
 import '../services/transcript_sync_engine.dart';
 import '../services/transcript_sync_service.dart';
 import '../services/audio_playback_service.dart';
 import '../services/cache_service.dart';
+import '../services/connectivity_service.dart';
 import '../core/design_system/widgets/sacred_snack_bar.dart';
 
 enum PrimaryMode { audio, focus }
@@ -62,7 +64,9 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
   final RxInt selectedIndex = (-1).obs;
   final RxBool isPlaying = false.obs;
   final RxBool isLoading = true.obs;
-  final RxString loadingMessage = ''.obs;
+
+  /// App text key of the loading step, or empty. Translate it where it is shown.
+  final RxString loadingTextKey = ''.obs;
 
   final Rx<PrimaryMode> primaryMode = PrimaryMode.audio.obs;
   final RxBool hasTimings = false.obs;
@@ -98,6 +102,19 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
   String? _loadedAudioPath;
   String? _loadedContentKey;
   String? _loadedLang;
+
+  /// Repeats the last [loadContent], for Retry and when the internet returns.
+  Future<void> Function()? _reload;
+  ContentItem? _item;
+
+  /// Whether there is neither text nor audio to show.
+  bool get hasNothingToShow => segments.isEmpty && !hasAudio.value;
+
+  bool get isOffline =>
+      Get.isRegistered<ConnectivityService>() &&
+      !Get.find<ConnectivityService>().isConnected;
+
+  Future<void> retryLoad() async => _reload?.call();
 
   AudioPlayer get player => _playbackService.player;
 
@@ -171,6 +188,12 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
     }));
 
     itemPositionsListener.itemPositions.addListener(_onScroll);
+
+    if (Get.isRegistered<ConnectivityService>()) {
+      _subs.add(Get.find<ConnectivityService>().changes.listen((online) {
+        if (online && _pageMounted && hasNothingToShow) retryLoad();
+      }));
+    }
   }
 
   @override
@@ -348,7 +371,31 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  /// Listening needs the audio, which may not be downloaded.
+  Future<void> _fetchMissingAudio() async {
+    if (isOffline) {
+      Get.find<ConnectivityService>().showOfflineSnackbar(
+        message: tr('offline.play_prayer', {'title': prayerTitle.value}),
+      );
+      return;
+    }
+    await retryLoad();
+    final ctx = Get.context;
+    if (!hasAudio.value && ctx != null && ctx.mounted) {
+      showSacredSnackBar(
+        ctx,
+        tr('player.error_load'),
+        icon: Icons.music_off_rounded,
+        duration: const Duration(seconds: 3),
+      );
+    }
+  }
+
   void setPrimaryMode(PrimaryMode mode) {
+    if (mode == PrimaryMode.audio && !hasAudio.value && _item != null) {
+      unawaited(_fetchMissingAudio());
+      return;
+    }
     final oldMode = primaryMode.value;
     primaryMode.value = mode;
     isAutoScrollPaused.value = false;
@@ -360,7 +407,7 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
         if (ctx != null) {
           showSacredSnackBar(
             ctx,
-            'Lyric synchronization is not available for this prayer.',
+            tr('player.sync_unavailable'),
             icon: Icons.music_off_rounded,
             duration: const Duration(seconds: 3),
           );
@@ -430,6 +477,15 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
     String? currentLang,
   }) async {
     if (_isLoadingContent) return;
+    _item = item;
+    _reload = () => loadContent(
+          audioPath: audioPath,
+          transcriptPath: transcriptPath,
+          audioIsLocalFile: audioIsLocalFile,
+          transcriptIsLocalFile: transcriptIsLocalFile,
+          item: item,
+          currentLang: currentLang,
+        );
     _dropContentIfCacheCleared();
 
     final candidateKey = item?.id ??
@@ -451,7 +507,7 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
 
     _isLoadingContent = true;
     isLoading.value = true;
-    loadingMessage.value = 'Preparing prayer...';
+    loadingTextKey.value = 'player.loading_prayer';
 
     try {
       // Ensure JustAudioBackground initialization completed before player setup.
@@ -474,14 +530,15 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
 
       // 1. Check if we need to sync first
       if (item != null && _syncService != null && _localContentService != null) {
-        if (finalAudioPath.isEmpty || finalTranscriptPath.isEmpty) {
-          loadingMessage.value = 'Downloading prayer content...';
+        if (!isOffline &&
+            (finalAudioPath.isEmpty || finalTranscriptPath.isEmpty)) {
+          loadingTextKey.value = 'player.downloading_prayer';
           await _syncService.syncContent(item);
 
           final localMetadata = _localContentService.getSyncMetadata(item.id);
           if (localMetadata != null) {
             finalAudioPath = localMetadata.audioLocalPath ?? '';
-            finalTranscriptPath = localMetadata.transcriptLocalPaths[currentLang ?? 'pa'] ?? '';
+            finalTranscriptPath = localMetadata.transcriptPathFor(currentLang) ?? '';
             finalAudioIsLocal = finalAudioPath.isNotEmpty;
             finalTranscriptIsLocal = finalTranscriptPath.isNotEmpty;
           }
@@ -489,7 +546,10 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
       }
 
       // Fallback: If local audio path is empty, check remote track audio URL directly
-      if (finalAudioPath.isEmpty && item != null && item.tracks.isNotEmpty) {
+      if (!isOffline &&
+          finalAudioPath.isEmpty &&
+          item != null &&
+          item.tracks.isNotEmpty) {
         final track = item.tracks[item.activeTrackId] ?? item.tracks.values.first;
         final remoteUrl = track.audio?.url;
         if (remoteUrl != null && remoteUrl.isNotEmpty) {
@@ -500,7 +560,7 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
 
       // 2. Load Transcript (only if not already loaded for this language)
       if (segments.isEmpty || _loadedLang != currentLang) {
-        loadingMessage.value = 'Loading transcript...';
+        loadingTextKey.value = 'player.loading_text';
         if (finalTranscriptPath.isNotEmpty) {
           final transcriptContent = finalTranscriptIsLocal
               ? await File(finalTranscriptPath).readAsString()
@@ -510,7 +570,7 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
       }
 
       // 3. Load Audio into the singleton player unless this prayer is already loaded.
-      loadingMessage.value = 'Loading audio...';
+      loadingTextKey.value = 'player.loading_audio';
       final resolvedKey = item?.id ?? finalAudioPath;
       bool audioLoaded = resolvedKey.isNotEmpty && _playbackService.isLoadedFor(resolvedKey);
 
@@ -575,11 +635,11 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
 
     } catch (e) {
       debugPrint('Error in loadContent: $e');
-      Get.snackbar('Error', 'Failed to load prayer content');
+      Get.snackbar(tr('common.error'), tr('player.load_failed'));
     } finally {
       _isLoadingContent = false;
       isLoading.value = false;
-      loadingMessage.value = '';
+      loadingTextKey.value = '';
     }
   }
 
@@ -763,10 +823,16 @@ class PrayerController extends GetxController with WidgetsBindingObserver {
       if (!result.newlyCompletedPrayerToday) return;
       final ctx = Get.context;
       if (ctx == null) return;
-      final title = prayerTitle.value.isNotEmpty ? prayerTitle.value : 'Prayer';
+      final title = prayerTitle.value.isNotEmpty
+          ? prayerTitle.value
+          : tr('player.prayer');
       final msg = result.streakIncremented
-          ? '$title completed • ${result.newStreak} day streak'
-          : '$title completed';
+          ? trCount(
+              'player.completed_with_streak',
+              result.newStreak,
+              {'title': title},
+            )
+          : tr('player.completed', {'title': title});
       showSacredSnackBar(
         ctx,
         msg,

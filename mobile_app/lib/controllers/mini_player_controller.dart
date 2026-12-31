@@ -6,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../models/content_item.dart';
 import '../services/audio_playback_service.dart';
+import '../services/localization_service.dart';
 import '../services/shared_prefs_service.dart';
 import 'settings_controller.dart';
 
@@ -39,6 +40,14 @@ class PrayerNavArgs {
     this.sourceName,
     this.autoPlay = false,
   });
+
+  /// The title in the current app language. [title] is only what it was when
+  /// the player was opened.
+  String get displayTitle {
+    final localized =
+        contentItem?.titles.getForLanguage(LocalizationService.languageCode);
+    return localized == null || localized.isEmpty ? title : localized;
+  }
 }
 
 class MiniPlayerController extends GetxController with WidgetsBindingObserver {
@@ -63,6 +72,8 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
 
   final Rxn<PrayerNavArgs> _navArgs = Rxn<PrayerNavArgs>();
   PrayerNavArgs? get navArgs => _navArgs.value;
+
+  String get displayTitle => navArgs?.displayTitle ?? prayerTitle.value;
 
   /// Whether a prayer's reading page fills the screen. False when it is
   /// collapsed to the mini player, and for the online stream player.
@@ -148,7 +159,7 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
 
     prayerTitle.value = title;
     subtitle.value = navArgs.isLiveStream
-        ? (navArgs.artist ?? navArgs.sourceName ?? 'Live Kirtan')
+        ? (navArgs.artist ?? navArgs.sourceName ?? '')
         : (navArgs.artist ?? '');
     isLive.value = navArgs.isLiveStream;
     isOnlineAudio.value = navArgs.isOnlineAudio;

@@ -55,3 +55,6 @@ stitch_bani_sagar_brand_identity/
 scripts/.env
 
 .firebase/hosting.YWRtaW5fcGFuZWxcZGlzdA.cache
+
+# Play Store listing images
+/store_assets/

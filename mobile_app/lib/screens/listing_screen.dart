@@ -10,6 +10,8 @@ import 'package:nitnem/controllers/streak_controller.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/bani_tiles.dart';
+import 'package:nitnem/core/design_system/widgets/offline_notice.dart';
+import 'package:nitnem/services/connectivity_service.dart';
 import 'package:nitnem/core/design_system/widgets/shabad_and_live_tiles.dart';
 import 'package:nitnem/models/content_category.dart';
 import 'package:nitnem/screens/hukamnama_screen.dart';
@@ -20,6 +22,7 @@ import 'package:nitnem/controllers/quote_controller.dart';
 import 'package:nitnem/core/design_system/tokens/radius.dart';
 import 'package:nitnem/core/design_system/tokens/spacing.dart';
 import 'package:nitnem/services/content_grouping_service.dart';
+import 'package:nitnem/services/localization_service.dart';
 
 enum _HomeFilter { all, nitnem, shabads, live }
 
@@ -204,13 +207,13 @@ class _ListingScreenState extends State<ListingScreen> {
     String labelFor(_HomeFilter filter) {
       switch (filter) {
         case _HomeFilter.all:
-          return 'All';
+          return tr('listing.filter_all');
         case _HomeFilter.nitnem:
-          return 'Nitnem';
+          return tr('common.nitnem');
         case _HomeFilter.shabads:
-          return 'Shabad';
+          return tr('listing.filter_shabad');
         case _HomeFilter.live:
-          return 'Live';
+          return tr('listing.filter_live');
       }
     }
 
@@ -245,6 +248,8 @@ class _ListingScreenState extends State<ListingScreen> {
                   labelFor(f),
                   style: SacredTypography.labelSm.copyWith(
                     fontSize: 12,
+                    letterSpacing:
+                        LocalizationService.languageCode == 'en' ? 0.6 : 0,
                     color: selected ? c.onPrimary : c.textSecondary,
                   ),
                 ),
@@ -268,15 +273,23 @@ class _ListingScreenState extends State<ListingScreen> {
     final sections = <Widget>[];
 
     if (controller.contentItems.isEmpty && !controller.isLoading.value) {
+      final isOffline = Get.isRegistered<ConnectivityService>() &&
+          !Get.find<ConnectivityService>().isConnected;
       return [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: Center(
-            child: Text(
-              'No content available yet.',
-              style: TextStyle(color: c.textSecondary),
-            ),
-          ),
+          child: isOffline
+              ? OfflineNotice(
+                  message: tr('offline.turn_on_internet'),
+                  isOffline: true,
+                  onRetry: controller.refreshContent,
+                )
+              : Center(
+                  child: Text(
+                    tr('listing.empty'),
+                    style: TextStyle(color: c.textSecondary),
+                  ),
+                ),
         ),
       ];
     }
@@ -327,7 +340,8 @@ class _ListingScreenState extends State<ListingScreen> {
                       color: c.textPrimary,
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
+                      letterSpacing:
+                          LocalizationService.languageCode == 'en' ? 0.5 : 0,
                     ),
                   ),
                 ),
@@ -340,7 +354,10 @@ class _ListingScreenState extends State<ListingScreen> {
                         .where((p) => completedIds.contains(p.id))
                         .length;
                     return Text(
-                      'Today · $doneCount/${prayerItems.length}',
+                      tr('listing.today_progress', {
+                        'done': doneCount,
+                        'total': prayerItems.length,
+                      }),
                       style: SacredTypography.meta.copyWith(
                         color: doneCount == prayerItems.length
                             ? c.primary
@@ -362,8 +379,11 @@ class _ListingScreenState extends State<ListingScreen> {
                         children: [
                           Text(
                             hasMoreShabads
-                                ? 'See all (${items.length})'
-                                : 'See all',
+                                ? tr(
+                                    'listing.see_all_count',
+                                    {'count': items.length},
+                                  )
+                                : tr('listing.see_all'),
                             style: SacredTypography.meta.copyWith(
                               color: c.primaryAccent,
                             ),
@@ -451,7 +471,8 @@ class _ListingScreenState extends State<ListingScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 child: Text(
-                  'See all ${items.length} Shabad & Kirtan',
+                  tr('listing.see_all_shabads', {'count': items.length}),
+                  textAlign: TextAlign.center,
                   style: SacredTypography.bodySm.copyWith(
                     color: c.primaryAccent,
                     fontWeight: FontWeight.w600,
@@ -696,18 +717,22 @@ class _MinimalHukamnamaBar extends StatelessWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                'Hukamnama Sahib',
+                                tr('common.hukamnama_sahib'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: SacredTypography.labelSm.copyWith(
                                   color: c.primary,
+                                  letterSpacing:
+                                      LocalizationService.languageCode == 'en'
+                                          ? 0.6
+                                          : 0,
                                 ),
                               ),
                             ),
                             if (data != null) ...[
                               const SizedBox(width: 8),
                               Text(
-                                data.date,
+                                trIsoDate(data.date),
                                 style: SacredTypography.labelSm.copyWith(
                                   color: c.textSecondary,
                                   fontWeight: FontWeight.w400,
@@ -720,7 +745,7 @@ class _MinimalHukamnamaBar extends StatelessWidget {
                         Text(
                           (firstLine != null && firstLine.isNotEmpty)
                               ? firstLine
-                              : 'Loading today\'s Hukamnama...',
+                              : tr('home.loading_hukamnama'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: SacredTypography.bodySm.copyWith(

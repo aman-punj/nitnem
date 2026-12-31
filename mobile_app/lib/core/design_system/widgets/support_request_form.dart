@@ -8,6 +8,7 @@ import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/frosted_settings_card.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_sheet.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_button.dart';
+import 'package:nitnem/services/localization_service.dart';
 
 class SupportRequestForm extends StatelessWidget {
   const SupportRequestForm({super.key, required this.controller, this.trailingAction});
@@ -56,34 +57,36 @@ class SupportRequestForm extends StatelessWidget {
                 children: [
                   const SizedBox(height: SacredSpacing.base),
                   Text(
-                    controller.requestTypeValue == 'feedback'
-                        ? 'Share your thoughts to help us improve.'
-                        : 'Describe the issue clearly so we can resolve it quickly.',
+                    controller.type == SupportRequestType.feedback
+                        ? tr('feedback.intro')
+                        : tr('report.intro'),
                     style: SacredTypography.meta.copyWith(color: c.textSecondary),
                   ),
                   const SizedBox(height: SacredSpacing.gutter),
                   TextField(
                     controller: controller.titleController,
                     style: SacredTypography.bodyMd.copyWith(color: c.textPrimary),
-                    decoration: _decoration('Title', c),
+                    decoration: _decoration(tr('support.title_hint'), c),
                   ),
                   const SizedBox(height: SacredSpacing.gutter),
                   TextField(
                     controller: controller.messageController,
                     maxLines: 7,
                     style: SacredTypography.bodyMd.copyWith(color: c.textPrimary),
-                    decoration: _decoration('Message', c),
+                    decoration: _decoration(tr('support.message_hint'), c),
                   ),
                   const SizedBox(height: SacredSpacing.gutter),
                   TextField(
                     controller: controller.emailController,
                     style: SacredTypography.bodyMd.copyWith(color: c.textPrimary),
                     keyboardType: TextInputType.emailAddress,
-                    decoration: _decoration('Email (optional)', c),
+                    decoration: _decoration(tr('support.email_hint'), c),
                   ),
                   const SizedBox(height: SacredSpacing.gutter),
                   Obx(() => SacredButton(
-                        label: controller.isSubmitting.value ? 'Submitting...' : 'Submit',
+                        label: controller.isSubmitting.value
+                            ? tr('support.submitting')
+                            : tr('support.submit'),
                         fullWidth: true,
                         onPressed: controller.isSubmitting.value
                             ? null
@@ -95,9 +98,11 @@ class SupportRequestForm extends StatelessWidget {
                                   backgroundColor: Colors.transparent,
                                   isScrollControlled: true,
                                   builder: (sheetContext) => SacredAppSheet(
-                                    title: 'Submitted',
-                                    body: 'Your ${controller.requestTypeValue} was received successfully.',
-                                    primaryButtonText: 'Done',
+                                    title: tr('support.submitted_title'),
+                                    body: controller.type == SupportRequestType.feedback
+                                        ? tr('feedback.received')
+                                        : tr('report.received'),
+                                    primaryButtonText: tr('common.done'),
                                     onPrimaryPressed: () {
                                       Navigator.of(sheetContext).pop();
                                       Get.back();

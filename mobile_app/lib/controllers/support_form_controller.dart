@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:nitnem/core/design_system/widgets/sacred_snack_bar.dart';
 import 'package:nitnem/models/support_request_model.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/support_service.dart';
 
 enum SupportRequestType { feedback, bug }
@@ -20,9 +22,11 @@ class SupportFormController extends GetxController {
 
   final isSubmitting = false.obs;
 
+  /// Stored in Firestore, so it is never translated.
   String get requestTypeValue => type == SupportRequestType.feedback ? 'feedback' : 'bug';
 
-  String get pageTitle => type == SupportRequestType.feedback ? 'Feedback' : 'Report Issue';
+  String get pageTitle =>
+      type == SupportRequestType.feedback ? tr('feedback.title') : tr('report.title');
 
   Future<bool> submit() async {
     final title = titleController.text.trim();
@@ -30,7 +34,7 @@ class SupportFormController extends GetxController {
     final email = emailController.text.trim();
 
     if (title.isEmpty || message.isEmpty) {
-      Get.snackbar('Required', 'Please fill title and message.');
+      _showMessage(tr('support.required_body'), Icons.info_outline_rounded);
       return false;
     }
 
@@ -50,11 +54,22 @@ class SupportFormController extends GetxController {
       await supportService.submitRequest(request);
       return true;
     } catch (_) {
-      Get.snackbar('Error', 'Could not submit request. Please try again.');
+      _showMessage(tr('support.submit_failed'), Icons.error_outline_rounded);
       return false;
     } finally {
       isSubmitting.value = false;
     }
+  }
+
+  void _showMessage(String message, IconData icon) {
+    final context = Get.context;
+    if (context == null) return;
+    showSacredSnackBar(
+      context,
+      message,
+      icon: icon,
+      duration: const Duration(seconds: 3),
+    );
   }
 
   @override

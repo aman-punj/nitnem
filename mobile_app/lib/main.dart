@@ -6,13 +6,16 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:nitnem/services/notification_service.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart'
     show DeviceOrientation, SystemChrome, SystemUiMode;
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/font_size_controller.dart';
+import 'package:nitnem/controllers/language_controller.dart';
 import 'package:nitnem/controllers/theme_controller.dart';
 import 'package:nitnem/core/design_system/theme/sacred_dark_theme.dart';
 import 'package:nitnem/screens/splash_screen.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 import 'package:nitnem/core/design_system/models/theme_config.dart';
 import 'package:nitnem/core/design_system/theme/app_theme.dart';
@@ -50,6 +53,7 @@ Future<void> main() async {
       }
 
       await SharedPrefsService.init();
+      await LocalizationService.init();
       await DependencyInjection.init();
 
       runApp(const MyApp());
@@ -76,6 +80,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeController = Get.find<ThemeController>();
     final fontSizeController = Get.find<FontSizeController>();
+    final languageController = Get.find<LanguageController>();
 
     return Obx(() {
       fontSizeController.fontSizeScale; // Observe scale changes
@@ -84,6 +89,10 @@ class MyApp extends StatelessWidget {
         themeMode: themeController.themeMode.value,
         theme: AppTheme.resolve(const ThemeConfig(themeId: 'sacred_radiance_light', amoled: false)),
         darkTheme: AppTheme.resolve(const ThemeConfig(amoled: true)),
+        // Flutter's own text, such as the time picker.
+        locale: Locale(languageController.currentLang.value),
+        supportedLocales: LanguageController.appLanguages.keys.map(Locale.new),
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         navigatorObservers: [appRouteObserver],
         builder: (context, child) {
           return AnnotatedRegion(

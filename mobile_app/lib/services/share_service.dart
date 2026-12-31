@@ -4,6 +4,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
 
+import 'localization_service.dart';
+
 class ShareService {
   Future<void> shareApp(BuildContext context) async {
     try {
@@ -28,8 +30,8 @@ class ShareService {
       // This implementation also handles iPad support via sharePositionOrigin.
       await SharePlus.instance.share(
         ShareParams(
-          text: '🌟 Check out the Bani Sagar app!\n\n🔗 Play Store: $playStoreUrl\n\nFeel the divine connection daily 🙏',
-          subject: 'Bani Sagar - Daily Nitnem & Bani App',
+          text: tr('share.message', {'url': playStoreUrl}),
+          subject: tr('share.subject'),
           files: [XFile(tempImageFile.path)],
           sharePositionOrigin: rect,
         ),

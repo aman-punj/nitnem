@@ -9,7 +9,7 @@ class FaqController extends GetxController {
 
   final items = <FaqItem>[].obs;
   final isLoading = true.obs;
-  final errorMessage = ''.obs;
+  final hasError = false.obs;
 
   @override
   void onInit() {
@@ -19,12 +19,12 @@ class FaqController extends GetxController {
 
   Future<void> load() async {
     isLoading.value = true;
-    errorMessage.value = '';
+    hasError.value = false;
     try {
       items.value = await _supportService.fetchEnabledFaqs();
     } catch (_) {
       items.clear();
-      errorMessage.value = 'Unable to load FAQ right now.';
+      hasError.value = true;
     } finally {
       isLoading.value = false;
     }

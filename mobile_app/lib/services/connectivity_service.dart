@@ -1,10 +1,14 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:nitnem/services/localization_service.dart';
 
 class ConnectivityService extends GetxService {
   final _isConnected = true.obs;
   bool get isConnected => _isConnected.value;
+
+  /// Emits only when the connection is lost or comes back.
+  Stream<bool> get changes => _isConnected.stream;
 
   @override
   void onInit() {
@@ -32,8 +36,8 @@ class ConnectivityService extends GetxService {
   void showOfflineSnackbar({String? message}) {
     if (Get.isSnackbarOpen) return;
     Get.snackbar(
-      'No Internet',
-      message ?? 'Please turn on your internet connection.',
+      tr('common.no_internet'),
+      message ?? tr('offline.turn_on_internet'),
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: Colors.black87,
       colorText: Colors.white,

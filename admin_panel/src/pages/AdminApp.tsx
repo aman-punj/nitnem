@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   DndContext,
   closestCenter,
@@ -41,8 +41,11 @@ import { DEFAULT_NOTIFICATION_SETTINGS, type NotificationSettings } from '../lib
 import { NotificationsEditor } from '../components/admin/NotificationsEditor'
 import { fetchQuotes, saveQuotes, type QuotesConfig } from '../lib/quotesService'
 import { QuotesEditor } from '../components/admin/QuotesEditor'
+import { countChanged, type TranslationEntry, type TranslationStrings } from '../lib/translations'
+import { fetchTranslations, publishTranslations, type LoadedTranslations } from '../lib/translationsService'
+import { TranslationsEditor } from '../components/admin/TranslationsEditor'
 
-type AdminSection = 'config' | 'content' | 'menu' | 'notifications' | 'quotes' | 'support'
+type AdminSection = 'config' | 'content' | 'menu' | 'notifications' | 'quotes' | 'translations' | 'support'
 
 function SortableItem({ item, onEdit, onDelete }: { item: ContentItem; onEdit: () => void; onDelete: () => void }) {
   const {
@@ -104,6 +107,17 @@ export function AdminApp() {
   const [quotesError, setQuotesError] = useState('')
   const [dirtyQuotes, setDirtyQuotes] = useState(false)
 
+  const [translations, setTranslations] = useState<LoadedTranslations | null>(null)
+  const [translationsDraft, setTranslationsDraft] = useState<TranslationStrings>({})
+  const [translationsLoading, setTranslationsLoading] = useState(false)
+  const [translationsLoadError, setTranslationsLoadError] = useState('')
+  const [translationsPublishError, setTranslationsPublishError] = useState('')
+  const [publishingTranslations, setPublishingTranslations] = useState(false)
+  const changedTranslations = useMemo(
+    () => (translations ? countChanged(translations.strings, translationsDraft) : 0),
+    [translations, translationsDraft],
+  )
+
   const [publishing, setPublishing] = useState(false)
 
   const sensors = useSensors(
@@ -136,6 +150,7 @@ export function AdminApp() {
     void loadMenuSettings()
     void loadNotifSettings()
     void loadQuotes()
+    void loadTranslations()
   }, [])
 
   async function loadContentList(): Promise<void> {
@@ -177,6 +192,49 @@ export function AdminApp() {
     } finally {
       setQuotesLoading(false)
     }
+  }
+
+  async function loadTranslations(): Promise<void> {
+    setTranslationsLoading(true)
+    setTranslationsLoadError('')
+    setTranslationsPublishError('')
+    try {
+      const data = await fetchTranslations()
+      setTranslations(data)
+      setTranslationsDraft(data.strings)
+    } catch (error) {
+      setTranslationsLoadError(error instanceof Error ? error.message : 'Failed to load translations.')
+    } finally {
+      setTranslationsLoading(false)
+    }
+  }
+
+  const handleTranslationChange = useCallback((key: string, entry: TranslationEntry) => {
+    setTranslationsDraft((draft) => ({ ...draft, [key]: entry }))
+  }, [])
+
+  async function handlePublishTranslations(): Promise<void> {
+    if (!translations) return
+    setPublishingTranslations(true)
+    setTranslationsPublishError('')
+    try {
+      const saved = await publishTranslations(translationsDraft, translations.remoteVersion)
+      setTranslations(saved)
+      setTranslationsDraft(saved.strings)
+    } catch (error) {
+      setTranslationsPublishError(error instanceof Error ? error.message : 'Failed to publish translations.')
+    } finally {
+      setPublishingTranslations(false)
+    }
+  }
+
+  function refreshAll() {
+    if (changedTranslations > 0 && !confirm(`Refresh and discard ${changedTranslations} unsaved translation change(s)?`)) return
+    void loadRemoteConfig()
+    void loadMenuSettings()
+    void loadNotifSettings()
+    void loadQuotes()
+    void loadTranslations()
   }
 
   async function loadNotifSettings(): Promise<void> {
@@ -335,11 +393,11 @@ export function AdminApp() {
               Last Config Update: {formatTimestampLabel(remoteConfig.updatedAt)} | 
               Last Menu Update: {formatTimestampLabel(menuSettings.updatedAt)}
             </span>
-            {(dirtyRemoteConfig || dirtyMenu || dirtyNotif || dirtyQuotes) && <span className="badge accent">Unsaved changes</span>}
+            {(dirtyRemoteConfig || dirtyMenu || dirtyNotif || dirtyQuotes || changedTranslations > 0) && <span className="badge accent">Unsaved changes</span>}
           </div>
         </div>
         <div className="row" style={{ gap: '12px', flexWrap: 'wrap' }}>
-          <button className="secondary" onClick={() => { void loadRemoteConfig(); void loadMenuSettings(); void loadNotifSettings(); void loadQuotes() }} disabled={remoteConfigLoading || menuLoading || notifLoading || quotesLoading || publishing}>
+          <button className="secondary" onClick={refreshAll} disabled={remoteConfigLoading || menuLoading || notifLoading || quotesLoading || translationsLoading || publishing || publishingTranslations}>
             Refresh
           </button>
           <button onClick={() => void publishChanges()} disabled={(!dirtyRemoteConfig && !dirtyMenu && !dirtyNotif && !dirtyQuotes) || publishing || remoteConfigLoading || menuLoading || notifLoading || quotesLoading}>
@@ -379,6 +437,12 @@ export function AdminApp() {
             onClick={() => setSection('quotes')}
           >
             Quotes
+          </button>
+          <button
+            className={section === 'translations' ? '' : 'secondary'}
+            onClick={() => setSection('translations')}
+          >
+            Translations
           </button>
           <button
             className={section === 'support' ? '' : 'secondary'}
@@ -498,6 +562,25 @@ export function AdminApp() {
                   saving={publishing}
                   dirty={dirtyQuotes}
                   lastPublishedLabel={formatTimestampLabel(quotesConfig.updatedAt)}
+                />
+              )}
+            </div>
+          )}
+          {section === 'translations' && (
+            <div className="stack">
+              {translationsLoadError && <div className="card error-text">{translationsLoadError}</div>}
+              {translationsPublishError && <div className="card error-text">{translationsPublishError}</div>}
+              {translationsLoading ? (
+                <div className="card empty-state">Loading translations…</div>
+              ) : translations && (
+                <TranslationsEditor
+                  loaded={translations}
+                  draft={translationsDraft}
+                  onChangeEntry={handleTranslationChange}
+                  onPublish={() => void handlePublishTranslations()}
+                  publishing={publishingTranslations}
+                  publishBlocked={translationsLoadError !== ''}
+                  lastPublishedLabel={formatTimestampLabel(translations.updatedAt)}
                 />
               )}
             </div>

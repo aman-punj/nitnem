@@ -7,6 +7,7 @@ import 'package:nitnem/core/design_system/tokens/radius.dart';
 import 'package:nitnem/core/design_system/tokens/spacing.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/focus_transcript_line.dart';
+import 'package:nitnem/core/design_system/widgets/offline_notice.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_loader.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_mode_toggle.dart';
@@ -15,6 +16,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import '../controllers/prayer_controller.dart';
 import '../models/content_item.dart';
 import '../services/local_content_service.dart';
+import '../services/localization_service.dart';
 import '../services/transcript_sync_engine.dart';
 import '../services/transcript_sync_service.dart';
 
@@ -97,17 +99,23 @@ class _PrayerPageState extends State<PrayerPage> {
   void didUpdateWidget(covariant PrayerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     final newTag = widget.contentItem?.id ?? widget.title;
-    if (newTag != _controllerTag) {
+    final isNewPrayer = newTag != _controllerTag;
+    if (isNewPrayer) {
       controller.setPageMounted(false);
       controller = _resolveController();
       controller.setPageMounted(true);
     }
-    if (oldWidget.title != widget.title ||
+    if (isNewPrayer ||
         oldWidget.audioPath != widget.audioPath ||
         oldWidget.transcriptPath != widget.transcriptPath ||
         oldWidget.currentLang != widget.currentLang ||
         oldWidget.contentItem?.id != widget.contentItem?.id) {
       _scheduleLoadContent();
+    } else if (oldWidget.title != widget.title) {
+      // Only the app language changed, so keep the loaded content.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) controller.prayerTitle.value = widget.title;
+      });
     }
   }
 
@@ -175,7 +183,22 @@ class _PrayerPageState extends State<PrayerPage> {
 
       body: Obx(() {
         if (controller.isLoading.value) {
-          return SacredLoader(text: controller.loadingMessage.value);
+          return SacredLoader(
+            text: controller.loadingTextKey.value.isEmpty
+                ? ''
+                : tr(controller.loadingTextKey.value),
+          );
+        }
+
+        if (controller.hasNothingToShow) {
+          final isOffline = controller.isOffline;
+          return OfflineNotice(
+            message: tr(isOffline
+                ? 'offline.download_prayer'
+                : 'player.load_failed'),
+            isOffline: isOffline,
+            onRetry: controller.retryLoad,
+          );
         }
 
         return SafeArea(
@@ -492,7 +515,9 @@ class _PrayerPageState extends State<PrayerPage> {
           size: 20,
           color: allowed ? c.primaryAccent : c.textSecondary.withValues(alpha: 0.5),
         ),
-        tooltip: allowed ? 'Plays when locked' : 'Pauses when locked',
+        tooltip: allowed
+            ? tr('player.plays_when_locked')
+            : tr('player.pauses_when_locked'),
         onPressed: miniCtrl.toggleBackgroundPlay,
         visualDensity: VisualDensity.compact,
       );
@@ -570,8 +595,8 @@ class _SyncReturnButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: isUp
-          ? 'Scroll up'
-          : 'Scroll down',
+          ? tr('player.scroll_up')
+          : tr('player.scroll_down'),
       child: Material(
         color: c.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(SacredRadius.full),
@@ -604,8 +629,10 @@ class _SyncReturnButton extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  'Sync',
+                  tr('player.sync'),
                   style: SacredTypography.labelSm.copyWith(
+                    letterSpacing:
+                        LocalizationService.languageCode == 'en' ? null : 0,
                     color: c.primaryAccent,
                     fontWeight: FontWeight.w600,
                   ),

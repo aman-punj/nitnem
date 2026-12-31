@@ -6,7 +6,9 @@ import 'package:nitnem/core/design_system/tokens/radius.dart';
 import 'package:nitnem/core/design_system/tokens/spacing.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/frosted_settings_card.dart';
+import 'package:nitnem/core/design_system/widgets/reminder_time_picker.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_bar.dart';
+import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/notification_service.dart';
 
 class NotificationsSettingsScreen extends StatefulWidget {
@@ -89,7 +91,7 @@ class _NotificationsSettingsScreenState
     final c = SacredColors.of(context);
     return Scaffold(
       backgroundColor: c.backgroundPrimary,
-      appBar: const SacredDsAppBar(title: 'Notifications'),
+      appBar: SacredDsAppBar(title: tr('reminders.title')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           SacredSpacing.marginMobile,
@@ -101,30 +103,30 @@ class _NotificationsSettingsScreenState
           if (!_notificationsEnabled)
             _PermissionBanner(
               icon: Icons.notifications_off_rounded,
-              title: 'Notifications Disabled',
+              title: tr('reminders.disabled_title'),
               body: _permPermanentlyDenied
-                  ? 'Reminders cannot be delivered. Enable notifications for Nitnem in your device settings.'
-                  : 'Allow notifications so prayer reminders and alerts are delivered on time.',
-              actionLabel:
-                  _permPermanentlyDenied ? 'Open Settings' : 'Enable Notifications',
+                  ? tr('reminders.disabled_body_settings')
+                  : tr('reminders.disabled_body'),
+              actionLabel: _permPermanentlyDenied
+                  ? tr('reminders.open_settings')
+                  : tr('reminders.enable_notifications'),
               onAction:
                   _permPermanentlyDenied ? _openAppSettings : _requestPermission,
             ),
           if (_notificationsEnabled && !_canScheduleExact)
             _PermissionBanner(
               icon: Icons.alarm_off_rounded,
-              title: 'Precise Reminders Limited',
-              body:
-                  'Exact alarm permission is needed to deliver reminders at the exact time you set.',
-              actionLabel: 'Enable Alarms',
+              title: tr('reminders.alarms_title'),
+              body: tr('reminders.alarms_body'),
+              actionLabel: tr('reminders.enable_alarms'),
               onAction: _openAlarmSettings,
             ),
           FrostedSettingsCard(
-            title: 'DAILY PRAYERS',
+            title: tr('reminders.daily_prayers'),
             children: [
               Obx(() => _NotifTile(
                     icon: Icons.wb_sunny_rounded,
-                    title: 'Japji Sahib',
+                    title: tr('reminders.japji_sahib'),
                     time: controller.morningTime.value,
                     enabled: controller.morningEnabled.value,
                     onToggle: controller.setMorningEnabled,
@@ -137,7 +139,7 @@ class _NotificationsSettingsScreenState
               _Divider(c: c),
               Obx(() => _NotifTile(
                     icon: Icons.nights_stay_rounded,
-                    title: 'Rehras Sahib',
+                    title: tr('reminders.rehras_sahib'),
                     time: controller.eveningTime.value,
                     enabled: controller.eveningEnabled.value,
                     onToggle: controller.setEveningEnabled,
@@ -150,35 +152,35 @@ class _NotificationsSettingsScreenState
             ],
           ),
           FrostedSettingsCard(
-            title: 'PUSH NOTIFICATIONS',
+            title: tr('reminders.push_notifications'),
             children: [
               Obx(() => _SimpleTile(
                     icon: Icons.menu_book_rounded,
-                    title: 'Daily Hukamnama',
-                    subtitle: 'Receive the daily Hukamnama from Harmandir Sahib',
+                    title: tr('reminders.hukamnama_title'),
+                    subtitle: tr('reminders.hukamnama_body'),
                     enabled: controller.kumnaamaEnabled.value,
                     onToggle: controller.setKumnaamaEnabled,
                   )),
               _Divider(c: c),
               Obx(() => _SimpleTile(
                     icon: Icons.campaign_rounded,
-                    title: 'Announcements',
-                    subtitle: 'Important updates and news from the team',
+                    title: tr('reminders.announcements_title'),
+                    subtitle: tr('reminders.announcements_body'),
                     enabled: controller.announcementEnabled.value,
                     onToggle: controller.setAnnouncementEnabled,
                   )),
               _Divider(c: c),
               Obx(() => _SimpleTile(
                     icon: Icons.live_tv_rounded,
-                    title: 'YouTube Live',
-                    subtitle: 'Get notified when live kirtan stream starts',
+                    title: tr('reminders.live_title'),
+                    subtitle: tr('reminders.live_body'),
                     enabled: controller.liveEnabled.value,
                     onToggle: controller.setLiveEnabled,
                   )),
             ],
           ),
           FrostedSettingsCard(
-            title: 'CUSTOM REMINDERS',
+            title: tr('reminders.custom_reminders'),
             children: [
               Obx(() {
                 final reminders = controller.customReminders;
@@ -192,7 +194,7 @@ class _NotificationsSettingsScreenState
                           vertical: SacredSpacing.base,
                         ),
                         child: Text(
-                          'No custom reminders yet',
+                          tr('reminders.custom_empty'),
                           style: SacredTypography.bodySm
                               .copyWith(color: c.textSecondary),
                         ),
@@ -243,14 +245,7 @@ class _NotificationsSettingsScreenState
     TimeOfDay current,
     Future<void> Function(TimeOfDay) onPicked,
   ) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: current,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
-        child: child!,
-      ),
-    );
+    final picked = await showReminderTimePicker(context, current);
     if (picked != null) await onPicked(picked);
   }
 }
@@ -350,7 +345,7 @@ class _NotifTile extends StatelessWidget {
   String _label(TimeOfDay t) {
     final h = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
     final m = t.minute.toString().padLeft(2, '0');
-    final p = t.period == DayPeriod.am ? 'AM' : 'PM';
+    final p = tr(t.period == DayPeriod.am ? 'date.am' : 'date.pm');
     return '$h:$m $p';
   }
 
@@ -390,7 +385,7 @@ class _NotifTile extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   child: Text.rich(
                     TextSpan(
-                      text: 'Every day at ${_label(time)}',
+                      text: tr('reminders.every_day_at', {'time': _label(time)}),
                       style: SacredTypography.bodySm.copyWith(
                         color: enabled ? c.primaryAccent : c.textSecondary,
                         fontWeight: FontWeight.w500,
@@ -529,7 +524,7 @@ class _CustomReminderTile extends StatelessWidget {
   String _label(TimeOfDay t) {
     final h = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
     final m = t.minute.toString().padLeft(2, '0');
-    final p = t.period == DayPeriod.am ? 'AM' : 'PM';
+    final p = tr(t.period == DayPeriod.am ? 'date.am' : 'date.pm');
     return '$h:$m $p';
   }
 
@@ -565,7 +560,8 @@ class _CustomReminderTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Every day at ${_label(reminder.time)}',
+                  tr('reminders.every_day_at',
+                      {'time': _label(reminder.time)}),
                   style: SacredTypography.bodySm
                       .copyWith(color: c.textSecondary),
                 ),
@@ -616,11 +612,13 @@ class _AddReminderButton extends StatelessWidget {
           children: [
             Icon(Icons.add_rounded, color: c.primaryAccent, size: 18),
             const SizedBox(width: SacredSpacing.xs),
-            Text(
-              'Add Reminder',
-              style: SacredTypography.bodyMd.copyWith(
-                color: c.primaryAccent,
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                tr('reminders.add'),
+                style: SacredTypography.bodyMd.copyWith(
+                  color: c.primaryAccent,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -654,19 +652,12 @@ class _CreateReminderSheetState extends State<_CreateReminderSheet> {
   String _label(TimeOfDay t) {
     final h = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
     final m = t.minute.toString().padLeft(2, '0');
-    final p = t.period == DayPeriod.am ? 'AM' : 'PM';
+    final p = tr(t.period == DayPeriod.am ? 'date.am' : 'date.pm');
     return '$h:$m $p';
   }
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _time,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
-        child: child!,
-      ),
-    );
+    final picked = await showReminderTimePicker(context, _time);
     if (picked != null) setState(() => _time = picked);
   }
 
@@ -714,7 +705,7 @@ class _CreateReminderSheetState extends State<_CreateReminderSheet> {
             ),
             const SizedBox(height: SacredSpacing.md),
             Text(
-              'New Reminder',
+              tr('reminders.new'),
               style: SacredTypography.headlineMd.copyWith(
                 color: c.textPrimary,
                 fontWeight: FontWeight.w700,
@@ -726,7 +717,7 @@ class _CreateReminderSheetState extends State<_CreateReminderSheet> {
               autofocus: true,
               style: SacredTypography.bodyMd.copyWith(color: c.textPrimary),
               decoration: InputDecoration(
-                hintText: 'Reminder title',
+                hintText: tr('reminders.title_hint'),
                 hintStyle: SacredTypography.bodyMd.copyWith(color: c.textSecondary),
                 filled: true,
                 fillColor: c.surfaceContainerLow,
@@ -768,10 +759,13 @@ class _CreateReminderSheetState extends State<_CreateReminderSheet> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      'tap to change',
-                      style: SacredTypography.bodySm.copyWith(color: c.textSecondary),
+                    const SizedBox(width: SacredSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        tr('reminders.tap_to_change'),
+                        textAlign: TextAlign.end,
+                        style: SacredTypography.bodySm.copyWith(color: c.textSecondary),
+                      ),
                     ),
                   ],
                 ),
@@ -791,7 +785,7 @@ class _CreateReminderSheetState extends State<_CreateReminderSheet> {
                   ),
                 ),
                 child: Text(
-                  _saving ? 'Saving…' : 'Create Reminder',
+                  _saving ? tr('reminders.saving') : tr('reminders.create'),
                   style: SacredTypography.bodyMd.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),

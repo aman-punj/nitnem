@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../models/hukamnama_model.dart';
 import '../../../screens/hukamnama_screen.dart';
+import '../../../services/localization_service.dart';
 import '../tokens/colors.dart';
 import '../tokens/typography.dart';
 
@@ -48,7 +49,7 @@ class HukamnamaSheet extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'ਹੁਕਮਨਾਮਾ ਸਾਹਿਬ',
+                          tr('common.hukamnama_sahib'),
                           style: SacredTypography.headlineMd
                               .copyWith(color: c.primary),
                         ),
@@ -57,7 +58,7 @@ class HukamnamaSheet extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          data.date,
+                          trIsoDate(data.date),
                           style: SacredTypography.bodySm
                               .copyWith(color: c.textSecondary),
                         ),
@@ -106,7 +107,7 @@ class HukamnamaSheet extends StatelessWidget {
                         Get.to(() => HukamnamaScreen(data: data));
                       },
                       icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                      label: const Text('ਪੂਰਾ ਹੁਕਮਨਾਮਾ ਪੜ੍ਹੋ'),
+                      label: Text(tr('hukamnama.read_full')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: c.primary,
                         side: BorderSide(color: c.primary),

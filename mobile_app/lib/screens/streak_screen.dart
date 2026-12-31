@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/home_controller.dart';
-import '../controllers/language_controller.dart';
 import '../controllers/streak_controller.dart';
 import '../core/design_system/tokens/colors.dart';
 import '../core/design_system/tokens/radius.dart';
 import '../core/design_system/tokens/spacing.dart';
 import '../core/design_system/tokens/typography.dart';
 import '../core/design_system/widgets/sacred_app_bar.dart';
+import '../services/localization_service.dart';
 
 class StreakScreen extends StatefulWidget {
   const StreakScreen({super.key});
@@ -19,23 +19,6 @@ class StreakScreen extends StatefulWidget {
 
 class _StreakScreenState extends State<StreakScreen> {
   late DateTime _displayedMonth;
-
-  static const _months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
-  static const _weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   @override
   void initState() {
@@ -68,9 +51,7 @@ class _StreakScreenState extends State<StreakScreen> {
   String _resolvePrayerTitle(String id) {
     if (Get.isRegistered<HomeController>()) {
       final items = Get.find<HomeController>().contentItems;
-      final lang = Get.isRegistered<LanguageController>()
-          ? Get.find<LanguageController>().currentLang.value
-          : 'en';
+      final lang = LocalizationService.languageCode;
       for (final item in items) {
         if (item.id == id) {
           final localized = item.titles.getForLanguage(lang);
@@ -93,7 +74,7 @@ class _StreakScreenState extends State<StreakScreen> {
     return Scaffold(
       backgroundColor: c.backgroundPrimary,
       appBar: SacredDsAppBar(
-        title: 'Nitnem Journey',
+        title: tr('streak.title'),
         appBarStyle: SacredTypography.headlineMd.copyWith(
           color: c.primary,
           fontWeight: FontWeight.w600,
@@ -146,7 +127,7 @@ class _StreakScreenState extends State<StreakScreen> {
                 ),
                 const SizedBox(height: SacredSpacing.sm),
                 Text(
-                  streak == 1 ? 'Day Streak' : 'Days Streak',
+                  tr(streak == 1 ? 'streak.day_streak' : 'streak.days_streak'),
                   style: SacredTypography.headlineMd.copyWith(
                     color: c.textPrimary,
                   ),
@@ -164,7 +145,9 @@ class _StreakScreenState extends State<StreakScreen> {
                       const SizedBox(width: 4),
                     ],
                     Text(
-                      isDoneToday ? 'Completed today' : 'Pending today',
+                      isDoneToday
+                          ? tr('streak.done_today')
+                          : tr('streak.pending_today'),
                       style: SacredTypography.bodySm.copyWith(
                         color: isDoneToday ? c.primaryAccent : c.textSecondary,
                       ),
@@ -181,15 +164,15 @@ class _StreakScreenState extends State<StreakScreen> {
               children: [
                 Expanded(
                   child: _StatCard(
-                    label: 'Best Streak',
-                    value: '$best ${best == 1 ? 'day' : 'days'}',
+                    label: tr('streak.best'),
+                    value: trCount('streak.days', best),
                     c: c,
                   ),
                 ),
                 const SizedBox(width: SacredSpacing.sm),
                 Expanded(
                   child: _StatCard(
-                    label: 'Total Banis',
+                    label: tr('streak.total_banis'),
                     value: '$total',
                     c: c,
                   ),
@@ -221,7 +204,7 @@ class _StreakScreenState extends State<StreakScreen> {
                       ),
                       Expanded(
                         child: Text(
-                          '${_months[_displayedMonth.month - 1]} ${_displayedMonth.year}',
+                          '${tr('date.month.${_displayedMonth.month}')} ${_displayedMonth.year}',
                           textAlign: TextAlign.center,
                           style: SacredTypography.bodyMd.copyWith(
                             color: c.primaryAccent,
@@ -243,25 +226,28 @@ class _StreakScreenState extends State<StreakScreen> {
                   ),
                   const SizedBox(height: SacredSpacing.xs),
                   Text(
-                    '$activeInMonth ${activeInMonth == 1 ? 'day' : 'days'} this month',
+                    trCount('streak.days_this_month', activeInMonth),
                     style: SacredTypography.meta.copyWith(color: c.textSecondary),
                   ),
                   const SizedBox(height: SacredSpacing.sm),
                   Row(
-                    children: _weekdays
-                        .map(
-                          (day) => Expanded(
+                    children: List.generate(
+                          7,
+                          (index) => Expanded(
                             child: Center(
                               child: Text(
-                                day,
+                                tr('date.weekday_letter.${index + 1}'),
                                 style: SacredTypography.labelSm.copyWith(
                                   color: c.textSecondary,
+                                  letterSpacing:
+                                      LocalizationService.languageCode == 'en'
+                                          ? null
+                                          : 0,
                                 ),
                               ),
                             ),
                           ),
-                        )
-                        .toList(),
+                        ),
                   ),
                   const SizedBox(height: SacredSpacing.xs),
                   _buildMonthGrid(context, c, streakCtrl, now),
@@ -283,7 +269,7 @@ class _StreakScreenState extends State<StreakScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Completed Today',
+                    tr('streak.completed_today_heading'),
                     style: SacredTypography.meta.copyWith(
                       color: c.textSecondary,
                     ),
@@ -291,7 +277,7 @@ class _StreakScreenState extends State<StreakScreen> {
                   const SizedBox(height: SacredSpacing.xs),
                   if (todayIds.isEmpty)
                     Text(
-                      'None yet',
+                      tr('streak.none_yet'),
                       style: SacredTypography.bodyMd.copyWith(
                         color: c.textSecondary,
                       ),
@@ -432,6 +418,7 @@ class _StatCard extends StatelessWidget {
         children: [
           Text(
             label,
+            textAlign: TextAlign.center,
             style: SacredTypography.meta.copyWith(color: c.textSecondary),
           ),
           const SizedBox(height: SacredSpacing.xs),

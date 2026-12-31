@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../services/localization_service.dart';
 import '../tokens/colors.dart';
 import '../tokens/motion.dart';
 import '../tokens/radius.dart';
@@ -13,14 +14,14 @@ class SacredModeToggle extends StatelessWidget {
     super.key,
     required this.isAudio,
     required this.onToggle,
-    this.audioLabel = 'LISTEN',
-    this.readLabel = 'READ',
+    this.audioLabel,
+    this.readLabel,
   });
 
   final bool isAudio;
   final VoidCallback onToggle;
-  final String audioLabel;
-  final String readLabel;
+  final String? audioLabel;
+  final String? readLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -41,8 +42,8 @@ class SacredModeToggle extends StatelessWidget {
       button: true,
       toggled: isAudio,
       label: isAudio
-          ? 'Listen mode. Double tap to switch to read mode.'
-          : 'Read mode. Double tap to switch to listen mode.',
+          ? tr('player.listen_mode_hint')
+          : tr('player.read_mode_hint'),
       child: GestureDetector(
         onTap: onToggle,
         behavior: HitTestBehavior.opaque,
@@ -81,14 +82,17 @@ class SacredModeToggle extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        isAudio ? audioLabel : readLabel,
+                        isAudio
+                            ? audioLabel ?? tr('player.listen')
+                            : readLabel ?? tr('player.read'),
                         maxLines: 1,
                         softWrap: false,
                         style: SacredTypography.labelSm.copyWith(
                           color: labelColor,
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
+                          letterSpacing:
+                              LocalizationService.languageCode == 'en' ? 0.5 : 0,
                         ),
                       ),
                     ),

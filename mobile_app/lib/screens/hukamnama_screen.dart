@@ -5,6 +5,7 @@ import '../core/design_system/tokens/colors.dart';
 import '../core/design_system/tokens/typography.dart';
 import '../core/design_system/widgets/sacred_app_bar.dart';
 import '../models/hukamnama_model.dart';
+import '../services/localization_service.dart';
 
 class HukamnamaScreen extends StatefulWidget {
   const HukamnamaScreen({super.key, required this.data});
@@ -18,11 +19,6 @@ class HukamnamaScreen extends StatefulWidget {
 class _HukamnamaScreenState extends State<HukamnamaScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
-
-  static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
 
   @override
   void initState() {
@@ -44,25 +40,33 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
     return count;
   }
 
-  List<({String label, String content})> get _tabs {
-    final tabs = <({String label, String content})>[];
-    tabs.add((label: 'ਗੁਰਬਾਣੀ', content: widget.data.gurmukhi));
+  List<({String label, String content, bool isGurbani})> get _tabs {
+    final tabs = <({String label, String content, bool isGurbani})>[];
+    tabs.add((
+      label: tr('hukamnama.tab.gurbani'),
+      content: widget.data.gurmukhi,
+      isGurbani: true,
+    ));
     if (widget.data.translationPunjabi.isNotEmpty) {
       tabs.add((
-        label: 'ਵਿਆਖਿਆ',
+        label: tr('hukamnama.tab.explanation'),
         content: widget.data.translationPunjabi,
+        isGurbani: false,
       ));
     }
     if (widget.data.translationEnglish.isNotEmpty) {
-      tabs.add((label: 'English', content: widget.data.translationEnglish));
+      tabs.add((
+        label: tr('hukamnama.tab.english'),
+        content: widget.data.translationEnglish,
+        isGurbani: false,
+      ));
     }
     return tabs;
   }
 
   String _formatDate(String isoDate) {
     try {
-      final dt = DateTime.parse(isoDate);
-      return '${dt.day} ${_months[dt.month - 1]} ${dt.year}';
+      return trDate(DateTime.parse(isoDate));
     } catch (_) {
       return isoDate;
     }
@@ -85,7 +89,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
 
     buf.writeln('ੴ ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ॥');
     buf.writeln();
-    buf.writeln('🙏 ਹੁਕਮਨਾਮਾ ਸਾਹਿਬ');
+    buf.writeln('🙏 ${tr('common.hukamnama_sahib')}');
     buf.writeln('📅 ${_formatDate(d.date)}');
     if (d.source.isNotEmpty) buf.writeln('📍 ${d.source}');
     buf.writeln();
@@ -96,7 +100,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
     if (d.translationPunjabi.isNotEmpty) {
       buf.writeln();
       buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-      buf.writeln('ਵਿਆਖਿਆ');
+      buf.writeln(tr('hukamnama.tab.explanation'));
       buf.writeln('━━━━━━━━━━━━━━━━━━━━');
       buf.writeln();
       buf.writeln(d.translationPunjabi.trim());
@@ -105,7 +109,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
     if (d.translationEnglish.isNotEmpty) {
       buf.writeln();
       buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-      buf.writeln('English Translation');
+      buf.writeln(tr('hukamnama.share.english_translation'));
       buf.writeln('━━━━━━━━━━━━━━━━━━━━');
       buf.writeln();
       buf.writeln(d.translationEnglish.trim());
@@ -113,7 +117,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
 
     buf.writeln();
     buf.writeln('─────────────────────');
-    buf.writeln('Shared via Bani Sagar 🙏');
+    buf.writeln(tr('hukamnama.share.footer'));
 
     final box = context.findRenderObject() as RenderBox?;
     final rect = box != null ? box.localToGlobal(Offset.zero) & box.size : null;
@@ -121,7 +125,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
     await SharePlus.instance.share(
       ShareParams(
         text: buf.toString(),
-        subject: 'ਹੁਕਮਨਾਮਾ ਸਾਹਿਬ — ${_formatDate(d.date)}',
+        subject: '${tr('common.hukamnama_sahib')} — ${_formatDate(d.date)}',
         sharePositionOrigin: rect,
       ),
     );
@@ -135,11 +139,15 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
     return Scaffold(
       backgroundColor: c.backgroundPrimary,
       appBar: SacredDsAppBar(
-        title: 'ਹੁਕਮਨਾਮਾ ਸਾਹਿਬ',
+        title: tr('common.hukamnama_sahib'),
+        // The default style's letter spacing breaks up Gurmukhi words.
+        appBarStyle: LocalizationService.languageCode == 'en'
+            ? null
+            : const TextStyle(fontWeight: FontWeight.w600),
         actions: [
           IconButton(
             icon: Icon(Icons.share_rounded, color: c.primary),
-            tooltip: 'Share Hukamnama',
+            tooltip: tr('hukamnama.share.tooltip'),
             onPressed: _shareHukamnama,
           ),
         ],
@@ -188,7 +196,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
               controller: _tabController,
               children: tabs.map((t) => _ContentTab(
                     content: t.content,
-                    largeFontGurmukhi: t.label == 'ਗੁਰਬਾਣੀ',
+                    largeFontGurmukhi: t.isGurbani,
                   )).toList(),
             ),
           ),
@@ -206,11 +214,13 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
                     Icon(Icons.link_rounded,
                         size: 14, color: c.textSecondary),
                     const SizedBox(width: 6),
-                    Text(
-                      'Source: Sachkhand Sri Harmandir Sahib, SGPC',
-                      style: SacredTypography.bodySm.copyWith(
-                        color: c.textSecondary,
-                        fontSize: 12,
+                    Flexible(
+                      child: Text(
+                        tr('hukamnama.source_credit'),
+                        style: SacredTypography.bodySm.copyWith(
+                          color: c.textSecondary,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ],

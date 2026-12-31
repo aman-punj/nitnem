@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,8 +12,10 @@ import 'package:nitnem/controllers/prayer_controller.dart';
 import 'package:nitnem/controllers/settings_controller.dart';
 import 'package:nitnem/core/design_system/models/theme_config.dart';
 import 'package:nitnem/core/design_system/theme/app_theme.dart';
+import 'package:nitnem/models/local_sync_metadata.dart';
 import 'package:nitnem/services/audio_playback_service.dart';
 import 'package:nitnem/services/cache_service.dart';
+import 'package:nitnem/services/local_content_service.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 import 'package:nitnem/services/transcript_sync_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,7 +54,7 @@ class _FakeCacheService extends CacheService {
 void main() {
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
 
-  test('deletes every downloaded track but keeps streak and settings',
+  test('deletes audio but keeps text, streak and settings',
       () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final docs = Directory.systemTemp.createTempSync('nitnem_cache_test');
@@ -67,19 +70,44 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync('audio');
     }
+    final text = File('${docs.path}/prayers/japji/latest/transcript_pa.json')
+      ..writeAsStringSync('[]');
     SharedPreferences.setMockInitialValues({
       'nitnem_streak_data': '{"currentStreak":7}',
       'keep_awake': false,
       'content_catalog': '[]',
-      'sync_metadata_japji': '{}',
+      'sync_metadata_japji': jsonEncode(LocalSyncMetadata(
+        contentId: 'japji',
+        activeTrackId: 'latest',
+        audioVersion: 3,
+        audioLocalPath: '${docs.path}/prayers/japji/latest/audio.mp3',
+        transcriptVersions: const {'pa': 2},
+        transcriptLocalPaths: {'pa': text.path},
+      ).toMap()),
+      'sync_metadata_audio_only': '{"content_id":"audio_only"}',
     });
     await SharedPrefsService.resetForTest();
 
     await CacheService().clearPrayerPlaybackCache();
 
-    expect(Directory('${docs.path}/prayers').existsSync(), isFalse);
-    expect(SharedPrefsService.instance.getKeys(),
-        {'nitnem_streak_data', 'keep_awake', 'content_catalog'});
+    final files = Directory('${docs.path}/prayers')
+        .listSync(recursive: true)
+        .whereType<File>();
+    expect(files.map((f) => f.path), [text.path]);
+    expect(await CacheService().getStorageUsage(), '0.0 MB');
+    final synced = LocalContentService(SharedPrefsService.instance)
+        .getSyncMetadata('japji')!;
+    expect(synced.transcriptPathFor('pa'), text.path);
+    expect(synced.audioLocalPath, isNull);
+    // Out of date, so the next sync downloads both again.
+    expect(synced.audioVersion, 0);
+    expect(synced.transcriptVersions, isEmpty);
+    expect(SharedPrefsService.instance.getKeys(), {
+      'nitnem_streak_data',
+      'keep_awake',
+      'content_catalog',
+      'sync_metadata_japji',
+    });
     expect(SharedPrefsService.instance.getString('nitnem_streak_data'),
         '{"currentStreak":7}');
   });
@@ -133,7 +161,7 @@ void main() {
       await clear(tester);
       expect(Get.find<MiniPlayerController>().navArgs, isNull);
       expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.text('Prayer downloads cleared. Your streak is safe.'),
+      expect(find.text('Audio cleared. Prayer text and your streak are safe.'),
           findsOneWidget);
       expect(Get.isSnackbarOpen, isFalse);
     });
