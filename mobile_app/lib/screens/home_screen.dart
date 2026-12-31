@@ -21,6 +21,7 @@ import 'package:nitnem/core/design_system/widgets/sacred_home_hero.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_update_sheet.dart';
 import 'package:nitnem/core/utils/app_route_observer.dart';
 import 'package:nitnem/models/hukamnama_model.dart';
+import 'package:nitnem/screens/calendar_screen.dart';
 import 'package:nitnem/screens/hukamnama_screen.dart';
 import 'package:nitnem/screens/listing_screen.dart';
 import 'package:nitnem/screens/streak_screen.dart';
@@ -32,6 +33,55 @@ import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/notification_service.dart';
 import 'package:nitnem/services/share_service.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
+
+/// Cold-start routing action derived from the initial FCM message (if any).
+enum ColdStartAction { openCalendarFirst, normal }
+
+/// Decides cold-start ordering from [initialMessage].
+/// Only a calendar tap jumps ahead of daily Hukamnama and startup sheets.
+@visibleForTesting
+ColdStartAction resolveColdStartAction(RemoteMessage? initialMessage) {
+  if (initialMessage == null) return ColdStartAction.normal;
+  return resolveNotificationTapTarget(data: initialMessage.data) ==
+          NotificationTapTarget.calendar
+      ? ColdStartAction.openCalendarFirst
+      : ColdStartAction.normal;
+}
+
+/// Awaits [future] with a short [timeout] so startup is never blocked, while
+/// forwarding any message that arrives after the timeout to [onLateMessage].
+@visibleForTesting
+Future<RemoteMessage?> awaitInitialMessageOnce(
+  Future<RemoteMessage?> future, {
+  Duration timeout = const Duration(seconds: 2),
+  void Function(RemoteMessage message)? onLateMessage,
+}) {
+  final completer = Completer<RemoteMessage?>();
+  var timedOut = false;
+
+  final timer = Timer(timeout, () {
+    timedOut = true;
+    if (!completer.isCompleted) completer.complete(null);
+  });
+
+  future.then(
+    (message) {
+      timer.cancel();
+      if (!timedOut) {
+        if (!completer.isCompleted) completer.complete(message);
+      } else if (message != null) {
+        onLateMessage?.call(message);
+      }
+    },
+    onError: (Object error) {
+      timer.cancel();
+      debugPrint('getInitialMessage failed: $error');
+      if (!completer.isCompleted) completer.complete(null);
+    },
+  );
+
+  return completer.future;
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -75,22 +125,42 @@ class _HomeScreenState extends State<HomeScreen>
       );
     }
 
-    // Route notification taps (local notifications with hukamnama payload)
-    Get.find<NotificationService>().onHukamnamaTap = _openHukamnamaDetail;
+    // Route notification taps (local notifications with hukamnama/calendar payload)
+    final notifSvc = Get.find<NotificationService>();
+    notifSvc.onHukamnamaTap = _openHukamnamaDetail;
+    notifSvc.onCalendarTap = openCalendarScreen;
+
+    // Read getInitialMessage() once before the startup sequence starts.
+    // Future.sync: without Firebase, `instance` throws, which must not break
+    // this screen.
+    final initialMsgFuture = awaitInitialMessageOnce(
+      Future.sync(() => FirebaseMessaging.instance.getInitialMessage()),
+      onLateMessage: (lateMsg) {
+        if (mounted) _handleFcmTap(lateMsg);
+      },
+    );
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // Wait for the splash screen's 800ms fade transition to complete
-      await Future.delayed(const Duration(milliseconds: 1000));
-      await _runStartupSequence();
+      final results = await Future.wait([
+        Future<void>.delayed(const Duration(milliseconds: 1000)),
+        initialMsgFuture,
+      ]);
+      final initialMsg = results[1] as RemoteMessage?;
+      final coldStartAction = resolveColdStartAction(initialMsg);
+
+      await _runStartupSequence(
+        openCalendarFirst: coldStartAction == ColdStartAction.openCalendarFirst,
+      );
 
       // Widget cold-start (app launched by tapping the home widget)
       final widgetUri = await HomeWidget.initiallyLaunchedFromHomeWidget();
       if (widgetUri != null) _openHukamnamaDetail();
 
-      // FCM terminated-start (app opened by tapping a push notification)
-      final initialMsg =
-          await FirebaseMessaging.instance.getInitialMessage();
-      if (initialMsg != null) _openHukamnamaDetail();
+      // Non-calendar FCM terminated-start keeps the exact existing order.
+      if (coldStartAction == ColdStartAction.normal && initialMsg != null) {
+        _handleFcmTap(initialMsg);
+      }
     });
 
     // Widget warm-start (widget tapped while app is running)
@@ -99,9 +169,7 @@ class _HomeScreenState extends State<HomeScreen>
     });
 
     // FCM background-start (notification tapped while app is in background)
-    _fcmOpenedSub = FirebaseMessaging.onMessageOpenedApp.listen((_) {
-      _openHukamnamaDetail();
-    });
+    _fcmOpenedSub = FirebaseMessaging.onMessageOpenedApp.listen(_handleFcmTap);
   }
 
   void _scheduleBandTimer() {
@@ -163,8 +231,19 @@ class _HomeScreenState extends State<HomeScreen>
     WidgetsBinding.instance.removeObserver(this);
     _widgetClickSub?.cancel();
     _fcmOpenedSub?.cancel();
-    Get.find<NotificationService>().onHukamnamaTap = null;
+    final notifSvc = Get.find<NotificationService>();
+    notifSvc.onHukamnamaTap = null;
+    notifSvc.onCalendarTap = null;
     super.dispose();
+  }
+
+  void _handleFcmTap(RemoteMessage message) {
+    final target = resolveNotificationTapTarget(data: message.data);
+    if (target == NotificationTapTarget.calendar) {
+      openCalendarScreen();
+    } else if (target == NotificationTapTarget.hukamnama) {
+      _openHukamnamaDetail();
+    }
   }
 
   void _openHukamnamaDetail() {
@@ -179,13 +258,17 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  Future<void> _runStartupSequence() async {
+  Future<void> _runStartupSequence({bool openCalendarFirst = false}) async {
     if (!mounted) return;
     if (!Get.find<LanguageController>().hasChosenLanguage) {
       await showLanguageChoiceSheet(context);
     }
     if (!mounted) return;
-    await _maybeOpenHukamnamaScreen();
+    if (openCalendarFirst) {
+      await openCalendarScreen();
+    } else {
+      await _maybeOpenHukamnamaScreen();
+    }
     if (!mounted) return;
     await _maybeShowPermissionSheet();
     if (!mounted) return;

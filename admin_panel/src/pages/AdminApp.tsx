@@ -41,11 +41,21 @@ import { DEFAULT_NOTIFICATION_SETTINGS, type NotificationSettings } from '../lib
 import { NotificationsEditor } from '../components/admin/NotificationsEditor'
 import { fetchQuotes, saveQuotes, type QuotesConfig } from '../lib/quotesService'
 import { QuotesEditor } from '../components/admin/QuotesEditor'
+import {
+  emptyCalendar,
+  fetchCalendar,
+  saveCalendar,
+  validateCalendar,
+  type CalendarConfig,
+} from '../lib/calendarService'
+import { CalendarEditor } from '../components/admin/CalendarEditor'
 import { countChanged, type TranslationEntry, type TranslationStrings } from '../lib/translations'
 import { fetchTranslations, publishTranslations, type LoadedTranslations } from '../lib/translationsService'
 import { TranslationsEditor } from '../components/admin/TranslationsEditor'
 
-type AdminSection = 'config' | 'content' | 'menu' | 'notifications' | 'quotes' | 'translations' | 'support'
+type AdminSection = 'config' | 'content' | 'menu' | 'notifications' | 'quotes' | 'calendar' | 'translations' | 'support'
+
+const OPEN_FORM_CALENDAR_ERROR = 'Calendar will not be published: save or cancel the open event first.'
 
 function SortableItem({ item, onEdit, onDelete }: { item: ContentItem; onEdit: () => void; onDelete: () => void }) {
   const {
@@ -107,6 +117,33 @@ export function AdminApp() {
   const [quotesError, setQuotesError] = useState('')
   const [dirtyQuotes, setDirtyQuotes] = useState(false)
 
+  const [calendarConfig, setCalendarConfig] = useState<CalendarConfig>(() => emptyCalendar())
+  const [calendarLoaded, setCalendarLoaded] = useState(false)
+  const [calendarLoadEpoch, setCalendarLoadEpoch] = useState(0)
+  const [calendarLoading, setCalendarLoading] = useState(false)
+  const [calendarError, setCalendarError] = useState('')
+  const [dirtyCalendar, setDirtyCalendar] = useState(false)
+  const [calendarFormOpen, setCalendarFormOpen] = useState(false)
+  const calendarValidationErrors = useMemo(
+    () => (calendarLoaded && dirtyCalendar ? validateCalendar(calendarConfig) : []),
+    [calendarConfig, calendarLoaded, dirtyCalendar],
+  )
+  const calendarBlockedReason = useMemo(() => {
+    if (calendarFormOpen) {
+      return OPEN_FORM_CALENDAR_ERROR
+    }
+    if (!dirtyCalendar) return null
+    if (!calendarLoaded) {
+      return 'Calendar was not published: load failed. Retry in Calendar.'
+    }
+    if (calendarValidationErrors.length > 0) {
+      return `Calendar will not be published: ${calendarValidationErrors.length} error${calendarValidationErrors.length === 1 ? '' : 's'} — fix in Calendar.`
+    }
+    return null
+  }, [calendarFormOpen, dirtyCalendar, calendarLoaded, calendarValidationErrors])
+  const calendarPublishable = dirtyCalendar && calendarLoaded && !calendarFormOpen && calendarValidationErrors.length === 0
+  const otherDirty = dirtyRemoteConfig || dirtyMenu || dirtyNotif || dirtyQuotes
+
   const [translations, setTranslations] = useState<LoadedTranslations | null>(null)
   const [translationsDraft, setTranslationsDraft] = useState<TranslationStrings>({})
   const [translationsLoading, setTranslationsLoading] = useState(false)
@@ -150,6 +187,7 @@ export function AdminApp() {
     void loadMenuSettings()
     void loadNotifSettings()
     void loadQuotes()
+    void loadCalendar()
     void loadTranslations()
   }, [])
 
@@ -194,6 +232,57 @@ export function AdminApp() {
     }
   }
 
+  async function loadCalendar(): Promise<void> {
+    setCalendarLoading(true)
+    setCalendarLoaded(false)
+    setCalendarError('')
+    try {
+      const data = await fetchCalendar()
+      setCalendarConfig(data)
+      setDirtyCalendar(false)
+      setCalendarFormOpen(false)
+      setCalendarLoadEpoch((n) => n + 1)
+      setCalendarLoaded(true)
+    } catch (error) {
+      setCalendarError(error instanceof Error ? error.message : 'Failed to load calendar.')
+      setCalendarLoaded(false)
+    } finally {
+      setCalendarLoading(false)
+    }
+  }
+
+  function handleRetryCalendar() {
+    if ((dirtyCalendar || calendarFormOpen) && !confirm('Retry loading the calendar and discard unsaved calendar changes?')) {
+      return
+    }
+    void loadCalendar()
+  }
+
+  const handleCalendarChange = useCallback((next: CalendarConfig) => {
+    setCalendarConfig(next)
+    setDirtyCalendar(true)
+    setCalendarError('')
+  }, [])
+
+  const handleCalendarFormOpenChange = useCallback((open: boolean) => {
+    setCalendarFormOpen(open)
+    if (!open) {
+      setCalendarError((prev) => (prev === OPEN_FORM_CALENDAR_ERROR ? '' : prev))
+    }
+  }, [])
+
+  function selectSection(next: AdminSection) {
+    if (
+      section === 'calendar' &&
+      next !== 'calendar' &&
+      calendarFormOpen &&
+      !confirm('Discard the open calendar event form and leave Calendar?')
+    ) {
+      return
+    }
+    setSection(next)
+  }
+
   async function loadTranslations(): Promise<void> {
     setTranslationsLoading(true)
     setTranslationsLoadError('')
@@ -229,11 +318,15 @@ export function AdminApp() {
   }
 
   function refreshAll() {
-    if (changedTranslations > 0 && !confirm(`Refresh and discard ${changedTranslations} unsaved translation change(s)?`)) return
+    const warnings: string[] = []
+    if (changedTranslations > 0) warnings.push(`${changedTranslations} unsaved translation change(s)`)
+    if (dirtyCalendar || calendarFormOpen) warnings.push('unsaved calendar change(s)')
+    if (warnings.length > 0 && !confirm(`Refresh and discard ${warnings.join(' and ')}?`)) return
     void loadRemoteConfig()
     void loadMenuSettings()
     void loadNotifSettings()
     void loadQuotes()
+    void loadCalendar()
     void loadTranslations()
   }
 
@@ -266,7 +359,16 @@ export function AdminApp() {
   }
 
   async function publishChanges(): Promise<void> {
+    const canPublishCalendar = calendarPublishable
+    const skipCalendarReason = dirtyCalendar ? calendarBlockedReason : null
+
+    if (!otherDirty && !canPublishCalendar) {
+      if (skipCalendarReason) setCalendarError(skipCalendarReason)
+      return
+    }
+
     setPublishing(true)
+    if (canPublishCalendar) setCalendarError('')
     try {
       if (dirtyRemoteConfig) {
         const saved = await saveRemoteConfig(remoteConfig)
@@ -291,9 +393,22 @@ export function AdminApp() {
     } catch (error) {
       console.error('Failed to publish changes:', error)
       setRemoteConfigError(error instanceof Error ? error.message : 'Failed to publish changes.')
-    } finally {
       setPublishing(false)
+      return
     }
+    if (canPublishCalendar) {
+      try {
+        const saved = await saveCalendar(calendarConfig)
+        setCalendarConfig(saved)
+        setDirtyCalendar(false)
+      } catch (error) {
+        console.error('Failed to publish calendar:', error)
+        setCalendarError(error instanceof Error ? error.message : 'Failed to publish calendar.')
+      }
+    } else if (skipCalendarReason) {
+      setCalendarError(skipCalendarReason)
+    }
+    setPublishing(false)
   }
 
   function handleRemoteConfigChange(nextConfig: RemoteConfig) {
@@ -393,14 +508,19 @@ export function AdminApp() {
               Last Config Update: {formatTimestampLabel(remoteConfig.updatedAt)} | 
               Last Menu Update: {formatTimestampLabel(menuSettings.updatedAt)}
             </span>
-            {(dirtyRemoteConfig || dirtyMenu || dirtyNotif || dirtyQuotes || changedTranslations > 0) && <span className="badge accent">Unsaved changes</span>}
+            {(otherDirty || dirtyCalendar || calendarFormOpen || changedTranslations > 0) && <span className="badge accent">Unsaved changes</span>}
+            {(calendarBlockedReason || calendarError) && (
+              <span className="error-text" style={{ marginTop: 0 }}>
+                {calendarBlockedReason ?? calendarError}
+              </span>
+            )}
           </div>
         </div>
         <div className="row" style={{ gap: '12px', flexWrap: 'wrap' }}>
-          <button className="secondary" onClick={refreshAll} disabled={remoteConfigLoading || menuLoading || notifLoading || quotesLoading || translationsLoading || publishing || publishingTranslations}>
+          <button className="secondary" onClick={refreshAll} disabled={remoteConfigLoading || menuLoading || notifLoading || quotesLoading || calendarLoading || translationsLoading || publishing || publishingTranslations}>
             Refresh
           </button>
-          <button onClick={() => void publishChanges()} disabled={(!dirtyRemoteConfig && !dirtyMenu && !dirtyNotif && !dirtyQuotes) || publishing || remoteConfigLoading || menuLoading || notifLoading || quotesLoading}>
+          <button onClick={() => void publishChanges()} disabled={(!otherDirty && !calendarPublishable) || publishing || remoteConfigLoading || menuLoading || notifLoading || quotesLoading || calendarLoading}>
             {publishing ? 'Publishing...' : 'Publish Changes'}
           </button>
         </div>
@@ -410,43 +530,49 @@ export function AdminApp() {
         <aside className="admin-sidebar card">
           <button
             className={section === 'config' ? '' : 'secondary'}
-            onClick={() => setSection('config')}
+            onClick={() => selectSection('config')}
           >
             App Config
           </button>
           <button
             className={section === 'content' ? '' : 'secondary'}
-            onClick={() => setSection('content')}
+            onClick={() => selectSection('content')}
           >
             Content
           </button>
           <button
             className={section === 'menu' ? '' : 'secondary'}
-            onClick={() => setSection('menu')}
+            onClick={() => selectSection('menu')}
           >
             Menu
           </button>
           <button
             className={section === 'notifications' ? '' : 'secondary'}
-            onClick={() => setSection('notifications')}
+            onClick={() => selectSection('notifications')}
           >
             Notifications
           </button>
           <button
             className={section === 'quotes' ? '' : 'secondary'}
-            onClick={() => setSection('quotes')}
+            onClick={() => selectSection('quotes')}
           >
             Quotes
           </button>
           <button
+            className={section === 'calendar' ? '' : 'secondary'}
+            onClick={() => selectSection('calendar')}
+          >
+            Calendar
+          </button>
+          <button
             className={section === 'translations' ? '' : 'secondary'}
-            onClick={() => setSection('translations')}
+            onClick={() => selectSection('translations')}
           >
             Translations
           </button>
           <button
             className={section === 'support' ? '' : 'secondary'}
-            onClick={() => setSection('support')}
+            onClick={() => selectSection('support')}
           >
             Support
           </button>
@@ -563,6 +689,37 @@ export function AdminApp() {
                   dirty={dirtyQuotes}
                   lastPublishedLabel={formatTimestampLabel(quotesConfig.updatedAt)}
                 />
+              )}
+            </div>
+          )}
+          {section === 'calendar' && (
+            <div className="stack">
+              {calendarLoading ? (
+                <div className="card empty-state">Loading calendar…</div>
+              ) : !calendarLoaded ? (
+                <div className="card stack" style={{ gap: '12px' }}>
+                  <div className="error-text" style={{ marginTop: 0 }}>
+                    {calendarError || 'Calendar could not be loaded.'}
+                  </div>
+                  <div className="row">
+                    <button className="secondary" onClick={handleRetryCalendar}>
+                      Retry
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {calendarError && <div className="card error-text">{calendarError}</div>}
+                  <CalendarEditor
+                    key={calendarLoadEpoch}
+                    config={calendarConfig}
+                    onChange={handleCalendarChange}
+                    onFormOpenChange={handleCalendarFormOpenChange}
+                    saving={publishing}
+                    dirty={dirtyCalendar}
+                    lastPublishedLabel={formatTimestampLabel(calendarConfig.updatedAt)}
+                  />
+                </>
               )}
             </div>
           )}

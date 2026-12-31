@@ -77,12 +77,14 @@ class _ShabadsListingScreenState extends State<ShabadsListingScreen> {
 
         final activeArtist =
             artists.contains(_selectedArtist) ? _selectedArtist : null;
+        final queueShabads = activeArtist == null
+            ? allShabads
+            : allShabads
+                .where((item) => item.artist?.trim() == activeArtist)
+                .toList();
         final q = _query.trim().toLowerCase();
 
-        final filtered = allShabads.where((item) {
-          if (activeArtist != null && item.artist?.trim() != activeArtist) {
-            return false;
-          }
+        final filtered = queueShabads.where((item) {
           if (q.isEmpty) return true;
           return item.titles.en.toLowerCase().contains(q) ||
               item.titles.pa.toLowerCase().contains(q) ||
@@ -161,7 +163,7 @@ class _ShabadsListingScreenState extends State<ShabadsListingScreen> {
                           isPlaying: isPlayingThis,
                           onTap: () {
                             Navigator.of(context).pop();
-                            homeCtrl.onContentTap(item);
+                            homeCtrl.onContentTap(item, queue: queueShabads);
                           },
                         );
                       },

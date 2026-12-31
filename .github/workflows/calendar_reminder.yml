@@ -1,0 +1,84 @@
+name: Calendar Reminder
+
+on:
+  # GitHub Actions schedules run in UTC (IST = UTC + 05:30).
+  # The backend only sends live reminders between 17:00 and 23:00 IST.
+  schedule:
+    - cron: '30 12 * * *' # 18:00 IST
+
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Show what would be sent without sending'
+        required: false
+        type: boolean
+        default: true
+      test:
+        description: 'Use the calendar_test topic only'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: calendar-reminder
+  cancel-in-progress: false
+
+jobs:
+  send-calendar-reminder:
+    name: Wake Backend & Send Calendar Reminder
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger calendar reminder on backend
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          SYNC_API_KEY: ${{ secrets.SYNC_API_KEY }}
+          # Scheduled runs are live; manual runs are dry unless dry_run is unticked.
+          DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || github.event.inputs.dry_run || 'true' }}
+          TEST_MODE: ${{ github.event.inputs.test || 'false' }}
+        run: |
+          BASE_URL="${BACKEND_URL%/}"
+          PAYLOAD=$(python3 -c 'import json, os; print(json.dumps({"dryRun": os.environ.get("DRY_RUN") != "false", "test": os.environ.get("TEST_MODE") == "true"}))')
+
+          # Render free tier may be asleep — allow up to 3 min for a cold start.
+          MAX_ATTEMPTS=3
+          ATTEMPT=0
+          SUCCESS=false
+
+          while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+            ATTEMPT=$((ATTEMPT + 1))
+            echo "=== Attempt $ATTEMPT of $MAX_ATTEMPTS ==="
+
+            rm -f /tmp/response.json
+
+            # A timeout or network error must not end the script: retry instead.
+            HTTP_STATUS=$(curl --silent --output /tmp/response.json \
+              --write-out "%{http_code}" \
+              --max-time 180 \
+              -X POST \
+              -H "x-api-key: ${SYNC_API_KEY}" \
+              -H "Content-Type: application/json" \
+              -d "${PAYLOAD}" \
+              "${BASE_URL}/send-calendar-reminder") || HTTP_STATUS=000
+
+            echo "HTTP status: $HTTP_STATUS"
+            cat /tmp/response.json 2>/dev/null || true
+            echo ""
+
+            if [ "$HTTP_STATUS" = "200" ] && \
+               python3 -c "import sys, json; d=json.load(open('/tmp/response.json')); sys.exit(0 if d.get('success') else 1)"; then
+              echo "Calendar reminder succeeded."
+              SUCCESS=true
+              break
+            fi
+
+            if [ $ATTEMPT -lt $MAX_ATTEMPTS ]; then
+              echo "Attempt $ATTEMPT failed — retrying in 60s..."
+              sleep 60
+            fi
+          done
+
+          if [ "$SUCCESS" != "true" ]; then
+            echo "All $MAX_ATTEMPTS attempts failed."
+            exit 1
+          fi

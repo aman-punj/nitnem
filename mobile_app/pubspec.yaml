@@ -47,6 +47,11 @@ dependencies:
   flutter_svg: ^2.0.10+1
   connectivity_plus: ^6.0.0
 
+# Local copy with a small Android change: third_party/just_audio/PATCH.md
+dependency_overrides:
+  just_audio:
+    path: third_party/just_audio
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

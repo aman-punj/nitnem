@@ -9,6 +9,7 @@ class SharedPrefsService {
   static const _latestPatchApplied = 'last_patch_applied';
   static const _appInfo = 'app_info';
   static const _quotesCache = 'quotes_cache';
+  static const _calendarCache = 'sikh_calendar_cache';
 
   static Future<void> init() async {
     _prefs ??= await SharedPreferences.getInstance();
@@ -106,6 +107,24 @@ class SharedPrefsService {
     if (s == null || s.isEmpty) return null;
     try {
       return (json.decode(s) as List).cast<Map<String, dynamic>>();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> cacheCalendar(Map<String, dynamic> calendar) async {
+    await _prefs?.setString(_calendarCache, json.encode(calendar));
+  }
+
+  static Map<String, dynamic>? getCachedCalendar() {
+    final s = _prefs?.getString(_calendarCache);
+    if (s == null || s.isEmpty) return null;
+    try {
+      final decoded = json.decode(s);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+      return null;
     } catch (_) {
       return null;
     }

@@ -78,7 +78,10 @@ class MiniPlayerBar extends StatelessWidget {
                           _Thumbnail(url: ctrl.thumbnailUrl.value, c: c),
                           const SizedBox(width: SacredSpacing.sm),
                           Expanded(
-                            child: Column(
+                            // The bar has a fixed height for two lines.
+                            child: MediaQuery.withClampedTextScaling(
+                              maxScaleFactor: 1.15,
+                              child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.center,
                               mainAxisSize: MainAxisSize.min,
@@ -105,6 +108,7 @@ class MiniPlayerBar extends StatelessWidget {
                                   ),
                                 ),
                               ],
+                              ),
                             ),
                           ),
                           const SizedBox(width: SacredSpacing.sm),
@@ -207,7 +211,7 @@ class _PlayPauseButton extends StatelessWidget {
                 ),
               )
             : Icon(
-                ctrl.isPlaying.value
+                ctrl.showsPause
                     ? Icons.pause_rounded
                     : Icons.play_arrow_rounded,
                 color: c.onPrimary,

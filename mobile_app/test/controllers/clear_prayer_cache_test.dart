@@ -37,6 +37,12 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
   @override
   Stream<double> get speedStream => const Stream.empty();
   @override
+  Stream<int?> get currentIndexStream => const Stream.empty();
+  @override
+  Stream<PlayerException> get errorStream => const Stream.empty();
+  @override
+  int? get currentIndex => null;
+  @override
   Future<void> stop() async => stops++;
 }
 

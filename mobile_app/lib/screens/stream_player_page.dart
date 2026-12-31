@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../bindings/di.dart';
+import '../controllers/kirtan_queue_controller.dart';
 import '../controllers/mini_player_controller.dart';
 import '../core/design_system/tokens/colors.dart';
 import '../core/design_system/tokens/radius.dart';
@@ -59,7 +61,13 @@ class StreamPlayerPage extends StatefulWidget {
 class _StreamPlayerPageState extends State<StreamPlayerPage> {
   late final AudioPlaybackService _playbackService;
   Uri? _fallbackArtUri;
-  bool _isInitializing = false;
+  String? _initializingKey;
+
+  /// Counts loads, so an older one still waiting gives up.
+  int _loadCount = 0;
+
+  /// What was loaded when the slider was touched.
+  String? _draggedKey;
 
   String get _resolvedKey => widget.contentItem?.id ?? widget.audioUrl;
 
@@ -109,22 +117,50 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
   }
 
   Future<void> _loadStreamIfNeeded({bool forceReload = false}) async {
-    if (_isInitializing) return;
-    if (!forceReload && _playbackService.isLoadedFor(_resolvedKey)) {
-      return;
-    }
+    final key = _resolvedKey;
+    if (_initializingKey == key) return;
+    if (!forceReload && _playbackService.isHandling(key)) return;
 
-    _isInitializing = true;
+    _initializingKey = key;
+    final load = ++_loadCount;
+    // This State outlives a track change, so after every await widget.* may
+    // already describe another track.
+    bool superseded() => !mounted || load != _loadCount || key != _resolvedKey;
     try {
       await DependencyInjection.audioBackgroundReady;
-      if (!mounted) return;
+      if (superseded()) return;
 
       final artUri = await _resolveArtworkUri();
+      if (superseded()) return;
       final artistLabel = (widget.artist != null && widget.artist!.trim().isNotEmpty)
           ? widget.artist!.trim()
           : (widget.sourceName ?? tr(widget.isLive
                   ? 'common.live_kirtan'
                   : 'stream.gurbani_shabad'));
+
+      if (!widget.isLive && Get.isRegistered<KirtanQueueController>()) {
+        final queueCtrl = Get.find<KirtanQueueController>();
+        if (forceReload) {
+          await queueCtrl.reloadCurrentTrack(
+            fallbackItem: widget.contentItem,
+            fallbackUrl: widget.audioUrl,
+            fallbackTitle: widget.title,
+            fallbackArtist: artistLabel,
+            artUri: artUri,
+            autoPlay: widget.autoPlay,
+          );
+        } else {
+          await queueCtrl.loadCurrentQueue(
+            fallbackItem: widget.contentItem,
+            fallbackUrl: widget.audioUrl,
+            fallbackTitle: widget.title,
+            fallbackArtist: artistLabel,
+            artUri: artUri,
+            autoPlay: widget.autoPlay,
+          );
+        }
+        return;
+      }
 
       final loaded = await _playbackService.loadAudio(
         audioPath: widget.audioUrl,
@@ -136,11 +172,11 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
         isLive: widget.isLive,
       );
 
-      if (loaded && widget.autoPlay && mounted) {
+      if (loaded && !superseded() && widget.autoPlay) {
         await _playbackService.play();
       }
     } finally {
-      _isInitializing = false;
+      if (load == _loadCount) _initializingKey = null;
     }
   }
 
@@ -203,108 +239,189 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
       ),
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: GestureDetector(
-                onVerticalDragUpdate: widget.onDragUpdate,
-                onVerticalDragEnd: widget.onDragEnd,
-                onVerticalDragCancel: widget.onDragCancel,
-                behavior: HitTestBehavior.translucent,
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SacredSpacing.xl,
-                      vertical: SacredSpacing.lg,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _buildArtwork(c),
-                        const SizedBox(height: SacredSpacing.xl),
-                        if (widget.gurmukhiTitle != null &&
-                            widget.gurmukhiTitle!.isNotEmpty &&
-                            widget.gurmukhiTitle != widget.title) ...[
-                          Text(
-                            widget.gurmukhiTitle!,
-                            textAlign: TextAlign.center,
-                            style: SacredTypography.headlineMd.copyWith(
-                              color: c.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: SacredSpacing.xs),
-                        ],
-                        Text(
-                          widget.title,
-                          textAlign: TextAlign.center,
-                          style: SacredTypography.headlineMd.copyWith(
-                            color: c.textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (widget.artist != null &&
-                            widget.artist!.trim().isNotEmpty) ...[
-                          const SizedBox(height: SacredSpacing.sm),
-                          Text(
-                            widget.artist!,
-                            textAlign: TextAlign.center,
-                            style: SacredTypography.bodyMd.copyWith(
-                              color: c.textSecondary,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: SacredSpacing.lg),
-                        Obx(() {
-                          final errorKey = _playbackService.errorTextKey.value;
-                          if (errorKey == null) return const SizedBox.shrink();
-                          return Container(
-                            padding: const EdgeInsets.all(SacredSpacing.md),
-                            decoration: BoxDecoration(
-                              color: c.surfaceContainerLow,
-                              borderRadius: BorderRadius.circular(SacredRadius.md),
-                              border: Border.all(
-                                color: c.primaryAccent.withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Column(
-                              children: [
-                                Text(
-                                  tr(errorKey),
-                                  textAlign: TextAlign.center,
-                                  style: SacredTypography.bodySm.copyWith(
-                                    color: c.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: SacredSpacing.sm),
-                                TextButton.icon(
-                                  onPressed: () =>
-                                      _loadStreamIfNeeded(forceReload: true),
-                                  icon: Icon(
-                                    Icons.refresh_rounded,
-                                    color: c.primaryAccent,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    tr('stream.retry'),
-                                    style: TextStyle(color: c.primaryAccent),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                      ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Small screens and large text: drop the artwork, and let the
+            // controls scroll instead of running off the screen.
+            final compact = constraints.maxHeight < 560 ||
+                MediaQuery.textScalerOf(context).scale(10) > 12;
+            return Column(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onVerticalDragUpdate: widget.onDragUpdate,
+                    onVerticalDragEnd: widget.onDragEnd,
+                    onVerticalDragCancel: widget.onDragCancel,
+                    behavior: HitTestBehavior.translucent,
+                    child: Center(
+                      // The error message scrolls with the title, so neither
+                      // can cover the other or push Play off the screen.
+                      child: Obx(() => _buildTrackInfo(c, compact: compact)),
                     ),
                   ),
                 ),
+                // Outside every scroll view, so Retry is never hidden.
+                _buildRetry(c),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    // Leaves room for the title above.
+                    maxHeight: max(0, constraints.maxHeight - 150),
+                  ),
+                  child: SingleChildScrollView(
+                    child: _buildPlayerDeck(context, c, draggable: !compact),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrackInfo(SacredColors c, {required bool compact}) {
+    final errorKey = _playbackService.errorTextKey.value;
+    if (!compact && errorKey == null) return _buildArtworkAndTitle(c);
+    return SingleChildScrollView(
+      // A new track starts at the top of its title.
+      key: ValueKey(_resolvedKey),
+      padding: EdgeInsets.symmetric(
+        horizontal: SacredSpacing.xl,
+        vertical: errorKey != null ? SacredSpacing.sm : SacredSpacing.lg,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ..._buildTitleLines(c),
+          if (errorKey != null) ...[
+            const SizedBox(height: SacredSpacing.sm),
+            _buildError(c, errorKey),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The title and artist take the height they need; the artwork gets what is
+  /// left, shrinking or going when there is too little.
+  Widget _buildArtworkAndTitle(SacredColors c) {
+    const gap = SacredSpacing.xl;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SacredSpacing.xl,
+        vertical: SacredSpacing.lg,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: LayoutBuilder(
+                builder: (context, left) => left.maxHeight < 96 + gap
+                    ? const SizedBox.shrink()
+                    : SizedBox(
+                        height: min(188 + gap, left.maxHeight),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: gap),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: _buildArtwork(c),
+                          ),
+                        ),
+                      ),
               ),
             ),
-            _buildPlayerDeck(context, c),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+              child: SingleChildScrollView(
+                key: ValueKey(_resolvedKey),
+                child: Column(children: _buildTitleLines(c)),
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _buildTitleLines(SacredColors c) {
+    return [
+      if (widget.gurmukhiTitle != null &&
+          widget.gurmukhiTitle!.isNotEmpty &&
+          widget.gurmukhiTitle != widget.title) ...[
+        Text(
+          widget.gurmukhiTitle!,
+          textAlign: TextAlign.center,
+          style: SacredTypography.headlineMd.copyWith(
+            color: c.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: SacredSpacing.xs),
+      ],
+      Text(
+        widget.title,
+        textAlign: TextAlign.center,
+        style: SacredTypography.headlineMd.copyWith(
+          color: c.textPrimary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      if (widget.artist != null && widget.artist!.trim().isNotEmpty) ...[
+        const SizedBox(height: SacredSpacing.sm),
+        Text(
+          widget.artist!,
+          textAlign: TextAlign.center,
+          style: SacredTypography.bodyMd.copyWith(
+            color: c.textSecondary,
+          ),
+        ),
+      ],
+    ];
+  }
+
+  Widget _buildError(SacredColors c, String errorKey) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(SacredSpacing.sm),
+      decoration: BoxDecoration(
+        color: c.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(SacredRadius.md),
+        border: Border.all(
+          color: c.primaryAccent.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Text(
+        tr(errorKey),
+        textAlign: TextAlign.center,
+        style: SacredTypography.bodySm.copyWith(
+          color: c.textSecondary,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRetry(SacredColors c) {
+    return Obx(() {
+      if (_playbackService.errorTextKey.value == null) {
+        return const SizedBox.shrink();
+      }
+      return TextButton.icon(
+        onPressed: () => _playbackService.isWaitingForNetwork
+            ? _playbackService.play()
+            : _loadStreamIfNeeded(forceReload: true),
+        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+        icon: Icon(
+          Icons.refresh_rounded,
+          color: c.primaryAccent,
+          size: 18,
+        ),
+        label: Text(
+          tr('stream.retry'),
+          style: TextStyle(color: c.primaryAccent),
+        ),
+      );
+    });
   }
 
   Widget _buildHeaderBadge(SacredColors c) {
@@ -349,6 +466,7 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
   Widget _buildArtwork(SacredColors c) {
     final thumb = widget.thumbnailUrl;
     return Container(
+      key: ValueKey(thumb),
       width: 188,
       height: 188,
       decoration: BoxDecoration(
@@ -399,11 +517,16 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
     );
   }
 
-  Widget _buildPlayerDeck(BuildContext context, SacredColors c) {
+  Widget _buildPlayerDeck(
+    BuildContext context,
+    SacredColors c, {
+    required bool draggable,
+  }) {
+    // A drag on a compact deck scrolls it rather than collapsing the player.
     return GestureDetector(
-      onVerticalDragUpdate: widget.onDragUpdate,
-      onVerticalDragEnd: widget.onDragEnd,
-      onVerticalDragCancel: widget.onDragCancel,
+      onVerticalDragUpdate: draggable ? widget.onDragUpdate : null,
+      onVerticalDragEnd: draggable ? widget.onDragEnd : null,
+      onVerticalDragCancel: draggable ? widget.onDragCancel : null,
       behavior: HitTestBehavior.translucent,
       child: Container(
         clipBehavior: Clip.antiAlias,
@@ -444,50 +567,26 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
                 else
                   _buildSeekSlider(c),
                 const SizedBox(height: SacredSpacing.sm),
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (!widget.isLive) ...[
-                          IconButton(
-                            icon: Icon(
-                              Icons.replay_10_rounded,
-                              color: c.textPrimary,
-                              size: 26,
-                            ),
-                            onPressed: _playbackService.skipBackward,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          const SizedBox(width: SacredSpacing.xxl),
-                        ],
-                        Obx(() => _buildPlayPauseButton(c)),
-                        if (!widget.isLive) ...[
-                          const SizedBox(width: SacredSpacing.xxl),
-                          IconButton(
-                            icon: Icon(
-                              Icons.forward_10_rounded,
-                              color: c.textPrimary,
-                              size: 26,
-                            ),
-                            onPressed: _playbackService.skipForward,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ],
-                      ],
-                    ),
-                    Positioned(
-                      left: 0,
-                      child: _buildLockButton(c),
-                    ),
-                    if (!widget.isLive)
-                      Positioned(
-                        right: 0,
-                        child: Obx(() => _buildSpeedButton(c)),
+                if (widget.isLive)
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // Full width, so the lock sits clear of Play/Pause.
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [Obx(() => _buildPlayPauseButton(c))],
                       ),
-                  ],
-                ),
+                      Positioned(
+                        left: 0,
+                        child: _buildLockButton(c),
+                      ),
+                    ],
+                  )
+                else ...[
+                  _buildShabadTransportRow(c),
+                  const SizedBox(height: SacredSpacing.sm),
+                  _buildShabadUtilityRow(c),
+                ],
                 const SizedBox(height: SacredSpacing.xs),
               ],
             ),
@@ -563,10 +662,18 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
             min: 0,
             max: totalMs > 0 ? totalMs.toDouble() : 0.0,
             value: posMs.toDouble(),
+            onChangeStart: (_) =>
+                _draggedKey = _playbackService.currentContentKey,
             onChanged: totalMs > 0
-                ? (value) => _playbackService.seekToWithDebounce(
+                ? (value) {
+                    // A drag begun on the last track must not seek this one.
+                    if (_draggedKey != _playbackService.currentContentKey) {
+                      return;
+                    }
+                    _playbackService.seekToWithDebounce(
                       Duration(milliseconds: value.toInt()),
-                    )
+                    );
+                  }
                 : null,
           ),
           Padding(
@@ -590,44 +697,272 @@ class _StreamPlayerPageState extends State<StreamPlayerPage> {
     });
   }
 
+  Widget _buildShabadTransportRow(SacredColors c) {
+    final queueCtrl = Get.isRegistered<KirtanQueueController>()
+        ? Get.find<KirtanQueueController>()
+        : null;
+    const compactConstraints = BoxConstraints(minWidth: 40, minHeight: 40);
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        Flexible(
+          child: Semantics(
+            button: true,
+            label: tr('player.previous'),
+            child: IconButton(
+              icon: Icon(
+                Icons.skip_previous_rounded,
+                color: queueCtrl != null
+                    ? c.textPrimary
+                    : c.textSecondary.withValues(alpha: 0.35),
+                size: 28,
+              ),
+              tooltip: tr('player.previous'),
+              onPressed: queueCtrl == null
+                  ? null
+                  : () {
+                      queueCtrl.previous();
+                    },
+              constraints: compactConstraints,
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ),
+        Flexible(
+          child: Semantics(
+            button: true,
+            label: tr('player.skip_back_10'),
+            child: IconButton(
+              icon: Icon(
+                Icons.replay_10_rounded,
+                color: c.textPrimary,
+                size: 25,
+              ),
+              tooltip: tr('player.skip_back_10'),
+              onPressed: _playbackService.skipBackward,
+              constraints: compactConstraints,
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ),
+        Obx(() => _buildPlayPauseButton(c)),
+        Flexible(
+          child: Semantics(
+            button: true,
+            label: tr('player.skip_forward_10'),
+            child: IconButton(
+              icon: Icon(
+                Icons.forward_10_rounded,
+                color: c.textPrimary,
+                size: 25,
+              ),
+              tooltip: tr('player.skip_forward_10'),
+              onPressed: _playbackService.skipForward,
+              constraints: compactConstraints,
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ),
+        Flexible(
+          child: Obx(() {
+            final enabled = queueCtrl?.hasNext.value ?? false;
+            return Semantics(
+              button: true,
+              enabled: enabled,
+              label: tr('player.next'),
+              child: IconButton(
+                icon: Icon(
+                  Icons.skip_next_rounded,
+                  color: enabled
+                      ? c.textPrimary
+                      : c.textSecondary.withValues(alpha: 0.35),
+                  size: 28,
+                ),
+                tooltip: tr('player.next'),
+                onPressed: enabled
+                    ? () {
+                        queueCtrl!.next();
+                      }
+                    : null,
+                constraints: compactConstraints,
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildShabadUtilityRow(SacredColors c) {
+    final queueCtrl = Get.isRegistered<KirtanQueueController>()
+        ? Get.find<KirtanQueueController>()
+        : null;
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: SacredSpacing.base,
+      runSpacing: SacredSpacing.xs,
+      children: [
+        _buildLockButton(c),
+        if (queueCtrl != null) ...[
+          Obx(() => _buildQueueToggleChip(
+                c,
+                icon: Icons.shuffle_rounded,
+                label: tr('player.shuffle'),
+                active: queueCtrl.shuffle.value,
+                tooltip: queueCtrl.shuffle.value
+                    ? tr('player.shuffle_on')
+                    : tr('player.shuffle_off'),
+                onTap: () {
+                  queueCtrl.toggleShuffle();
+                },
+              )),
+          Obx(() => _buildQueueToggleChip(
+                c,
+                icon: Icons.playlist_play_rounded,
+                label: tr('player.autoplay'),
+                active: queueCtrl.autoPlay.value,
+                tooltip: queueCtrl.autoPlay.value
+                    ? tr('player.autoplay_on')
+                    : tr('player.autoplay_off'),
+                onTap: () {
+                  queueCtrl.toggleAutoPlay();
+                },
+              )),
+        ],
+        Obx(() => _buildSpeedButton(c)),
+      ],
+    );
+  }
+
+  Widget _buildQueueToggleChip(
+    SacredColors c, {
+    required IconData icon,
+    required String label,
+    required bool active,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    final fg = active
+        ? c.primaryAccent
+        : c.textSecondary.withValues(alpha: 0.72);
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        enabled: true,
+        toggled: active,
+        label: tooltip,
+        child: Material(
+          color: active
+              ? c.primaryAccent.withValues(alpha: 0.14)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(SacredRadius.full),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(SacredRadius.full),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SacredSpacing.sm,
+                vertical: SacredSpacing.xs + 2,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(SacredRadius.full),
+                border: Border.all(
+                  color: active
+                      ? c.primaryAccent.withValues(alpha: 0.45)
+                      : c.textSecondary.withValues(alpha: 0.25),
+                  width: 0.5,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 16, color: fg),
+                  const SizedBox(width: SacredSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SacredTypography.labelSm.copyWith(
+                        color: fg,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                        letterSpacing:
+                            LocalizationService.languageCode == 'en' ? 0.3 : 0,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPlayPauseButton(SacredColors c) {
     final buffering = _playbackService.isBuffering.value;
-    final playing = _playbackService.isPlaying.value;
-    return GestureDetector(
-      onTap: () {
-        if (!_playbackService.isLoadedFor(_resolvedKey)) {
-          _loadStreamIfNeeded(forceReload: true);
-        } else {
-          _playbackService.togglePlayback();
-        }
-      },
-      child: Container(
-        width: 60,
-        height: 60,
-        decoration: BoxDecoration(
-          color: c.primaryAccent,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: c.primaryAccent.withValues(alpha: 0.22),
-              blurRadius: 16,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: buffering
-            ? Padding(
-                padding: const EdgeInsets.all(17),
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: c.onPrimary,
+    final playing = _playbackService.isPlaying.value ||
+        _playbackService.isWaitingToResume.value;
+    final actionLabel = playing ? tr('player.pause') : tr('player.play');
+    return Semantics(
+      button: true,
+      label: actionLabel,
+      child: Tooltip(
+        message: actionLabel,
+        child: GestureDetector(
+          onTap: () {
+            if (_playbackService.isWaitingForNetwork ||
+                _playbackService.isResumePending) {
+              _playbackService.togglePlayback();
+            } else if (!_playbackService.isLoadedFor(_resolvedKey) &&
+                // Stopped from the notification: play() continues from the
+                // place shown.
+                !(_playbackService.errorTextKey.value == null &&
+                    _playbackService.isHandling(_resolvedKey))) {
+              _loadStreamIfNeeded(forceReload: true);
+            } else {
+              _playbackService.togglePlayback();
+            }
+          },
+          child: Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: c.primaryAccent,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: c.primaryAccent.withValues(alpha: 0.22),
+                  blurRadius: 16,
+                  offset: const Offset(0, 3),
                 ),
-              )
-            : Icon(
-                playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                color: c.onPrimary,
-                size: 34,
-              ),
+              ],
+            ),
+            child: buffering
+                ? Padding(
+                    padding: const EdgeInsets.all(17),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: c.onPrimary,
+                    ),
+                  )
+                : Icon(
+                    playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    color: c.onPrimary,
+                    size: 34,
+                  ),
+          ),
+        ),
       ),
     );
   }

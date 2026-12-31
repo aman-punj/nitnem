@@ -5,9 +5,11 @@ import 'package:get/get.dart';
 import 'package:nitnem/controllers/app_info_controller.dart';
 import 'package:nitnem/controllers/language_controller.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../controllers/kirtan_queue_controller.dart';
 import '../controllers/mini_player_controller.dart';
 import '../models/content_category.dart';
 import '../models/content_item.dart';
+import '../services/audio_playback_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/firebase_category_service.dart';
 import '../services/firebase_content_service.dart';
@@ -116,14 +118,71 @@ class HomeController extends GetxController {
     await _syncService.runGarbageCollection();
   }
 
-  void onContentTap(ContentItem item) async {
+  /// Builds consistent [PrayerNavArgs] for both tapping an online audio item
+  /// and auto-advancing to it inside the kirtan queue.
+  static PrayerNavArgs buildOnlineAudioNavArgs({
+    required ContentItem item,
+    required String lang,
+    bool autoPlay = true,
+  }) {
+    final title = item.titles.getForLanguage(lang);
+    return PrayerNavArgs(
+      title: title,
+      gurmukhiTitle: item.titles.pa,
+      audioPath: item.resolvedAudioUrl,
+      transcriptPath: '',
+      audioIsLocalFile: false,
+      transcriptIsLocalFile: false,
+      contentItem: item,
+      currentLang: lang,
+      isOnlineAudio: true,
+      isLiveStream: item.isLiveAudio,
+      artist: item.artist,
+      sourceName: item.sourceName,
+      autoPlay: autoPlay,
+    );
+  }
+
+  /// Keeps only enabled, non-live shabads with a non-empty audio URL (and
+  /// HTTPS outside debug mode). The tapped item is always included.
+  static List<ContentItem> filterPlayableShabadQueue(
+    ContentItem tappedItem,
+    List<ContentItem>? candidates, {
+    bool requireHttps = !kDebugMode,
+  }) {
+    bool isEligible(ContentItem item) {
+      if (!item.enabled) return false;
+      if (item.type != ContentType.shabad) return false;
+      final url = item.resolvedAudioUrl;
+      if (url.isEmpty) return false;
+      if (requireHttps && !url.startsWith('https://')) return false;
+      return true;
+    }
+
+    final source = candidates ?? const <ContentItem>[];
+    final seen = <String>{};
+    final result = <ContentItem>[];
+    for (final item in source) {
+      if (seen.contains(item.id)) continue;
+      if (item.id == tappedItem.id || isEligible(item)) {
+        seen.add(item.id);
+        result.add(item);
+      }
+    }
+    if (!seen.contains(tappedItem.id)) {
+      result.add(tappedItem);
+    }
+    return result;
+  }
+
+  void onContentTap(ContentItem item, {List<ContentItem>? queue}) async {
     if (item.type == ContentType.prayer) {
       _openPrayer(item);
     } else if (item.type == ContentType.youtube_live) {
       _openYoutube(item);
     } else if (item.type == ContentType.shabad ||
         item.type == ContentType.audio_stream) {
-      _openOnlineAudio(item);
+      _openOnlineAudio(item, queue: queue);
     }
   }
 
@@ -156,6 +215,10 @@ class HomeController extends GetxController {
     final title = item.titles.getForLanguage(lang);
     final transcriptPath = localMetadata?.transcriptPathFor(script);
 
+    if (Get.isRegistered<KirtanQueueController>()) {
+      Get.find<KirtanQueueController>().clear();
+    }
+
     final miniCtrl = Get.find<MiniPlayerController>();
     miniCtrl.setCurrentPrayer(
       title: title,
@@ -174,7 +237,7 @@ class HomeController extends GetxController {
     miniCtrl.expand();
   }
 
-  void _openOnlineAudio(ContentItem item) async {
+  void _openOnlineAudio(ContentItem item, {List<ContentItem>? queue}) async {
     final audioUrl = item.resolvedAudioUrl;
     if (audioUrl.isEmpty) {
       Get.snackbar(tr('common.unavailable'), tr('stream.url_missing'));
@@ -187,7 +250,8 @@ class HomeController extends GetxController {
     }
 
     final lang = Get.find<LanguageController>().currentLang.value;
-    final title = item.titles.getForLanguage(lang);
+    final navArgs = buildOnlineAudioNavArgs(item: item, lang: lang, autoPlay: true);
+    final title = navArgs.title;
 
     final connectivity = Get.find<ConnectivityService>();
     if (!connectivity.isConnected) {
@@ -204,25 +268,45 @@ class HomeController extends GetxController {
     );
 
     final miniCtrl = Get.find<MiniPlayerController>();
+    final playbackService = Get.isRegistered<AudioPlaybackService>()
+        ? Get.find<AudioPlaybackService>()
+        : null;
+    final queueCtrl = Get.isRegistered<KirtanQueueController>()
+        ? Get.find<KirtanQueueController>()
+        : null;
+
+    if (item.isLiveAudio) {
+      queueCtrl?.clear();
+    } else {
+      final filteredQueue = filterPlayableShabadQueue(item, queue);
+      if (playbackService != null && playbackService.isLoadedFor(item.id)) {
+        if (queueCtrl != null) {
+          await queueCtrl.updateQueueForCurrentItem(
+            filteredQueue,
+            currentItem: item,
+          );
+        }
+        miniCtrl.updateQueueTrack(
+          title: navArgs.title,
+          subtitle: navArgs.artist ?? navArgs.sourceName ?? '',
+          thumbnailUrl: item.thumbnail ?? item.iconUrl ?? '',
+          navArgs: navArgs,
+        );
+        miniCtrl.expand();
+        if (playbackService.isCompleted.value ||
+            !playbackService.isPlaying.value) {
+          await playbackService.play();
+        }
+        return;
+      }
+      queueCtrl?.prepareQueue(filteredQueue, currentItem: item);
+    }
+
     miniCtrl.setCurrentPrayer(
       title: title,
       hasAudio: true,
       thumbnailUrl: item.thumbnail ?? item.iconUrl,
-      navArgs: PrayerNavArgs(
-        title: title,
-        gurmukhiTitle: item.titles.pa,
-        audioPath: audioUrl,
-        transcriptPath: '',
-        audioIsLocalFile: false,
-        transcriptIsLocalFile: false,
-        contentItem: item,
-        currentLang: lang,
-        isOnlineAudio: true,
-        isLiveStream: item.isLiveAudio,
-        artist: item.artist,
-        sourceName: item.sourceName,
-        autoPlay: true,
-      ),
+      navArgs: navArgs,
     );
     miniCtrl.expand();
   }

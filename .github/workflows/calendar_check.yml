@@ -1,0 +1,96 @@
+name: SGPC Calendar Check
+
+on:
+  # GitHub Actions schedules run in UTC (IST = UTC + 05:30).
+  schedule:
+    - cron: '30 4 12 * *'      # 10:00 IST on the 12th of each month
+    - cron: '30 4 19,26 3 *'   # 10:00 IST on 19 and 26 March
+    - cron: '30 4 2 4 *'       # 10:00 IST on 2 April
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sgpc-calendar-check
+  cancel-in-progress: false
+
+jobs:
+  check-sgpc-calendar:
+    name: Check SGPC Official Calendar
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: python -m pip install -r scripts/calendar/requirements.txt
+
+      - name: Run SGPC calendar checker
+        id: check
+        run: |
+          set +e
+          python scripts/calendar/check_sgpc.py --out out --github-output "${GITHUB_OUTPUT}"
+          EXIT_CODE=$?
+          set -e
+          if [ ! -f out/result.json ]; then
+            RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            mkdir -p out
+            printf '## SGPC calendar check: Could not check\n\n**Reason:** Checker exited with code %s without writing `result.json`.\n\n- **Run:** %s\n' "${EXIT_CODE}" "${RUN_URL}" > out/report.md
+            printf '{"status":"Could not check","draft_path":""}\n' > out/result.json
+            echo "status=Could not check" >> "${GITHUB_OUTPUT}"
+            echo "draft_path=" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Upload report and draft artifact
+        if: always() && hashFiles('out/*') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sgpc-calendar-check
+          path: out/
+          retention-days: 30
+
+      - name: Open or update GitHub issue
+        if: steps.check.outputs.status != 'No changes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          STATUS: ${{ steps.check.outputs.status }}
+        run: |
+          python scripts/calendar/check_sgpc.py --out out --build-issue-body issue_body.md
+
+          TITLE="SGPC calendar check: ${STATUS}"
+          EXISTING_NUM=$(gh issue list \
+            --state open \
+            --app github-actions \
+            --search '"SGPC calendar check:" in:title' \
+            --json number,title \
+            --jq 'map(select(.title | startswith("SGPC calendar check:"))) | .[0].number // empty')
+          EXISTING_TITLE=$(gh issue list \
+            --state open \
+            --app github-actions \
+            --search '"SGPC calendar check:" in:title' \
+            --json number,title \
+            --jq 'map(select(.title | startswith("SGPC calendar check:"))) | .[0].title // empty')
+
+          if [ -n "${EXISTING_NUM}" ]; then
+            gh issue edit "${EXISTING_NUM}" --title "${TITLE}" --body-file issue_body.md
+            if [ "${EXISTING_TITLE}" != "${TITLE}" ]; then
+              gh issue comment "${EXISTING_NUM}" --body "Status changed to: ${STATUS}"
+            fi
+          else
+            gh issue create --title "${TITLE}" --body-file issue_body.md
+          fi
+
+      - name: Fail job when calendar could not be checked
+        if: steps.check.outputs.status == 'Could not check'
+        run: |
+          echo "SGPC calendar check returned 'Could not check'."
+          exit 1

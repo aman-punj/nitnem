@@ -177,6 +177,14 @@ class _NotificationsSettingsScreenState
                     enabled: controller.liveEnabled.value,
                     onToggle: controller.setLiveEnabled,
                   )),
+              _Divider(c: c),
+              Obx(() => _SimpleTile(
+                    icon: Icons.event_rounded,
+                    title: tr('reminders.calendar_title'),
+                    subtitle: tr('reminders.calendar_body'),
+                    enabled: controller.calendarEnabled.value,
+                    onToggle: controller.setCalendarEnabled,
+                  )),
             ],
           ),
           FrostedSettingsCard(
@@ -411,11 +419,14 @@ class _NotifTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: SacredSpacing.base),
-          Switch(
-            value: enabled,
-            onChanged: onToggle,
-            activeThumbColor: c.primaryAccent,
-            activeTrackColor: c.primaryAccent.withValues(alpha: 0.2),
+          Semantics(
+            label: title,
+            child: Switch(
+              value: enabled,
+              onChanged: onToggle,
+              activeThumbColor: c.primaryAccent,
+              activeTrackColor: c.primaryAccent.withValues(alpha: 0.2),
+            ),
           ),
         ],
       ),
@@ -479,11 +490,14 @@ class _SimpleTile extends StatelessWidget {
               ],
             ),
           ),
-          Switch(
-            value: enabled,
-            onChanged: onToggle,
-            activeThumbColor: c.primaryAccent,
-            activeTrackColor: c.primaryAccent.withValues(alpha: 0.2),
+          Semantics(
+            label: title,
+            child: Switch(
+              value: enabled,
+              onChanged: onToggle,
+              activeThumbColor: c.primaryAccent,
+              activeTrackColor: c.primaryAccent.withValues(alpha: 0.2),
+            ),
           ),
         ],
       ),
@@ -568,11 +582,14 @@ class _CustomReminderTile extends StatelessWidget {
               ],
             ),
           ),
-          Switch(
-            value: reminder.enabled,
-            onChanged: (_) => onToggle(),
-            activeThumbColor: c.primaryAccent,
-            activeTrackColor: c.primaryAccent.withValues(alpha: 0.2),
+          Semantics(
+            label: reminder.title,
+            child: Switch(
+              value: reminder.enabled,
+              onChanged: (_) => onToggle(),
+              activeThumbColor: c.primaryAccent,
+              activeTrackColor: c.primaryAccent.withValues(alpha: 0.2),
+            ),
           ),
           IconButton(
             icon: Icon(Icons.delete_outline_rounded,

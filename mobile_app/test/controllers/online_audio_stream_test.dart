@@ -42,6 +42,15 @@ class _FakeStreamAudioPlayer extends Fake implements AudioPlayer {
       _processingStateController.stream;
 
   @override
+  Stream<int?> get currentIndexStream => const Stream.empty();
+
+  @override
+  Stream<PlayerException> get errorStream => const Stream.empty();
+
+  @override
+  int? get currentIndex => null;
+
+  @override
   bool get playing => _playing;
 
   @override

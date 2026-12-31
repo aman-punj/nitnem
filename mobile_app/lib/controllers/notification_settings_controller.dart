@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:nitnem/controllers/language_controller.dart';
@@ -55,18 +56,78 @@ class CustomReminder {
       );
 }
 
+const String calendarTopicTest = 'calendar_test';
+const String calendarTopicPa = 'calendar_pa';
+const String calendarTopicEn = 'calendar_en';
+
+class CalendarTopicPlan {
+  const CalendarTopicPlan({
+    required this.subscribe,
+    required this.unsubscribe,
+  });
+
+  final List<String> subscribe;
+  final List<String> unsubscribe;
+}
+
+/// Pure decision for which calendar FCM topics a build should hold.
+///
+/// - Debug/profile builds (`!isRelease`) only ever touch `calendar_test`.
+/// - Release builds only ever touch `calendar_pa` and `calendar_en`.
+CalendarTopicPlan resolveCalendarTopics({
+  required String languageCode,
+  required bool enabled,
+  required bool isRelease,
+}) {
+  if (!isRelease) {
+    return enabled
+        ? const CalendarTopicPlan(
+            subscribe: [calendarTopicTest],
+            unsubscribe: [],
+          )
+        : const CalendarTopicPlan(
+            subscribe: [],
+            unsubscribe: [calendarTopicTest],
+          );
+  }
+
+  if (!enabled) {
+    return const CalendarTopicPlan(
+      subscribe: [],
+      unsubscribe: [calendarTopicPa, calendarTopicEn],
+    );
+  }
+
+  return languageCode == 'pa'
+      ? const CalendarTopicPlan(
+          subscribe: [calendarTopicPa],
+          unsubscribe: [calendarTopicEn],
+        )
+      : const CalendarTopicPlan(
+          subscribe: [calendarTopicEn],
+          unsubscribe: [calendarTopicPa],
+        );
+}
+
 class NotificationSettingsController extends GetxService {
   NotificationSettingsController({
     NotificationService? notificationService,
     FirebaseFirestore? firestore,
     AnalyticsService? analyticsService,
+    bool isReleaseMode = kReleaseMode,
+    String Function()? languageCodeProvider,
   })  : _svcOverride = notificationService,
         _firestoreOverride = firestore,
-        _analyticsOverride = analyticsService;
+        _analyticsOverride = analyticsService,
+        _isReleaseMode = isReleaseMode,
+        _languageCodeProvider =
+            languageCodeProvider ?? (() => LocalizationService.languageCode);
 
   final NotificationService? _svcOverride;
   final FirebaseFirestore? _firestoreOverride;
   final AnalyticsService? _analyticsOverride;
+  final bool _isReleaseMode;
+  final String Function() _languageCodeProvider;
 
   // SharedPrefs keys
   static const _kMorningEnabled = 'notif_morning_enabled';
@@ -80,6 +141,7 @@ class NotificationSettingsController extends GetxService {
   static const _kKumnaamaEnabled = 'notif_kumnama_enabled';
   static const _kAnnouncementEnabled = 'notif_announcement_enabled';
   static const _kLiveEnabled = 'notif_live_enabled';
+  static const _kCalendarEnabled = 'notif_calendar_enabled';
   static const _kCustomReminders = 'notif_custom_reminders';
   static const _kCustomIdCounter = 'notif_custom_id_counter';
 
@@ -100,7 +162,11 @@ class NotificationSettingsController extends GetxService {
   final kumnaamaEnabled = true.obs;
   final announcementEnabled = true.obs;
   final liveEnabled = true.obs;
+  final calendarEnabled = true.obs;
   final customReminders = <CustomReminder>[].obs;
+
+  Future<void>? _calendarApplyChain;
+  int _calendarApplyVersion = 0;
 
   // Server-controlled message text (not user-editable). Null until the server
   // has sent one; the app's own text is used meanwhile.
@@ -146,7 +212,10 @@ class NotificationSettingsController extends GetxService {
     _languageWorker?.dispose();
     _languageWorker = ever<String>(
       Get.find<LanguageController>().currentLang,
-      (_) => _applyLocalSchedules(),
+      (_) {
+        _applyLocalSchedules();
+        _safeRun('calendar topic', _applyCalendar);
+      },
     );
   }
 
@@ -183,6 +252,8 @@ class NotificationSettingsController extends GetxService {
         SharedPrefsService.getBool(_kAnnouncementEnabled, defaultValue: true);
     liveEnabled.value =
         SharedPrefsService.getBool(_kLiveEnabled, defaultValue: true);
+    calendarEnabled.value =
+        SharedPrefsService.getBool(_kCalendarEnabled, defaultValue: true);
     morningUserSetTime.value =
         SharedPrefsService.getBool(_kMorningUserSet, defaultValue: false);
     eveningUserSetTime.value =
@@ -299,6 +370,12 @@ class NotificationSettingsController extends GetxService {
     await _applyLive();
   }
 
+  Future<void> setCalendarEnabled(bool val) async {
+    calendarEnabled.value = val;
+    await SharedPrefsService.setBool(_kCalendarEnabled, val);
+    await _applyCalendar();
+  }
+
   /// Re-applies all schedules and FCM subscriptions with current permissions.
   /// Call this after the user grants notification permission so exact-alarm
   /// mode kicks in and all subscriptions are confirmed.
@@ -324,6 +401,7 @@ class NotificationSettingsController extends GetxService {
       _safeRun('hukamnama topic', _applyKumnama),
       _safeRun('announcement topic', _applyAnnouncement),
       _safeRun('live topic', _applyLive),
+      _safeRun('calendar topic', _applyCalendar),
     ]);
   }
 
@@ -390,6 +468,32 @@ class NotificationSettingsController extends GetxService {
     } else {
       await _svc.unsubscribeFromTopic(_fcmTopicLive);
     }
+  }
+
+  Future<void> _applyCalendar() {
+    final version = ++_calendarApplyVersion;
+    final previous = _calendarApplyChain;
+    final future = () async {
+      if (previous != null) {
+        try {
+          await previous;
+        } catch (_) {}
+      }
+      if (version != _calendarApplyVersion) return;
+      final plan = resolveCalendarTopics(
+        languageCode: _languageCodeProvider(),
+        enabled: calendarEnabled.value,
+        isRelease: _isReleaseMode,
+      );
+      for (final topic in plan.unsubscribe) {
+        await _svc.unsubscribeFromTopic(topic);
+      }
+      for (final topic in plan.subscribe) {
+        await _svc.subscribeToTopic(topic);
+      }
+    }();
+    _calendarApplyChain = future;
+    return future;
   }
 
   Future<void> _applyCustomReminder(CustomReminder r) async {
