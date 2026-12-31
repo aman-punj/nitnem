@@ -310,6 +310,14 @@
       "en": "Feedback",
       "pa": "ਸੁਝਾਅ"
     },
+    "home.all_done": {
+      "en": "Today's nitnem is complete",
+      "pa": "ਅੱਜ ਦਾ ਨਿਤਨੇਮ ਸੰਪੂਰਨ ਹੋਇਆ"
+    },
+    "home.arcade_semantics": {
+      "en": "{done} of {total} banis done today",
+      "pa": "ਅੱਜ {total} ਵਿੱਚੋਂ {done} ਬਾਣੀਆਂ ਪੂਰੀਆਂ ਹੋਈਆਂ"
+    },
     "home.loading_hukamnama": {
       "en": "Loading today's Hukamnama...",
       "pa": "ਅੱਜ ਦਾ ਹੁਕਮਨਾਮਾ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ..."
@@ -334,21 +342,61 @@
       "en": "Stay in Rhythm",
       "pa": "ਨਿਤਨੇਮ ਨਾਲ ਜੁੜੇ ਰਹੋ"
     },
+    "home.start_bani": {
+      "en": "Start {name}",
+      "pa": "{name} ਸ਼ੁਰੂ ਕਰੋ"
+    },
     "home.streak_semantics": {
       "en": "Nitnem streak: {count} days",
       "pa": "ਨਿਤਨੇਮ ਦੀ ਲਗਾਤਾਰਤਾ: {count} ਦਿਨ"
+    },
+    "home.time_for": {
+      "en": "Time for",
+      "pa": "ਹੁਣ ਸਮਾਂ ਹੈ"
     },
     "hukamnama.read_full": {
       "en": "Read full Hukamnama",
       "pa": "ਪੂਰਾ ਹੁਕਮਨਾਮਾ ਪੜ੍ਹੋ"
     },
-    "hukamnama.share.english_translation": {
-      "en": "English Translation",
-      "pa": "ਅੰਗਰੇਜ਼ੀ ਅਨੁਵਾਦ"
+    "hukamnama.share.card_hukamnama": {
+      "en": "Hukamnama",
+      "pa": "ਹੁਕਮਨਾਮਾ"
     },
-    "hukamnama.share.footer": {
-      "en": "Shared via Bani Sagar 🙏",
-      "pa": "ਬਾਣੀ ਸਾਗਰ ਰਾਹੀਂ ਸਾਂਝਾ ਕੀਤਾ ਗਿਆ 🙏"
+    "hukamnama.share.error": {
+      "en": "Could not make the image. Please try again.",
+      "pa": "ਤਸਵੀਰ ਨਹੀਂ ਬਣ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+    },
+    "hukamnama.share.hint": {
+      "en": "Tap an image to add or remove it.",
+      "pa": "ਤਸਵੀਰ ਚੁਣਨ ਜਾਂ ਹਟਾਉਣ ਲਈ ਉਸ ਨੂੰ ਦਬਾਓ।"
+    },
+    "hukamnama.share.image_colour": {
+      "en": "Image colour",
+      "pa": "ਤਸਵੀਰ ਦਾ ਰੰਗ"
+    },
+    "hukamnama.share.no_access": {
+      "en": "Please allow photo access in your phone settings to save images.",
+      "pa": "ਤਸਵੀਰਾਂ ਸੇਵ ਕਰਨ ਲਈ ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਫੋਟੋਆਂ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ।"
+    },
+    "hukamnama.share.save": {
+      "en": "Save",
+      "pa": "ਸੇਵ ਕਰੋ"
+    },
+    "hukamnama.share.saved.one": {
+      "en": "Image saved to your phone",
+      "pa": "ਤਸਵੀਰ ਫ਼ੋਨ ਵਿੱਚ ਸੇਵ ਹੋ ਗਈ"
+    },
+    "hukamnama.share.saved.other": {
+      "en": "{count} images saved to your phone",
+      "pa": "{count} ਤਸਵੀਰਾਂ ਫ਼ੋਨ ਵਿੱਚ ਸੇਵ ਹੋ ਗਈਆਂ"
+    },
+    "hukamnama.share.share_images.one": {
+      "en": "Share 1 image",
+      "pa": "1 ਤਸਵੀਰ ਸਾਂਝੀ ਕਰੋ"
+    },
+    "hukamnama.share.share_images.other": {
+      "en": "Share {count} images",
+      "pa": "{count} ਤਸਵੀਰਾਂ ਸਾਂਝੀਆਂ ਕਰੋ"
     },
     "hukamnama.share.tooltip": {
       "en": "Share Hukamnama",
@@ -794,9 +842,17 @@
       "en": "Dark",
       "pa": "ਡਾਰਕ"
     },
+    "settings.theme.green": {
+      "en": "Green",
+      "pa": "ਹਰਾ"
+    },
     "settings.theme.light": {
       "en": "Light",
       "pa": "ਲਾਈਟ"
+    },
+    "settings.theme.purple": {
+      "en": "Purple",
+      "pa": "ਜਾਮਣੀ"
     },
     "settings.title": {
       "en": "Settings",

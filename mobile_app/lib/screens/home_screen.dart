@@ -10,12 +10,14 @@ import 'package:nitnem/controllers/app_info_controller.dart';
 import 'package:nitnem/controllers/hukamnama_controller.dart';
 import 'package:nitnem/controllers/language_controller.dart';
 import 'package:nitnem/controllers/streak_controller.dart';
+import 'package:nitnem/core/design_system/theme/sacred_art.dart';
 import 'package:nitnem/core/design_system/tokens/colors.dart';
 import 'package:nitnem/core/design_system/tokens/radius.dart';
 import 'package:nitnem/core/design_system/tokens/spacing.dart';
 import 'package:nitnem/core/design_system/tokens/typography.dart';
 import 'package:nitnem/core/design_system/widgets/language_choice_sheet.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_app_sheet.dart';
+import 'package:nitnem/core/design_system/widgets/sacred_home_hero.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_update_sheet.dart';
 import 'package:nitnem/core/utils/app_route_observer.dart';
 import 'package:nitnem/models/hukamnama_model.dart';
@@ -48,6 +50,8 @@ class _HomeScreenState extends State<HomeScreen>
   StreamSubscription<RemoteMessage>? _fcmOpenedSub;
   Worker? _appConfigWorker;
   ModalRoute<void>? _subscribedRoute;
+  Timer? _bandTimer;
+  late DayBand _dayBand;
   bool _rescheduleOnResume = false;
   bool _startupSequenceDone = false;
   bool _isMinorUpdateSheetOpen = false;
@@ -57,6 +61,8 @@ class _HomeScreenState extends State<HomeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _dayBand = dayBandForTime(DateTime.now());
+    _scheduleBandTimer();
 
     if (Get.isRegistered<AppInfoController>()) {
       _appConfigWorker = ever(
@@ -98,12 +104,31 @@ class _HomeScreenState extends State<HomeScreen>
     });
   }
 
+  void _scheduleBandTimer() {
+    _bandTimer?.cancel();
+    _bandTimer = Timer(durationUntilNextBand(DateTime.now()), () {
+      if (!mounted) return;
+      _refreshDayBand();
+    });
+  }
+
+  void _refreshDayBand() {
+    final next = dayBandForTime(DateTime.now());
+    if (next != _dayBand && mounted) {
+      setState(() => _dayBand = next);
+    }
+    _scheduleBandTimer();
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _rescheduleOnResume) {
-      _rescheduleOnResume = false;
-      if (Get.isRegistered<NotificationSettingsController>()) {
-        Get.find<NotificationSettingsController>().rescheduleAll();
+    if (state == AppLifecycleState.resumed) {
+      _refreshDayBand();
+      if (_rescheduleOnResume) {
+        _rescheduleOnResume = false;
+        if (Get.isRegistered<NotificationSettingsController>()) {
+          Get.find<NotificationSettingsController>().rescheduleAll();
+        }
       }
     }
   }
@@ -130,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    _bandTimer?.cancel();
     if (_subscribedRoute != null) {
       appRouteObserver.unsubscribe(this);
     }
@@ -287,37 +313,56 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final c = SacredColors.of(context);
-    return ExpandablePlayerOverlay(
-      child: Scaffold(
-        backgroundColor: c.backgroundPrimary,
-        drawer: const SacredHomeDrawer(),
-        appBar: SacredDsAppBar(
-          title: tr('common.app_name'),
-          appBarStyle: TextStyle(
-            fontSize: 24,
-            color: c.primary,
+    final art = SacredArt.maybeOf(context);
+
+    final appBar = SacredDsAppBar(
+      title: tr('common.app_name'),
+      transparent: art != null,
+      appBarStyle: TextStyle(
+        fontSize: 24,
+        color: art != null ? c.textPrimary : c.primary,
+      ),
+      leading: Builder(
+        builder: (ctx) => IconButton(
+          icon: Icon(
+            Icons.menu_rounded,
+            color: art != null ? c.textPrimary : c.primary,
           ),
-          leading: Builder(
-            builder: (ctx) => IconButton(
-              icon: Icon(Icons.menu_rounded, color: c.primary),
-              tooltip: tr('home.open_menu'),
-              onPressed: () => Scaffold.of(ctx).openDrawer(),
+          tooltip: tr('home.open_menu'),
+          onPressed: () => Scaffold.of(ctx).openDrawer(),
+        ),
+      ),
+      actions: [
+        if (Get.isRegistered<StreakController>())
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: SacredSpacing.base),
+              child: _StreakAppBarPill(
+                onTap: () => Get.to(() => const StreakScreen()),
+              ),
             ),
           ),
-          actions: [
-            if (Get.isRegistered<StreakController>())
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: SacredSpacing.base),
-                  child: _StreakAppBarPill(
-                    onTap: () => Get.to(() => const StreakScreen()),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        body: const ListingScreen(),
+      ],
+    );
+
+    final scaffold = Scaffold(
+      backgroundColor: art != null ? Colors.transparent : c.backgroundPrimary,
+      drawer: const SacredHomeDrawer(),
+      appBar: appBar,
+      body: ListingScreen(
+        dayBand: art != null ? _dayBand : null,
       ),
+    );
+
+    return ExpandablePlayerOverlay(
+      child: art != null
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: art.pageGradientForBand(_dayBand),
+              ),
+              child: scaffold,
+            )
+          : scaffold,
     );
   }
 
@@ -334,12 +379,16 @@ class _StreakAppBarPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = SacredColors.of(context);
+    final art = SacredArt.maybeOf(context);
+    final isLight = Theme.of(context).brightness == Brightness.light;
     final streakCtrl = Get.find<StreakController>();
 
     return Obx(() {
       final streak = streakCtrl.currentStreak.value;
       final isDone = streakCtrl.isCompletedToday.value;
-      final accent = isDone ? c.primaryAccent : c.textSecondary;
+      final accent = isDone
+          ? (art != null && isLight ? art.highlight : c.primaryAccent)
+          : c.textSecondary;
 
       return Semantics(
         button: true,

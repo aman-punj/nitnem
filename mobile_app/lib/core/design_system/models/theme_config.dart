@@ -1,6 +1,7 @@
 /// Controls which theme variant is resolved at startup.
 ///
-/// [themeId] is the preset name ('sacred_radiance_dark').
+/// [themeId] is the preset name: 'sacred_radiance_dark',
+/// 'sacred_radiance_light', 'green' or 'purple'.
 /// [tokenOverrides] is an optional partial JSON map fetched from the server
 /// (Firebase Remote Config / Firestore) to patch individual token values.
 class ThemeConfig {

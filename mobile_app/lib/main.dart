@@ -86,9 +86,9 @@ class MyApp extends StatelessWidget {
       fontSizeController.fontSizeScale; // Observe scale changes
       return GetMaterialApp(
         debugShowCheckedModeBanner: false,
-        themeMode: themeController.themeMode.value,
+        themeMode: themeController.themeMode,
         theme: AppTheme.resolve(const ThemeConfig(themeId: 'sacred_radiance_light', amoled: false)),
-        darkTheme: AppTheme.resolve(const ThemeConfig(amoled: true)),
+        darkTheme: AppTheme.resolve(ThemeConfig(themeId: themeController.darkThemeId, amoled: true)),
         // Flutter's own text, such as the time picker.
         locale: Locale(languageController.currentLang.value),
         supportedLocales: LanguageController.appLanguages.keys.map(Locale.new),

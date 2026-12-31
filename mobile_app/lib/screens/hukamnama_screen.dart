@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../core/design_system/theme/sacred_art.dart';
 import '../core/design_system/tokens/colors.dart';
 import '../core/design_system/tokens/typography.dart';
 import '../core/design_system/widgets/sacred_app_bar.dart';
+import '../core/design_system/widgets/sacred_arches.dart';
 import '../models/hukamnama_model.dart';
+import '../services/hukamnama_share_service.dart';
 import '../services/localization_service.dart';
+import 'hukamnama_share_screen.dart';
 
 class HukamnamaScreen extends StatefulWidget {
   const HukamnamaScreen({super.key, required this.data});
@@ -19,6 +22,7 @@ class HukamnamaScreen extends StatefulWidget {
 class _HukamnamaScreenState extends State<HukamnamaScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  bool _isShareOpen = false;
 
   @override
   void initState() {
@@ -83,72 +87,64 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
   //   if (await canLaunchUrl(url)) launchUrl(url);
   // }
 
-  Future<void> _shareHukamnama() async {
-    final d = widget.data;
-    final buf = StringBuffer();
-
-    buf.writeln('ੴ ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ॥');
-    buf.writeln();
-    buf.writeln('🙏 ${tr('common.hukamnama_sahib')}');
-    buf.writeln('📅 ${_formatDate(d.date)}');
-    if (d.source.isNotEmpty) buf.writeln('📍 ${d.source}');
-    buf.writeln();
-    buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-    buf.writeln();
-    buf.writeln(d.gurmukhi.trim());
-
-    if (d.translationPunjabi.isNotEmpty) {
-      buf.writeln();
-      buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-      buf.writeln(tr('hukamnama.tab.explanation'));
-      buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-      buf.writeln();
-      buf.writeln(d.translationPunjabi.trim());
+  Future<void> _openSharePreview() async {
+    if (_isShareOpen) return;
+    _isShareOpen = true;
+    final service = HukamnamaShareService();
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) => HukamnamaShareScreen(
+            data: widget.data,
+            onShare: (ctx, pages, palette) => service.share(
+              ctx,
+              pages: pages,
+              palette: palette,
+              date: widget.data.date,
+            ),
+            onSave: (ctx, pages, palette) => service.save(
+              ctx,
+              pages: pages,
+              palette: palette,
+              date: widget.data.date,
+            ),
+          ),
+        ),
+      );
+    } finally {
+      _isShareOpen = false;
     }
-
-    if (d.translationEnglish.isNotEmpty) {
-      buf.writeln();
-      buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-      buf.writeln(tr('hukamnama.share.english_translation'));
-      buf.writeln('━━━━━━━━━━━━━━━━━━━━');
-      buf.writeln();
-      buf.writeln(d.translationEnglish.trim());
-    }
-
-    buf.writeln();
-    buf.writeln('─────────────────────');
-    buf.writeln(tr('hukamnama.share.footer'));
-
-    final box = context.findRenderObject() as RenderBox?;
-    final rect = box != null ? box.localToGlobal(Offset.zero) & box.size : null;
-
-    await SharePlus.instance.share(
-      ShareParams(
-        text: buf.toString(),
-        subject: '${tr('common.hukamnama_sahib')} — ${_formatDate(d.date)}',
-        sharePositionOrigin: rect,
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = SacredColors.of(context);
+    final art = SacredArt.maybeOf(context);
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final accentText = art != null && isLight ? art.highlight : c.primary;
     final tabs = _tabs;
 
-    return Scaffold(
-      backgroundColor: c.backgroundPrimary,
+    final scaffold = Scaffold(
+      backgroundColor: art != null ? Colors.transparent : c.backgroundPrimary,
       appBar: SacredDsAppBar(
         title: tr('common.hukamnama_sahib'),
+        transparent: art != null,
         // The default style's letter spacing breaks up Gurmukhi words.
         appBarStyle: LocalizationService.languageCode == 'en'
-            ? null
-            : const TextStyle(fontWeight: FontWeight.w600),
+            ? (art != null ? TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600) : null)
+            : TextStyle(
+                color: art != null ? c.textPrimary : null,
+                fontWeight: FontWeight.w600,
+              ),
         actions: [
           IconButton(
-            icon: Icon(Icons.share_rounded, color: c.primary),
+            icon: Icon(
+              Icons.share_rounded,
+              color: art != null ? c.textPrimary : c.primary,
+            ),
             tooltip: tr('hukamnama.share.tooltip'),
-            onPressed: _shareHukamnama,
+            onPressed: _openSharePreview,
           ),
         ],
       ),
@@ -157,7 +153,8 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
         children: [
           // Date + source header
           Container(
-            color: c.surfaceContainerLow,
+            width: double.infinity,
+            color: art != null ? Colors.transparent : c.surfaceContainerLow,
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,7 +163,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
                   Text(
                     widget.data.source,
                     style: SacredTypography.bodySm
-                        .copyWith(color: c.primary, fontWeight: FontWeight.w600),
+                        .copyWith(color: accentText, fontWeight: FontWeight.w600),
                   ),
                 const SizedBox(height: 2),
                 Text(
@@ -178,12 +175,14 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
             ),
           ),
 
+          if (art != null) const ArchFrieze(),
+
           // Tab bar
           TabBar(
             controller: _tabController,
-            labelColor: c.primary,
+            labelColor: accentText,
             unselectedLabelColor: c.textSecondary,
-            indicatorColor: c.primary,
+            indicatorColor: accentText,
             indicatorWeight: 2.5,
             labelStyle: SacredTypography.bodySm
                 .copyWith(fontWeight: FontWeight.w600),
@@ -203,7 +202,7 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
 
           // SGPC attribution footer
           Container(
-            color: c.surfaceContainerLow,
+            color: art != null ? art.footerBg : c.surfaceContainerLow,
             child: SafeArea(
               top: false,
               child: Padding(
@@ -231,6 +230,14 @@ class _HukamnamaScreenState extends State<HukamnamaScreen>
         ],
       ),
     );
+
+    if (art != null) {
+      return DecoratedBox(
+        decoration: BoxDecoration(gradient: art.pageGradient),
+        child: scaffold,
+      );
+    }
+    return scaffold;
   }
 }
 

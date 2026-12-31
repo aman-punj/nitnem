@@ -16,6 +16,7 @@ import 'package:nitnem/core/design_system/widgets/frosted_settings_card.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_button.dart';
 import 'package:nitnem/core/design_system/widgets/settings_tile.dart';
 import 'package:nitnem/core/design_system/widgets/sacred_segmented_control.dart';
+import 'package:nitnem/core/design_system/widgets/sacred_theme_picker.dart';
 import 'package:nitnem/models/drawer_item.dart';
 import 'package:nitnem/screens/developer_support_screen.dart';
 import 'package:nitnem/screens/faq_screen.dart';
@@ -82,13 +83,8 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             _IconLabel(asset: 'assets/icons/ic_theme.svg', text: item.title, c: c),
                             const SizedBox(height: SacredSpacing.base),
-                            SacredSegmentedControl<String>(
-                              segments: {
-                                'auto': tr('settings.theme.auto'),
-                                'light': tr('settings.theme.light'),
-                                'dark': tr('settings.theme.dark'),
-                              },
-                              selected: _themeModeToString(themeController.themeMode.value),
+                            SacredThemePicker(
+                              selected: themeController.selectedTheme.value,
                               onSelected: themeController.setTheme,
                             ),
                           ],
@@ -342,14 +338,6 @@ class SettingsScreen extends StatelessWidget {
         ),
       );
     });
-  }
-
-  String _themeModeToString(ThemeMode mode) {
-    switch (mode) {
-      case ThemeMode.light: return 'light';
-      case ThemeMode.dark: return 'dark';
-      default: return 'auto';
-    }
   }
 
   void _handleMenuAction(BuildContext context, DrawerMenuItem item) {

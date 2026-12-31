@@ -3,29 +3,50 @@ import 'package:get/get.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
 
 class ThemeController extends GetxController {
-  final Rx<ThemeMode> themeMode = ThemeMode.system.obs;
+  /// Colour themes that are always dark, whatever the phone is set to.
+  static const _darkOnlyThemes = ['green', 'purple'];
+
+  /// One of 'auto', 'light', 'dark', 'green' or 'purple'.
+  final RxString selectedTheme = 'auto'.obs;
+
+  ThemeMode get themeMode {
+    switch (selectedTheme.value) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+      case 'green':
+      case 'purple':
+        return ThemeMode.dark;
+      default:
+        return ThemeMode.system;
+    }
+  }
+
+  /// Preset used whenever the app is showing a dark theme.
+  String get darkThemeId => _darkOnlyThemes.contains(selectedTheme.value)
+      ? selectedTheme.value
+      : 'sacred_radiance_dark';
 
   @override
   void onInit() {
     super.onInit();
-    final isDark = SharedPrefsService.getBool('theme_is_dark', defaultValue: false);
-    final isLight = SharedPrefsService.getBool('theme_is_light', defaultValue: false);
-    final savedTheme = isDark ? 'dark' : (isLight ? 'light' : 'auto');
-    themeMode.value = _mapStringToThemeMode(savedTheme);
+    selectedTheme.value = _savedTheme();
   }
 
-  void setTheme(String themeString) {
-    themeMode.value = _mapStringToThemeMode(themeString);
-    SharedPrefsService.setBool('theme_is_dark', themeString == 'dark');
-    SharedPrefsService.setBool('theme_is_light', themeString == 'light');
-    Get.changeThemeMode(themeMode.value);
-  }
-
-  ThemeMode _mapStringToThemeMode(String theme) {
-    switch (theme) {
-      case 'light': return ThemeMode.light;
-      case 'dark': return ThemeMode.dark;
-      default: return ThemeMode.system;
+  void setTheme(String theme) {
+    selectedTheme.value = theme;
+    for (final name in _darkOnlyThemes) {
+      SharedPrefsService.setBool('theme_is_$name', theme == name);
     }
+    SharedPrefsService.setBool('theme_is_dark', theme == 'dark');
+    SharedPrefsService.setBool('theme_is_light', theme == 'light');
+    Get.changeThemeMode(themeMode);
+  }
+
+  String _savedTheme() {
+    for (final name in [..._darkOnlyThemes, 'dark', 'light']) {
+      if (SharedPrefsService.getBool('theme_is_$name')) return name;
+    }
+    return 'auto';
   }
 }
