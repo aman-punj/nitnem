@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 
+import '../../../controllers/calendar_controller.dart';
 import '../../../controllers/home_controller.dart';
 import '../../../controllers/hukamnama_controller.dart';
+import '../../../controllers/language_controller.dart';
 import '../../../controllers/streak_controller.dart';
 import '../../../models/content_item.dart';
 import '../../../models/hukamnama_model.dart';
+import '../../../screens/calendar_screen.dart';
 import '../../../screens/hukamnama_screen.dart';
 import '../../../screens/notifications_settings_screen.dart';
 import '../../../controllers/settings_controller.dart';
@@ -72,8 +75,12 @@ class SacredHomeDrawer extends StatelessWidget {
                       const _DrawerHukamnamaCard(),
                       const SizedBox(height: 10),
                     ],
-                    if (Get.isRegistered<HomeController>())
+                    if (Get.isRegistered<HomeController>()) ...[
                       const _DrawerShabadCard(),
+                      const SizedBox(height: 10),
+                    ],
+                    if (Get.isRegistered<CalendarController>())
+                      const _DrawerCalendarCard(),
                   ],
                 ),
               ),
@@ -591,6 +598,111 @@ class _DrawerHukamnamaCard extends StatelessWidget {
                     ],
                   ),
                 ],
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+class _DrawerCalendarCard extends StatelessWidget {
+  const _DrawerCalendarCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SacredColors.of(context);
+    final calCtrl = Get.find<CalendarController>();
+
+    return Obx(() {
+      final lang = Get.isRegistered<LanguageController>()
+          ? Get.find<LanguageController>().currentLang.value
+          : LocalizationService.languageCode;
+      final nextEvent = calCtrl.nextEvent.value;
+      final today = calCtrl.today.value;
+      final isExpired = calCtrl.expired.value;
+
+      final subtitle = nextEvent != null
+          ? nextEvent.titleFor(lang)
+          : isExpired
+              ? tr('calendar.coming_soon')
+              : tr('calendar.view_subtitle');
+      final dateLabel = nextEvent != null
+          ? formatCalendarRelativeDate(nextEvent.date, today)
+          : null;
+
+      return Material(
+        color: c.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(SacredRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(SacredRadius.lg),
+          onTap: () {
+            Navigator.of(context).pop();
+            openCalendarScreen();
+          },
+          child: Container(
+            padding: const EdgeInsets.all(SacredSpacing.base),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(SacredRadius.lg),
+              border: Border.all(
+                color: c.borderGold.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: c.primaryAccent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(SacredRadius.sm),
+                  ),
+                  child: Icon(
+                    Icons.event_rounded,
+                    color: c.primaryAccent,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: SacredSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('calendar.title'),
+                        style: SacredTypography.bodyMd.copyWith(
+                          color: c.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: SacredTypography.meta.copyWith(
+                          color: c.textSecondary,
+                        ),
+                      ),
+                      if (dateLabel != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          dateLabel,
+                          style: SacredTypography.labelSm.copyWith(
+                            color: c.primaryAccent,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: c.primaryAccent,
+                  size: 20,
+                ),
               ],
             ),
           ),

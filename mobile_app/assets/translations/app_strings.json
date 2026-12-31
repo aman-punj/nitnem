@@ -2,6 +2,70 @@
   "schema": 1,
   "version": 1,
   "strings": {
+    "calendar.coming_soon": {
+      "en": "New calendar coming soon",
+      "pa": "ਨਵਾਂ ਕੈਲੰਡਰ ਜਲਦੀ ਆ ਰਿਹਾ ਹੈ"
+    },
+    "calendar.error_body": {
+      "en": "Could not load the calendar. Please try again.",
+      "pa": "ਕੈਲੰਡਰ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+    },
+    "calendar.loading": {
+      "en": "Loading calendar...",
+      "pa": "ਕੈਲੰਡਰ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ..."
+    },
+    "calendar.reminder_day": {
+      "en": "Reminder day",
+      "pa": "ਯਾਦ-ਦਹਾਨੀ ਦਿਨ"
+    },
+    "calendar.source": {
+      "en": "SGPC Nanakshahi calendar",
+      "pa": "SGPC ਨਾਨਕਸ਼ਾਹੀ ਕੈਲੰਡਰ"
+    },
+    "calendar.source_samvat": {
+      "en": "SGPC Nanakshahi calendar · Samvat {samvat}",
+      "pa": "SGPC ਨਾਨਕਸ਼ਾਹੀ ਕੈਲੰਡਰ · ਸੰਮਤ {samvat}"
+    },
+    "calendar.title": {
+      "en": "Sikh Calendar",
+      "pa": "ਸਿੱਖ ਕੈਲੰਡਰ"
+    },
+    "calendar.type.bhagat": {
+      "en": "Bhagat",
+      "pa": "ਭਗਤ"
+    },
+    "calendar.type.generic": {
+      "en": "Observance",
+      "pa": "ਦਿਹਾੜਾ"
+    },
+    "calendar.type.gurpurab": {
+      "en": "Gurpurab",
+      "pa": "ਗੁਰਪੁਰਬ"
+    },
+    "calendar.type.historic": {
+      "en": "Historic",
+      "pa": "ਇਤਿਹਾਸਕ"
+    },
+    "calendar.type.masya": {
+      "en": "Masya",
+      "pa": "ਮੱਸਿਆ"
+    },
+    "calendar.type.puranmashi": {
+      "en": "Puranmashi",
+      "pa": "ਪੂਰਨਮਾਸੀ"
+    },
+    "calendar.type.sangrand": {
+      "en": "Sangrand",
+      "pa": "ਸੰਗਰਾਂਦ"
+    },
+    "calendar.type.shaheedi": {
+      "en": "Shaheedi",
+      "pa": "ਸ਼ਹੀਦੀ"
+    },
+    "calendar.view_subtitle": {
+      "en": "View upcoming Gurpurabs & dates",
+      "pa": "ਆਉਣ ਵਾਲੇ ਗੁਰਪੁਰਬ ਅਤੇ ਤਰੀਕਾਂ ਵੇਖੋ"
+    },
     "category.additional_path": {
       "en": "Additional path",
       "pa": "ਹੋਰ ਬਾਣੀਆਂ"
@@ -133,6 +197,10 @@
     "date.today": {
       "en": "Today",
       "pa": "ਅੱਜ"
+    },
+    "date.tomorrow": {
+      "en": "Tomorrow",
+      "pa": "ਭਲਕੇ"
     },
     "date.weekday_letter.1": {
       "en": "M",
@@ -545,6 +613,14 @@
     "reminders.announcements_title": {
       "en": "Announcements",
       "pa": "ਐਲਾਨ"
+    },
+    "reminders.calendar_body": {
+      "en": "Get notified for Gurpurabs and Sangrands",
+      "pa": "ਗੁਰਪੁਰਬਾਂ ਅਤੇ ਸੰਗਰਾਂਦਾਂ ਦੀ ਸੂਚਨਾ ਪ੍ਰਾਪਤ ਕਰੋ"
+    },
+    "reminders.calendar_title": {
+      "en": "Gurpurab reminders",
+      "pa": "ਗੁਰਪੁਰਬ ਯਾਦ-ਦਹਾਨੀ"
     },
     "reminders.channel_audio": {
       "en": "Audio Playback",

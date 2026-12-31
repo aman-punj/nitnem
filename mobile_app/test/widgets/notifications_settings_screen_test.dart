@@ -132,4 +132,48 @@ void main() {
       expect(editIconRect.center.dy, closeTo(morningRect.center.dy, 6));
     },
   );
+
+  testWidgets(
+    'Switches expose their tile title as screen-reader label without duplicating it',
+    (tester) async {
+      final ctrl = Get.find<NotificationSettingsController>();
+      ctrl.customReminders.value = const [
+        CustomReminder(id: 101, title: 'Sukhmani Sahib', hour: 9, minute: 0),
+      ];
+      final handle = tester.ensureSemantics();
+
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.resolve(
+            const ThemeConfig(themeId: 'sacred_radiance_light', amoled: false),
+          ),
+          home: const NotificationsSettingsScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const expectedLabels = [
+        'Japji Sahib',
+        'Rehras Sahib',
+        'Daily Hukamnama',
+        'Announcements',
+        'YouTube Live',
+        'Gurpurab reminders',
+        'Sukhmani Sahib',
+      ];
+      final switches = find.byType(Switch);
+      expect(switches, findsNWidgets(expectedLabels.length));
+      for (var i = 0; i < expectedLabels.length; i++) {
+        final node = tester.getSemantics(switches.at(i));
+        expect(node.label, expectedLabels[i]);
+      }
+
+      handle.dispose();
+    },
+  );
 }

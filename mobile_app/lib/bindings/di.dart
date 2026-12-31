@@ -32,13 +32,16 @@ import 'package:nitnem/services/notification_service.dart';
 import 'package:nitnem/services/analytics_service.dart';
 import 'package:nitnem/services/support_service.dart';
 
+import '../controllers/calendar_controller.dart';
 import '../controllers/home_controller.dart';
 import '../controllers/mini_player_controller.dart';
 import '../controllers/quote_controller.dart';
 import '../core/utils/mock_config.dart';
+import '../services/calendar_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/firebase_service.dart';
 import '../services/mock/mock_app_info_service.dart';
+import '../services/mock/mock_calendar_service.dart';
 import '../services/mock/mock_category_service.dart';
 import '../services/mock/mock_content_service.dart';
 import '../services/mock/mock_hukamnama_service.dart';
@@ -109,6 +112,9 @@ class DependencyInjection {
     ));
     Get.put(QuoteController(
       service: useMockData ? MockQuoteService() : QuoteService(),
+    ));
+    Get.put(CalendarController(
+      service: useMockData ? MockCalendarService() : CalendarService(),
     ));
     Get.put(HomeController(
       firebaseContentService: Get.find(),

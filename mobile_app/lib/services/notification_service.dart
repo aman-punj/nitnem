@@ -23,6 +23,39 @@ void notificationTapBackground(NotificationResponse response) {
   debugPrint('Notification tap background: id=${response.id} payload=${response.payload}');
 }
 
+/// Destination screen for a tapped notification.
+enum NotificationTapTarget { hukamnama, calendar, none }
+
+/// Pure routing decision for notification taps.
+///
+/// - For FCM messages (pass [data], leave [payload] null): only
+///   `data['type'] == 'calendar'` opens the calendar screen; every other
+///   message (including untyped or hukamnama messages) opens Hukamnama.
+/// - For local notifications (pass [payload], leave [data] null): `'calendar'`
+///   opens calendar, `'hukamnama'` opens Hukamnama, and anything else
+///   (including null) does nothing.
+NotificationTapTarget resolveNotificationTapTarget({
+  Map<String, dynamic>? data,
+  String? payload,
+}) {
+  if (data != null) {
+    return data['type'] == 'calendar'
+        ? NotificationTapTarget.calendar
+        : NotificationTapTarget.hukamnama;
+  }
+  if (payload == 'calendar') return NotificationTapTarget.calendar;
+  if (payload == 'hukamnama') return NotificationTapTarget.hukamnama;
+  return NotificationTapTarget.none;
+}
+
+/// Maps foreground FCM `data` to the local notification payload string.
+String? resolveForegroundPayload(Map<String, dynamic> data) {
+  final type = data['type'];
+  if (type == 'calendar') return 'calendar';
+  if (type == 'hukamnama') return 'hukamnama';
+  return null;
+}
+
 class NotificationService extends GetxService {
   NotificationService({
     FlutterLocalNotificationsPlugin? plugin,
@@ -53,6 +86,9 @@ class NotificationService extends GetxService {
 
   /// Set by HomeScreen to handle hukamnama notification taps.
   void Function()? onHukamnamaTap;
+
+  /// Set by HomeScreen to handle calendar notification taps.
+  void Function()? onCalendarTap;
 
   static const _channelId = 'nitnem_daily';
   static String get _channelName => tr('reminders.channel_daily');
@@ -97,7 +133,10 @@ class NotificationService extends GetxService {
     await _plugin.initialize(
       const InitializationSettings(android: android, iOS: ios),
       onDidReceiveNotificationResponse: (NotificationResponse response) {
-        if (response.payload == 'hukamnama') {
+        final target = resolveNotificationTapTarget(payload: response.payload);
+        if (target == NotificationTapTarget.calendar) {
+          onCalendarTap?.call();
+        } else if (target == NotificationTapTarget.hukamnama) {
           onHukamnamaTap?.call();
         }
       },
@@ -183,14 +222,14 @@ class NotificationService extends GetxService {
   void _onForegroundMessage(RemoteMessage message) {
     final notification = message.notification;
     if (notification == null) return;
-    final isHukamnama = message.data['type'] == 'hukamnama';
+    final payload = resolveForegroundPayload(message.data);
     // Keep foreground FCM IDs separated from local reminder IDs (0, 1, 100+).
     final id = 10000 + (message.hashCode.abs() % 1000000);
     showNotification(
       id: id,
       title: notification.title ?? '',
       body: notification.body ?? '',
-      payload: isHukamnama ? 'hukamnama' : null,
+      payload: payload,
     );
   }
 
