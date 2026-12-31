@@ -7,6 +7,7 @@ Kirtan plays one shabad after another, so you do not have to press anything.
 - When a shabad ends, the next shabad plays by itself.
 - You can turn this off (Auto-play).
 - Next and Previous work in the player and in the notification.
+  With Auto-play off, the notification has no Next button. Use Next in the player.
 - Shuffle plays the shabads in a random order.
 - Your Auto-play and Shuffle choices are saved. They are still set after you close the app.
 - A broken recording is skipped, and the queue goes on.
