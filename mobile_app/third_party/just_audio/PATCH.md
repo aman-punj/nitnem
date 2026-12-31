@@ -13,7 +13,8 @@ Base: just_audio 0.10.4 from pub.dev, without `example/` and `test/`.
   position as unset until the extractor is initialised for the new load. Drop it
   once media3 does this itself.
 - `android/.../AudioPlayer.java`: uses that policy and guard for opted-in sources, and
-  reports a first load that is waiting for the network as buffering.
+  reports a first load that is waiting for the network as buffering (tied to the load's
+  `loadId` so a late callback cannot complete a newer `load()`).
 
 iOS/macOS code is unchanged.
 

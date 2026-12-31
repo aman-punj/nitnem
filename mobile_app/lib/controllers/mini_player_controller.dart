@@ -304,7 +304,9 @@ class MiniPlayerController extends GetxController with WidgetsBindingObserver {
             ? Get.find<AudioPlaybackService>()
             : null;
         if (service != null &&
-            (service.isWaitingForNetwork || service.isResumePending)) {
+            (service.isWaitingForNetwork ||
+                service.isResumePending ||
+                service.isLoading)) {
           // So that audio does not start by itself on a locked phone.
           service.pause();
         } else if (_player.playing) {

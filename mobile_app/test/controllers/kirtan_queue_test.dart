@@ -2568,6 +2568,201 @@ void main() {
       expectAt(2, auto: true);
     });
   });
+
+  group('review bug regressions', () {
+    test('1. outside pause while waiting for network clears isWaitingToResume',
+        () async {
+      playbackService.keepsWaiting = true;
+      final items = [_shabad('s0'), _shabad('s1')];
+      await startQueue(items, items[0]);
+      fakePlayer.emitPosition(const Duration(seconds: 45));
+      await Future<void>.delayed(Duration.zero);
+
+      net.set(false);
+      fakePlayer.emitProcessingState(ProcessingState.buffering);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      expect(playbackService.isWaitingForNetwork, isTrue);
+      expect(playbackService.isWaitingToResume.value, isTrue);
+      expect(miniCtrl.showsPause, isTrue);
+
+      fakePlayer.emitNotificationPause();
+      await Future<void>.delayed(Duration.zero);
+      expect(playbackService.isWaitingToResume.value, isFalse);
+      expect(playbackService.isResumePending, isFalse);
+      expect(miniCtrl.showsPause, isFalse);
+    });
+
+    test('2. opening same shabad from filtered list after notification stop syncs queue, starts playing, keeps position, and Next works',
+        () async {
+      Get.put<AnalyticsService>(_FakeAnalyticsService());
+      final homeCtrl = Get.put(
+        HomeController(
+          firebaseContentService: _FakeFirebaseContentService(),
+          firebaseCategoryService: _FakeFirebaseCategoryService(),
+          localContentService: LocalContentService(SharedPrefsService.instance),
+          syncService: _FakeTranscriptSyncService(),
+          appInfoController: _FakeAppInfoController(),
+        ),
+      );
+
+      final s0 = _shabad('s0');
+      final s1 = _shabad('s1');
+      final s2 = _shabad('s2');
+      final s9 = _shabad('s9');
+
+      await startQueue([s0, s1, s2], s1);
+      fakePlayer.emitPosition(const Duration(seconds: 45));
+      await Future<void>.delayed(Duration.zero);
+
+      await fakePlayer.simulateNotificationStop();
+      await Future<void>.delayed(Duration.zero);
+      expect(fakePlayer.processingState, ProcessingState.idle);
+      expect(playbackService.isPlaying.value, isFalse);
+      expect(playbackService.currentPosition.value, const Duration(seconds: 45));
+
+      homeCtrl.onContentTap(s1, queue: [s1, s9]);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(queueCtrl.playOrder.map((e) => e.id).toList(), ['s1', 's9']);
+      expect(playbackService.queueTracks.map((t) => t.key).toList(), ['s1', 's9']);
+      expect(playbackService.isPlaying.value, isTrue);
+      expect(playbackService.currentPosition.value, const Duration(seconds: 45));
+
+      await queueCtrl.next();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(queueCtrl.currentItem?.id, 's9');
+      expect(playbackService.currentContentKey, 's9');
+    });
+
+    for (final auto in [false, true]) {
+      test('4. Next after notification Stop plays (autoPlay=$auto)', () async {
+        await queueCtrl.setAutoPlay(auto);
+        final items = [_shabad('s0'), _shabad('s1'), _shabad('s2')];
+        await startQueue(items, items[0]);
+        fakePlayer.emitPosition(const Duration(seconds: 10));
+        await Future<void>.delayed(Duration.zero);
+
+        await fakePlayer.simulateNotificationStop();
+        await Future<void>.delayed(Duration.zero);
+        expect(fakePlayer.processingState, ProcessingState.idle);
+        expect(playbackService.isPlaying.value, isFalse);
+
+        await queueCtrl.next();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(queueCtrl.currentItem?.id, 's1');
+        expect(playbackService.currentContentKey, 's1');
+        expect(playbackService.isPlaying.value, isTrue);
+        expect(fakePlayer.playing, isTrue);
+        if (auto) {
+          expect(fakePlayer.playlistKeys, ['s0', 's1', 's2']);
+        }
+      });
+    }
+
+    test('5a. locking phone with background play off while loadCurrentQueue is loading stays paused',
+        () async {
+      final items = [_shabad('s0'), _shabad('s1')];
+      queueCtrl.prepareQueue(items, currentItem: items[0]);
+      fakePlayer.artificialLoadDelay = const Duration(milliseconds: 40);
+      miniCtrl.allowBackgroundPlay.value = false;
+
+      final loadFuture = queueCtrl.loadCurrentQueue(
+        fallbackItem: items[0],
+        fallbackUrl: items[0].resolvedAudioUrl,
+        fallbackTitle: items[0].titles.en,
+        fallbackArtist: items[0].artist ?? '',
+        autoPlay: true,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      miniCtrl.didChangeAppLifecycleState(AppLifecycleState.paused);
+
+      await loadFuture;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(fakePlayer.playing, isFalse);
+      expect(playbackService.isPlaying.value, isFalse);
+    });
+
+    test('5b. locking phone with background play off while Next after Stop is loading stays paused',
+        () async {
+      await queueCtrl.setAutoPlay(false);
+      final items = [_shabad('s0'), _shabad('s1'), _shabad('s2')];
+      await startQueue(items, items[0]);
+      await fakePlayer.simulateNotificationStop();
+      await Future<void>.delayed(Duration.zero);
+
+      fakePlayer.artificialLoadDelay = const Duration(milliseconds: 40);
+      miniCtrl.allowBackgroundPlay.value = false;
+
+      final nextFuture = queueCtrl.next();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      miniCtrl.didChangeAppLifecycleState(AppLifecycleState.paused);
+
+      await nextFuture;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(fakePlayer.playing, isFalse);
+      expect(playbackService.isPlaying.value, isFalse);
+    });
+
+    test('5c. locking phone with background play off while play() after Stop is loading stays paused',
+        () async {
+      final items = [_shabad('s0'), _shabad('s1')];
+      await startQueue(items, items[0]);
+      await fakePlayer.simulateNotificationStop();
+      await Future<void>.delayed(Duration.zero);
+
+      fakePlayer.artificialLoadDelay = const Duration(milliseconds: 40);
+      miniCtrl.allowBackgroundPlay.value = false;
+
+      final playFuture = playbackService.play();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      miniCtrl.didChangeAppLifecycleState(AppLifecycleState.paused);
+
+      await playFuture;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(fakePlayer.playing, isFalse);
+      expect(playbackService.isPlaying.value, isFalse);
+    });
+
+    test('6a. invalid URL in another queued shabad does not break opening a valid shabad',
+        () async {
+      final good0 = _shabad('good0');
+      final bad1 = _shabad('bad1', audioUrl: 'https://[bad]');
+      final good2 = _shabad('good2');
+      await startQueue([good0, bad1, good2], good0);
+
+      expect(queueCtrl.currentItem?.id, 'good0');
+      expect(playbackService.isLoadingQueue, isFalse);
+      expect(playbackService.errorTextKey.value, isNull);
+      expect(playbackService.isPlaying.value, isTrue);
+    });
+
+    test('6b. opening a shabad with an invalid URL skips it and plays the next valid shabad',
+        () async {
+      final good0 = _shabad('good0');
+      final bad1 = _shabad('bad1', audioUrl: 'https://[bad]');
+      final good2 = _shabad('good2');
+      await startQueue([good0, bad1, good2], bad1);
+
+      expect(queueCtrl.currentItem?.id, 'good2');
+      expect(playbackService.isLoadingQueue, isFalse);
+      expect(playbackService.errorTextKey.value, isNull);
+      expect(playbackService.isPlaying.value, isTrue);
+    });
+
+    test('6c. opening a shabad with an invalid URL and auto-play off shows load error',
+        () async {
+      await queueCtrl.setAutoPlay(false);
+      final bad1 = _shabad('bad1', audioUrl: 'https://[bad]');
+      final good2 = _shabad('good2');
+      await startQueue([bad1, good2], bad1);
+
+      expect(playbackService.isLoadingQueue, isFalse);
+      expect(playbackService.errorTextKey.value, 'player.error_load');
+      expect(playbackService.isBuffering.value, isFalse);
+      expect(playbackService.isPlaying.value, isFalse);
+    });
+  });
 }
 
 class _FakeConnectivityService extends GetxService implements ConnectivityService {

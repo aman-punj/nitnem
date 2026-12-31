@@ -230,6 +230,7 @@ class KirtanQueueController extends GetxController {
     Uri? artUri,
     required bool autoPlay,
     bool forceReload = false,
+    Duration initialPosition = Duration.zero,
   }) async {
     final service = _playbackService;
     if (service == null) return false;
@@ -244,6 +245,7 @@ class KirtanQueueController extends GetxController {
 
     List<QueueTrack> tracks;
     int startIdx;
+    final resolvedArtUri = artUri ?? _lastFallbackArtUri;
     if (playOrder.isNotEmpty &&
         currentIndex.value >= 0 &&
         currentIndex.value < playOrder.length &&
@@ -253,12 +255,12 @@ class KirtanQueueController extends GetxController {
           this.autoPlay.value ? playOrder.length : startIdx + 1;
       tracks = playOrder
           .sublist(0, effectiveEnd)
-          .map((item) => _toQueueTrack(item, fallbackArtUri: artUri))
+          .map((item) => _toQueueTrack(item, fallbackArtUri: resolvedArtUri))
           .toList();
     } else if (fallbackItem != null) {
       prepareQueue([fallbackItem], currentItem: fallbackItem);
       startIdx = 0;
-      tracks = [_toQueueTrack(fallbackItem, fallbackArtUri: artUri)];
+      tracks = [_toQueueTrack(fallbackItem, fallbackArtUri: resolvedArtUri)];
     } else {
       listOrder.clear();
       playOrder.clear();
@@ -276,12 +278,15 @@ class KirtanQueueController extends GetxController {
       ];
     }
 
-    final loaded = await service.loadQueue(tracks, startIndex: startIdx);
-    if (loaded && autoPlay) {
-      await service.play();
-    } else if (autoPlay) {
-      service.playWhenBackOnline();
-    }
+    final loaded = await service.loadQueue(
+      tracks,
+      startIndex: startIdx,
+      initialPosition: initialPosition,
+      autoPlay: autoPlay,
+    );
+    // Match the previous loadQueue + play() microtask timing so listeners
+    // observe isPlaying once loadCurrentQueue completes.
+    if (loaded && autoPlay) await Future<void>.value();
     return loaded;
   }
 
@@ -430,26 +435,25 @@ class KirtanQueueController extends GetxController {
     if (idx < 0 || idx + 1 >= playOrder.length) return;
 
     final wasCompleted = service.isCompleted.value;
+    final wasIdle = service.player.processingState == ProcessingState.idle;
     final through = playOrder
         .sublist(0, idx + 2)
         .map((item) => _toQueueTrack(item, fallbackArtUri: _lastFallbackArtUri))
         .toList();
 
     if (service.isQueueActive &&
-        service.player.processingState == ProcessingState.idle &&
+        wasIdle &&
         !(autoPlay.value && service.hasNext.value)) {
-      final loaded = await service.loadQueue(through, startIndex: idx + 1);
-      if (loaded) {
-        await service.play();
-      } else {
-        service.playWhenBackOnline();
-      }
+      await service.loadQueue(through, startIndex: idx + 1, autoPlay: true);
       return;
     } else if (service.isQueueActive) {
-      await service.skipTo(through);
+      await service.skipTo(
+        through,
+        autoPlay: wasCompleted || (wasIdle && !service.isWaitingForNetwork),
+      );
     }
 
-    if (wasCompleted) {
+    if (wasCompleted && !wasIdle) {
       await service.play();
     }
   }

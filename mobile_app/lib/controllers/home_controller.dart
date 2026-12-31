@@ -299,6 +299,35 @@ class HomeController extends GetxController {
         }
         return;
       }
+      if (playbackService != null &&
+          queueCtrl != null &&
+          playbackService.isHandling(item.id)) {
+        final keep = !playbackService.isCompleted.value &&
+            (playbackService.isWaitingForNetwork ||
+                playbackService.errorTextKey.value == null);
+        final resumeAt =
+            keep ? playbackService.currentPosition.value : Duration.zero;
+        queueCtrl.prepareQueue(filteredQueue, currentItem: item);
+        miniCtrl.updateQueueTrack(
+          title: navArgs.title,
+          subtitle: navArgs.artist ?? navArgs.sourceName ?? '',
+          thumbnailUrl: item.thumbnail ?? item.iconUrl ?? '',
+          navArgs: navArgs,
+        );
+        miniCtrl.expand();
+        await queueCtrl.loadCurrentQueue(
+          fallbackItem: item,
+          fallbackUrl: audioUrl,
+          fallbackTitle: title,
+          fallbackArtist: navArgs.artist ??
+              navArgs.sourceName ??
+              tr('stream.gurbani_shabad'),
+          autoPlay: true,
+          forceReload: true,
+          initialPosition: resumeAt,
+        );
+        return;
+      }
       queueCtrl?.prepareQueue(filteredQueue, currentItem: item);
     }
 

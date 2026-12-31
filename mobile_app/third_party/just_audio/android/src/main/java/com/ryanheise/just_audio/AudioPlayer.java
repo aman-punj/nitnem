@@ -88,6 +88,8 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
     private long bufferedPosition;
     private Long seekPos;
     private Result prepareResult;
+    // PATCH (see PATCH.md): ties onWaitingForNetwork to the load that posted it.
+    private volatile long loadId;
     private Result playResult;
     private Result seekResult;
     private Map<String, MediaSource> mediaSources = new HashMap<String, MediaSource>();
@@ -613,8 +615,8 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
 
     // PATCH (see PATCH.md): a first load that is waiting for the network is
     // reported as buffering, so that load() returns and seek() works.
-    private void onWaitingForNetwork() {
-        if (player == null || prepareResult == null || processingState != ProcessingState.loading) return;
+    private void onWaitingForNetwork(long expectedLoadId) {
+        if (player == null || prepareResult == null || loadId != expectedLoadId || processingState != ProcessingState.loading) return;
         processingState = ProcessingState.buffering;
         updatePosition();
         broadcastImmediatePlaybackEvent();
@@ -641,8 +643,10 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
             ProgressiveMediaSource.Factory progressive;
             if (Boolean.TRUE.equals(map.get("retryOnNetworkError"))) {
                 progressive = new RetryPositionGuard().factory(dataSources, extractors);
-                progressive.setLoadErrorHandlingPolicy(new NetworkWaitPolicy(
-                        () -> mainHandler.post(this::onWaitingForNetwork)));
+                progressive.setLoadErrorHandlingPolicy(new NetworkWaitPolicy(() -> {
+                    final long expectedLoadId = loadId;
+                    mainHandler.post(() -> onWaitingForNetwork(expectedLoadId));
+                }));
             } else {
                 progressive = new ProgressiveMediaSource.Factory(dataSources, extractors);
             }
@@ -773,6 +777,7 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
             player.stop();
             break;
         }
+        loadId++;
         prepareResult = result;
         updatePosition();
         processingState = ProcessingState.loading;

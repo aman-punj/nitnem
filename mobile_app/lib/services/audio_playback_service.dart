@@ -155,6 +155,9 @@ class AudioPlaybackService extends GetxService {
   AudioPlayer get player => _player;
   String? get currentContentKey => _currentContentKey;
   bool get isQueueActive => _isQueueActive;
+  bool get isLoadingQueue => _isLoadingQueue;
+  bool get isLoading =>
+      _isLoadingQueue || _player.processingState == ProcessingState.loading;
   bool get isWaitingForNetwork => _awaitingNetwork || _waiting;
 
   /// Within the time in which a drop is still being recovered from.
@@ -246,6 +249,7 @@ class AudioPlaybackService extends GetxService {
       } else if (_stops == 0 &&
           _player.processingState != ProcessingState.idle) {
         _wantsPlay = false;
+        _cancelResume();
       }
       if (playing && _player.processingState != ProcessingState.completed) {
         isCompleted.value = false;
@@ -614,10 +618,13 @@ class AudioPlaybackService extends GetxService {
     _finishOpening();
     isBuffering.value = false;
     errorTextKey.value = 'player.error_load';
-    unawaited(_player
-        .pause()
-        .timeout(nativeTimeout)
-        .catchError((Object _) {}));
+    _wantsPlay = false;
+    if (_player.playing || _player.processingState != ProcessingState.idle) {
+      unawaited(_player
+          .pause()
+          .timeout(nativeTimeout)
+          .catchError((Object _) {}));
+    }
   }
 
   void _finishOpening() {
@@ -797,7 +804,10 @@ class AudioPlaybackService extends GetxService {
       artUri: track.artUri,
     );
     if (resolvedUrl.startsWith('http://') || resolvedUrl.startsWith('https://')) {
-      final uri = Uri.parse(resolvedUrl);
+      final uri = Uri.tryParse(resolvedUrl);
+      if (uri == null || uri.host.isEmpty) {
+        return AudioSource.uri(Uri(scheme: 'invalid'), tag: tag);
+      }
       if (uri.path.endsWith('.m3u8') || uri.path.endsWith('.mpd')) {
         return AudioSource.uri(uri, tag: tag);
       }
@@ -806,7 +816,11 @@ class AudioPlaybackService extends GetxService {
     if (resolvedUrl.startsWith('/')) {
       return AudioSource.file(resolvedUrl, tag: tag);
     }
-    return AudioSource.uri(Uri.parse(resolvedUrl), tag: tag);
+    final uri = Uri.tryParse(resolvedUrl);
+    if (uri == null) {
+      return AudioSource.uri(Uri(scheme: 'invalid'), tag: tag);
+    }
+    return AudioSource.uri(uri, tag: tag);
   }
 
   Future<bool> loadAudio({
@@ -908,6 +922,7 @@ class AudioPlaybackService extends GetxService {
     List<QueueTrack> tracks, {
     required int startIndex,
     Duration initialPosition = Duration.zero,
+    bool autoPlay = false,
   }) {
     if (tracks.isEmpty) return Future<bool>.value(false);
     final index = startIndex.clamp(0, tracks.length - 1);
@@ -922,7 +937,7 @@ class AudioPlaybackService extends GetxService {
     _userActionGeneration++;
     _failures = 0;
     _skipOrigin = null;
-    _wantsPlay = false;
+    _wantsPlay = autoPlay;
     _isQueueActive = true;
     _queueTracks = List<QueueTrack>.from(tracks);
     return _openAt(
@@ -1009,6 +1024,10 @@ class AudioPlaybackService extends GetxService {
       show();
 
       try {
+        final source = sources[index];
+        if (source is UriAudioSource && source.uri.scheme == 'invalid') {
+          throw FormatException('Invalid audio URL', tracks[index].url);
+        }
         final load = _player.setAudioSources(
           sources,
           initialIndex: index,
@@ -1050,7 +1069,7 @@ class AudioPlaybackService extends GetxService {
         }
         final position =
             index == startIndex ? initialPosition : Duration.zero;
-        final offline = await _isOffline();
+        final offline = e is FormatException ? false : await _isOffline();
         if (gen != _loadGeneration) return false;
         if (_isDrop(offline)) {
           _holdForNetwork(_skipOrigin ?? (index, position));
@@ -1153,7 +1172,7 @@ class AudioPlaybackService extends GetxService {
   /// Goes to the last of [through], the queue from its first item to the one
   /// wanted, adding what the native playlist does not hold. The target counts
   /// from this call on, so quick taps each move one further.
-  Future<void> skipTo(List<QueueTrack> through) {
+  Future<void> skipTo(List<QueueTrack> through, {bool autoPlay = false}) {
     if (!_isQueueActive || through.isEmpty) return Future<void>.value();
     if (_editing > 0 || _missingFrom(through) < through.length) {
       final state = _player.processingState;
@@ -1169,7 +1188,7 @@ class AudioPlaybackService extends GetxService {
         _addThrough(through);
       }
     }
-    return _goTo(through.length - 1);
+    return _goTo(through.length - 1, autoPlay: autoPlay);
   }
 
   /// The first place where the native playlist differs from [through].
@@ -1236,7 +1255,7 @@ class AudioPlaybackService extends GetxService {
 
   /// Seeks when the native player can; otherwise loads afresh. Never queued
   /// behind an earlier tap, so a seek that never completes blocks nothing.
-  Future<void> _goTo(int target) async {
+  Future<void> _goTo(int target, {bool autoPlay = false}) async {
     _userActionGeneration++;
     _failures = 0;
     _skipOrigin = null;
@@ -1249,7 +1268,7 @@ class AudioPlaybackService extends GetxService {
         failed ||
         state == ProcessingState.idle ||
         state == ProcessingState.loading) {
-      if (_isLoadingQueue || failed) _wantsPlay = true;
+      if (autoPlay || _isLoadingQueue || failed) _wantsPlay = true;
       await _openAt(target, backward: target < _currentQueueIndex());
       return;
     }
