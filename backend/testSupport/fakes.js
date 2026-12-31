@@ -101,7 +101,14 @@ async function runTransaction(callback) {
 }
 
 const firestore = () => ({
-  collection: (name) => ({ doc: (id) => docRef(`${name}/${id}`) }),
+  collection: (name) => ({
+    doc: (id) => docRef(`${name}/${id}`),
+    async add(data) {
+      const ref = docRef(`${name}/auto-${state.docs.size + 1}`);
+      await ref.set(data);
+      return ref;
+    },
+  }),
   runTransaction,
 });
 firestore.FieldValue = { serverTimestamp: () => SERVER_TIME, delete: () => DELETE };

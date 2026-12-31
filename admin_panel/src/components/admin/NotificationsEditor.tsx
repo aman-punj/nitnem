@@ -124,11 +124,11 @@ export function NotificationsEditor({ settings, onChange, saving, dirty, lastPub
         </p>
       </div>
 
-      {/* Broadcast (Kumnama Topic) */}
+      {/* Announcement broadcast */}
       <div className="card">
-        <h3 style={{ margin: '0 0 4px' }}>Send Hukamnama Broadcast</h3>
+        <h3 style={{ margin: '0 0 4px' }}>Send Announcement</h3>
         <p className="info-text" style={{ marginBottom: '16px' }}>
-          Sends a push notification to all users subscribed to the <strong>kumnama</strong> topic —
+          Sends a push notification to everyone who has Announcements turned on in the app —
           including devices where the app is closed.
         </p>
 
@@ -139,7 +139,7 @@ export function NotificationsEditor({ settings, onChange, saving, dirty, lastPub
               type="text"
               value={broadcastTitle}
               onChange={e => setBroadcastTitle(e.target.value)}
-              placeholder="e.g. Hukamnama – Ang 123"
+              placeholder="e.g. Happy Gurpurab"
               maxLength={80}
             />
           </div>
@@ -149,7 +149,7 @@ export function NotificationsEditor({ settings, onChange, saving, dirty, lastPub
               rows={3}
               value={broadcastBody}
               onChange={e => setBroadcastBody(e.target.value)}
-              placeholder="Enter the Hukamnama text or message…"
+              placeholder="Enter the announcement…"
               maxLength={300}
               style={{ resize: 'vertical' }}
             />
@@ -175,7 +175,7 @@ export function NotificationsEditor({ settings, onChange, saving, dirty, lastPub
               onClick={() => void handleSendBroadcast()}
               disabled={sending || !broadcastTitle.trim() || !broadcastBody.trim()}
             >
-              {sending ? 'Sending…' : 'Send Broadcast'}
+              {sending ? 'Sending…' : 'Send Announcement'}
             </button>
           </div>
         </div>

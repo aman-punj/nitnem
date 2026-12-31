@@ -50,7 +50,7 @@ export async function sendBroadcast(title: string, body: string): Promise<void> 
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ title, body, topic: 'kumnama' }),
+    body: JSON.stringify({ title, body }),
   })
 
   const data = await res.json()

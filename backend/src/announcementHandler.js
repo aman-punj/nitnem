@@ -3,8 +3,13 @@
 const admin = require('firebase-admin');
 const logger = require('./logger');
 
+// The topic the app's Announcements switch subscribes to. Any topic in the
+// request is ignored: older admin panels still send the retired 'kumnama'.
+const ANNOUNCEMENT_TOPIC = 'announcement';
+
 async function sendAnnouncement(req, res) {
-  const { title, body, topic = 'kumnama' } = req.body ?? {};
+  const { title, body } = req.body ?? {};
+  const topic = ANNOUNCEMENT_TOPIC;
 
   if (!title?.trim() || !body?.trim()) {
     return res.status(400).json({ error: '"title" and "body" are required' });
