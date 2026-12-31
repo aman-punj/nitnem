@@ -14,6 +14,18 @@
       "en": "Loading calendar...",
       "pa": "ਕੈਲੰਡਰ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ..."
     },
+    "calendar.next_month": {
+      "en": "Next month",
+      "pa": "ਅਗਲਾ ਮਹੀਨਾ"
+    },
+    "calendar.no_events_month": {
+      "en": "No special days this month",
+      "pa": "ਇਸ ਮਹੀਨੇ ਕੋਈ ਖ਼ਾਸ ਦਿਨ ਨਹੀਂ"
+    },
+    "calendar.previous_month": {
+      "en": "Previous month",
+      "pa": "ਪਿਛਲਾ ਮਹੀਨਾ"
+    },
     "calendar.reminder_day": {
       "en": "Reminder day",
       "pa": "ਯਾਦ-ਦਹਾਨੀ ਦਿਨ"

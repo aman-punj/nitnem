@@ -151,16 +151,29 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Sikh Calendar'), findsOneWidget);
     expect(find.text('January 2027'), findsOneWidget);
-    expect(find.text('Past Event Hidden'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Past Event Hidden'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Past Event Hidden'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Sangrand (Magh)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Sangrand (Magh)'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
     expect(find.byIcon(Icons.notifications_active_rounded), findsWidgets);
+    expect(find.text('Birth Anniversary of Bhagat Ravidas Ji'), findsNothing);
 
+    // Source line sits below the month's event cards.
     await tester.scrollUntilVisible(
       find.text('SGPC Nanakshahi calendar · Samvat 558'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('February 2027'), findsOneWidget);
+    expect(find.text('February 2027'), findsNothing);
     expect(find.text('SGPC Nanakshahi calendar · Samvat 558'), findsOneWidget);
     expect(tester.takeException(), isNull);
     Get.delete<CalendarController>(force: true);
@@ -195,7 +208,11 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('ਸਿੱਖ ਕੈਲੰਡਰ'), findsOneWidget);
+    expect(find.text('ਜਨਵਰੀ 2027'), findsOneWidget);
+    expect(find.text('ਪੁਰਾਣਾ ਦਿਹਾੜਾ'), findsOneWidget);
     expect(find.text('ਸੰਗਰਾਂਦ (ਮਾਘ)'), findsOneWidget);
+    expect(find.byTooltip('ਪਿਛਲਾ ਮਹੀਨਾ'), findsOneWidget);
+    expect(find.byTooltip('ਅਗਲਾ ਮਹੀਨਾ'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('SGPC ਨਾਨਕਸ਼ਾਹੀ ਕੈਲੰਡਰ · ਸੰਮਤ 558'),
       200,
@@ -499,5 +516,288 @@ void main() {
         reason: '${entry.key} Reminder badge (today card)',
       );
     }
+  });
+
+  testWidgets('opens on current month, navigates prev/next, disables buttons at ends, shows past and empty months', (tester) async {
+    final svc = _StubCalendarService(
+      CalendarLoadResult(calendar: _sampleCalendar(), source: CalendarSource.remote),
+    );
+    final ctrl = Get.put(CalendarController(
+      service: svc,
+      nowProvider: () => DateTime(2027, 2, 5, 9, 0),
+    ));
+    await ctrl.load();
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: _lightTheme(),
+        home: const CalendarScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Opens on ctrl.today month (February 2027), not first event month or DateTime.now().
+    expect(find.text('February 2027'), findsOneWidget);
+    expect(find.text('Birth Anniversary of Bhagat Ravidas Ji'), findsOneWidget);
+    expect(find.text('Sangrand (Magh)'), findsNothing);
+
+    final prevFinder = find.widgetWithIcon(IconButton, Icons.chevron_left_rounded);
+    final nextFinder = find.widgetWithIcon(IconButton, Icons.chevron_right_rounded);
+    expect(find.byTooltip('Previous month'), findsOneWidget);
+    expect(find.byTooltip('Next month'), findsOneWidget);
+    expect(tester.getSize(prevFinder).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(prevFinder).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(nextFinder).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(nextFinder).height, greaterThanOrEqualTo(48));
+    expect(tester.widget<IconButton>(prevFinder).onPressed, isNotNull);
+    expect(tester.widget<IconButton>(nextFinder).onPressed, isNotNull);
+
+    // Go back to January 2027 (first month in range) -> Previous disabled.
+    await tester.tap(prevFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('January 2027'), findsOneWidget);
+    expect(find.text('Past Event Hidden'), findsOneWidget);
+    expect(find.text('Sangrand (Magh)'), findsOneWidget);
+    expect(find.text('Birth Anniversary of Bhagat Ravidas Ji'), findsNothing);
+    expect(tester.widget<IconButton>(prevFinder).onPressed, isNull);
+    expect(tester.widget<IconButton>(nextFinder).onPressed, isNotNull);
+
+    // Go forward to February then March 2027 (empty month, last month = validTo).
+    await tester.tap(nextFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('February 2027'), findsOneWidget);
+
+    await tester.tap(nextFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('March 2027'), findsOneWidget);
+    expect(find.text('No special days this month'), findsOneWidget);
+    expect(find.text('Birth Anniversary of Bhagat Ravidas Ji'), findsNothing);
+    expect(tester.widget<IconButton>(prevFinder).onPressed, isNotNull);
+    expect(tester.widget<IconButton>(nextFinder).onPressed, isNull);
+
+    Get.delete<CalendarController>(force: true);
+  });
+
+  testWidgets('coming soon shows for empty events list but not when only upcoming events are empty', (tester) async {
+    final emptyCal = SikhCalendar(
+      schema: 1,
+      samvat: 558,
+      validTo: DateTime(2027, 3, 14),
+      events: const [],
+    );
+    final svc = _StubCalendarService(
+      CalendarLoadResult(calendar: emptyCal, source: CalendarSource.remote),
+    );
+    final ctrl = Get.put(CalendarController(
+      service: svc,
+      nowProvider: () => DateTime(2027, 1, 14, 9, 0),
+    ));
+    await ctrl.load();
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: _lightTheme(),
+        home: const CalendarScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('New calendar coming soon'), findsOneWidget);
+
+    // Reload with only a past event (upcoming is empty, not expired).
+    svc.result = CalendarLoadResult(
+      calendar: SikhCalendar(
+        schema: 1,
+        samvat: 558,
+        validTo: DateTime(2027, 3, 14),
+        events: [_sampleCalendar().events.first],
+      ),
+      source: CalendarSource.remote,
+    );
+    await ctrl.refreshCalendar();
+    await tester.pumpAndSettle();
+    expect(find.text('New calendar coming soon'), findsNothing);
+    expect(find.text('January 2027'), findsOneWidget);
+    expect(find.text('Past Event Hidden'), findsOneWidget);
+
+    Get.delete<CalendarController>(force: true);
+  });
+
+  testWidgets('highlights notify vs non-notify vs plain days, keeps today ring, and exposes semantics', (tester) async {
+    final cal = SikhCalendar(
+      schema: 1,
+      samvat: 558,
+      validTo: DateTime(2027, 2, 28),
+      events: [
+        CalendarEvent(
+          id: 'soft',
+          date: DateTime(2027, 1, 10),
+          titleEn: 'Soft Event',
+          titlePa: 'ਸਾਦਾ ਦਿਹਾੜਾ',
+          type: CalendarEventType.historic,
+          notify: false,
+        ),
+        CalendarEvent(
+          id: 'today-1',
+          date: DateTime(2027, 1, 14),
+          titleEn: 'Sangrand (Magh)',
+          titlePa: 'ਸੰਗਰਾਂਦ (ਮਾਘ)',
+          type: CalendarEventType.sangrand,
+          notify: true,
+        ),
+        CalendarEvent(
+          id: 'today-2',
+          date: DateTime(2027, 1, 14),
+          titleEn: 'Second Event',
+          titlePa: 'ਦੂਜਾ ਦਿਹਾੜਾ',
+          type: CalendarEventType.generic,
+          notify: false,
+        ),
+      ],
+    );
+    final svc = _StubCalendarService(
+      CalendarLoadResult(calendar: cal, source: CalendarSource.remote),
+    );
+    final ctrl = Get.put(CalendarController(
+      service: svc,
+      nowProvider: () => DateTime(2027, 1, 14, 9, 0),
+    ));
+    await ctrl.load();
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: _darkTheme(),
+        home: const CalendarScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Non-notify event day (10): soft fill with thin border, no gradient.
+    final softContainer = tester.widget<Container>(
+      find.ancestor(of: find.text('10'), matching: find.byType(Container)).first,
+    );
+    final softDec = softContainer.decoration! as BoxDecoration;
+    expect(softDec.gradient, isNull);
+    expect(softDec.color, isNotNull);
+    expect(softDec.border, isNotNull);
+
+    // Notify + today (14): inner strong gold gradient inside outer ring border.
+    final todayContainers = tester.widgetList<Container>(
+      find.ancestor(of: find.text('14'), matching: find.byType(Container)),
+    ).toList();
+    final innerDec = todayContainers[0].decoration! as BoxDecoration;
+    final outerDec = todayContainers[1].decoration! as BoxDecoration;
+    expect(innerDec.gradient, isNotNull);
+    expect(outerDec.border, isNotNull);
+
+    // Plain future day (20): no fill, no border, full primary text color (not dimmed).
+    final plainContainer = tester.widget<Container>(
+      find.ancestor(of: find.text('20'), matching: find.byType(Container)).first,
+    );
+    final plainDec = plainContainer.decoration! as BoxDecoration;
+    expect(plainDec.gradient, isNull);
+    expect(plainDec.color, isNull);
+    expect(plainDec.border, isNull);
+    final plainText = tester.widget<Text>(find.text('20'));
+    expect(plainText.style?.color, _darkTheme().colorScheme.onSurface);
+
+    // Combined semantics for multiple events on today + plain day.
+    final handle = tester.ensureSemantics();
+    await tester.pump();
+    expect(
+      find.bySemanticsLabel('Today, 14 January 2027, Sangrand (Magh), Second Event'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('20 January 2027'), findsOneWidget);
+    expect(find.bySemanticsLabel('10 January 2027, Soft Event'), findsOneWidget);
+    handle.dispose();
+
+    Get.delete<CalendarController>(force: true);
+  });
+
+  testWidgets('follows month change when viewing current month, stays when browsing another', (tester) async {
+    var now = DateTime(2027, 1, 31, 23, 59);
+    final svc = _StubCalendarService(
+      CalendarLoadResult(calendar: _sampleCalendar(), source: CalendarSource.remote),
+    );
+    final ctrl = Get.put(CalendarController(
+      service: svc,
+      nowProvider: () => now,
+    ));
+    await ctrl.load();
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: _lightTheme(),
+        home: const CalendarScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('January 2027'), findsOneWidget);
+
+    // Viewing current month (Jan 2027) -> midnight moves to Feb 2027 -> follows.
+    now = DateTime(2027, 2, 1, 0, 1);
+    ctrl.refreshDay();
+    await tester.pumpAndSettle();
+    expect(find.text('February 2027'), findsOneWidget);
+
+    // Browse to March 2027 -> today moves to March? First browse back to Jan 2027.
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    expect(find.text('January 2027'), findsOneWidget);
+
+    // Today moves to March 2027 while user is browsing January 2027 -> stays on January.
+    now = DateTime(2027, 3, 1, 0, 1);
+    ctrl.refreshDay();
+    await tester.pumpAndSettle();
+    expect(find.text('January 2027'), findsOneWidget);
+
+    Get.delete<CalendarController>(force: true);
+  });
+
+  testWidgets('refresh keeps browsed month when valid and clamps when range shrinks', (tester) async {
+    final svc = _StubCalendarService(
+      CalendarLoadResult(calendar: _sampleCalendar(), source: CalendarSource.remote),
+    );
+    final ctrl = Get.put(CalendarController(
+      service: svc,
+      nowProvider: () => DateTime(2027, 1, 14, 9, 0),
+    ));
+    await ctrl.load();
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: _lightTheme(),
+        home: const CalendarScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Browse to March 2027.
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    expect(find.text('March 2027'), findsOneWidget);
+
+    // Refresh with same range -> stays on March 2027.
+    await ctrl.refreshCalendar();
+    await tester.pumpAndSettle();
+    expect(find.text('March 2027'), findsOneWidget);
+
+    // Refresh with shorter validTo (Feb 28) -> clamps to February 2027.
+    svc.result = CalendarLoadResult(
+      calendar: SikhCalendar(
+        schema: 1,
+        samvat: 558,
+        validTo: DateTime(2027, 2, 28),
+        events: _sampleCalendar().events,
+      ),
+      source: CalendarSource.remote,
+    );
+    await ctrl.refreshCalendar();
+    await tester.pumpAndSettle();
+    expect(find.text('February 2027'), findsOneWidget);
+
+    Get.delete<CalendarController>(force: true);
   });
 }

@@ -4,7 +4,7 @@ Shows upcoming Gurpurabs, Shaheedi days and Sangrands. Can send a reminder befor
 
 ## What the user sees
 
-- Calendar screen: all upcoming events, in English or Punjabi.
+- Calendar screen: a month view with special days highlighted, previous/next month buttons, and that month's events listed below, in English or Punjabi.
 - Menu card: the next event.
 - "Gurpurab reminders" switch in Notifications settings.
 - Works offline, using the last saved dates.
