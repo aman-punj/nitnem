@@ -13,7 +13,7 @@ class LanguageController extends GetxController {
   /// `en` prayer files hold the prayer in Roman letters, not a translation.
   static const Map<String, String> prayerScripts = {
     'pa': 'ਗੁਰਮੁਖੀ',
-    'en': 'Roman',
+    'en': 'English',
     'hi': 'देवनागरी',
   };
 

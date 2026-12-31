@@ -546,14 +546,6 @@
       "en": "Announcements",
       "pa": "ਐਲਾਨ"
     },
-    "reminders.channel_audio": {
-      "en": "Audio Playback",
-      "pa": "ਆਡੀਓ ਪਲੇਅਰ"
-    },
-    "reminders.channel_daily": {
-      "en": "Daily Nitnem Reminders",
-      "pa": "ਰੋਜ਼ਾਨਾ ਨਿਤਨੇਮ ਦੇ ਰੀਮਾਈਂਡਰ"
-    },
     "reminders.create": {
       "en": "Create Reminder",
       "pa": "ਰੀਮਾਈਂਡਰ ਬਣਾਓ"
@@ -969,10 +961,6 @@
     "support.required_body": {
       "en": "Please fill title and message.",
       "pa": "ਕਿਰਪਾ ਕਰਕੇ ਸਿਰਲੇਖ ਅਤੇ ਸੁਨੇਹਾ ਲਿਖੋ।"
-    },
-    "support.required_title": {
-      "en": "Required",
-      "pa": "ਜਾਣਕਾਰੀ ਅਧੂਰੀ ਹੈ"
     },
     "support.submit": {
       "en": "Submit",

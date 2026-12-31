@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:get/get.dart';
-import 'package:nitnem/services/localization_service.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -55,7 +54,7 @@ class NotificationService extends GetxService {
   void Function()? onHukamnamaTap;
 
   static const _channelId = 'nitnem_daily';
-  static String get _channelName => tr('reminders.channel_daily');
+  static const _channelName = 'Daily Nitnem Reminders';
 
   // Some Android versions return deprecated IANA names; map to canonical ones.
   static const _tzAliases = {

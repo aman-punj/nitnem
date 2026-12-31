@@ -18,7 +18,6 @@ import 'package:nitnem/services/cache_service.dart';
 import 'package:nitnem/services/firebase_content_service.dart';
 import 'package:nitnem/services/firebase_category_service.dart';
 import 'package:nitnem/services/local_content_service.dart';
-import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/prayer_asset_service.dart';
 import 'package:nitnem/services/prayer_storage_service.dart';
 import 'package:nitnem/services/shared_prefs_service.dart';
@@ -128,7 +127,7 @@ class DependencyInjection {
     try {
       await JustAudioBackground.init(
         androidNotificationChannelId: 'com.banisagar.nitnem.channel.audio',
-        androidNotificationChannelName: tr('reminders.channel_audio'),
+        androidNotificationChannelName: 'Audio Playback',
         androidNotificationIcon: 'drawable/ic_notification',
         androidStopForegroundOnPause: true,
       ).timeout(const Duration(seconds: 8));

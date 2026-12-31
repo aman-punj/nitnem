@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:nitnem/core/design_system/widgets/sacred_snack_bar.dart';
 import 'package:nitnem/models/support_request_model.dart';
 import 'package:nitnem/services/localization_service.dart';
 import 'package:nitnem/services/support_service.dart';
@@ -33,7 +34,7 @@ class SupportFormController extends GetxController {
     final email = emailController.text.trim();
 
     if (title.isEmpty || message.isEmpty) {
-      Get.snackbar(tr('support.required_title'), tr('support.required_body'));
+      _showMessage(tr('support.required_body'), Icons.info_outline_rounded);
       return false;
     }
 
@@ -53,11 +54,22 @@ class SupportFormController extends GetxController {
       await supportService.submitRequest(request);
       return true;
     } catch (_) {
-      Get.snackbar(tr('common.error'), tr('support.submit_failed'));
+      _showMessage(tr('support.submit_failed'), Icons.error_outline_rounded);
       return false;
     } finally {
       isSubmitting.value = false;
     }
+  }
+
+  void _showMessage(String message, IconData icon) {
+    final context = Get.context;
+    if (context == null) return;
+    showSacredSnackBar(
+      context,
+      message,
+      icon: icon,
+      duration: const Duration(seconds: 3),
+    );
   }
 
   @override
