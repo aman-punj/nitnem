@@ -422,6 +422,18 @@
       "en": "Please turn on your internet connection.",
       "pa": "ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਇੰਟਰਨੈੱਟ ਚਾਲੂ ਕਰੋ।"
     },
+    "player.autoplay": {
+      "en": "Auto-play",
+      "pa": "ਆਟੋ-ਪਲੇ"
+    },
+    "player.autoplay_off": {
+      "en": "Auto-play off",
+      "pa": "ਆਟੋ-ਪਲੇ ਬੰਦ"
+    },
+    "player.autoplay_on": {
+      "en": "Auto-play on",
+      "pa": "ਆਟੋ-ਪਲੇ ਚਾਲੂ"
+    },
     "player.completed": {
       "en": "{title} completed",
       "pa": "{title} ਸੰਪੂਰਨ"
@@ -474,9 +486,21 @@
       "en": "Loading transcript...",
       "pa": "ਪਾਠ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ..."
     },
+    "player.next": {
+      "en": "Next shabad",
+      "pa": "ਅਗਲਾ ਸ਼ਬਦ"
+    },
+    "player.pause": {
+      "en": "Pause",
+      "pa": "ਰੋਕੋ"
+    },
     "player.pauses_when_locked": {
       "en": "Pauses when locked",
       "pa": "ਫ਼ੋਨ ਲਾਕ ਹੋਣ 'ਤੇ ਰੁਕ ਜਾਵੇਗਾ"
+    },
+    "player.play": {
+      "en": "Play",
+      "pa": "ਚਲਾਓ"
     },
     "player.plays_when_locked": {
       "en": "Plays when locked",
@@ -485,6 +509,10 @@
     "player.prayer": {
       "en": "Prayer",
       "pa": "ਬਾਣੀ"
+    },
+    "player.previous": {
+      "en": "Previous shabad",
+      "pa": "ਪਿਛਲਾ ਸ਼ਬਦ"
     },
     "player.read": {
       "en": "READ",
@@ -501,6 +529,26 @@
     "player.scroll_up": {
       "en": "Scroll up",
       "pa": "ਉੱਪਰ ਜਾਓ"
+    },
+    "player.shuffle": {
+      "en": "Shuffle",
+      "pa": "ਸ਼ਫ਼ਲ"
+    },
+    "player.shuffle_off": {
+      "en": "Shuffle off",
+      "pa": "ਸ਼ਫ਼ਲ ਬੰਦ"
+    },
+    "player.shuffle_on": {
+      "en": "Shuffle on",
+      "pa": "ਸ਼ਫ਼ਲ ਚਾਲੂ"
+    },
+    "player.skip_back_10": {
+      "en": "Back 10 seconds",
+      "pa": "10 ਸਕਿੰਟ ਪਿੱਛੇ"
+    },
+    "player.skip_forward_10": {
+      "en": "Forward 10 seconds",
+      "pa": "10 ਸਕਿੰਟ ਅੱਗੇ"
     },
     "player.sync": {
       "en": "Sync",

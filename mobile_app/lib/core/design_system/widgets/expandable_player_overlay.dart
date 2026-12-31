@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../controllers/mini_player_controller.dart';
+import '../../../models/content_item.dart';
 import '../../../screens/prayer_page.dart';
 import '../../../screens/stream_player_page.dart';
 import '../tokens/colors.dart';
@@ -90,6 +91,15 @@ class _ExpandablePlayerOverlayState extends State<ExpandablePlayerOverlay>
     }
   }
 
+  /// One page for the whole kirtan queue: a new one on every track would drop a
+  /// tap that is in progress. Anything else gets a page of its own.
+  Key _streamPageKey(PrayerNavArgs args) {
+    final queued = !args.isLiveStream &&
+        args.contentItem?.type == ContentType.shabad;
+    final id = queued ? 'queue' : args.contentItem?.id ?? args.audioPath;
+    return ValueKey('stream_${id}_${args.currentLang ?? ''}');
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = SacredColors.of(context);
@@ -136,9 +146,7 @@ class _ExpandablePlayerOverlayState extends State<ExpandablePlayerOverlay>
                   animation: _animCtrl,
                   child: navArgs.isOnlineAudio
                       ? StreamPlayerPage(
-                          key: ValueKey(
-                            'stream_${navArgs.contentItem?.id ?? navArgs.audioPath}_${navArgs.currentLang ?? ''}',
-                          ),
+                          key: _streamPageKey(navArgs),
                           title: navArgs.displayTitle,
                           gurmukhiTitle: navArgs.gurmukhiTitle,
                           audioUrl: navArgs.audioPath,

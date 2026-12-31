@@ -33,6 +33,7 @@ import 'package:nitnem/services/analytics_service.dart';
 import 'package:nitnem/services/support_service.dart';
 
 import '../controllers/home_controller.dart';
+import '../controllers/kirtan_queue_controller.dart';
 import '../controllers/mini_player_controller.dart';
 import '../controllers/quote_controller.dart';
 import '../core/utils/mock_config.dart';
@@ -50,6 +51,12 @@ import '../services/transcript_path_service.dart';
 class DependencyInjection {
   static final Completer<void> _audioBackgroundReady = Completer<void>();
   static Future<void> get audioBackgroundReady => _audioBackgroundReady.future;
+
+  /// Widget tests run without [init], so nothing else would complete it.
+  @visibleForTesting
+  static void markAudioBackgroundReady() {
+    if (!_audioBackgroundReady.isCompleted) _audioBackgroundReady.complete();
+  }
 
   static final Completer<void> _notifSettingsReady = Completer<void>();
   static Future<void> get notifSettingsReady => _notifSettingsReady.future;
@@ -147,6 +154,9 @@ class DependencyInjection {
       }
       if (!Get.isRegistered<MiniPlayerController>()) {
         Get.put(MiniPlayerController(), permanent: true);
+      }
+      if (!Get.isRegistered<KirtanQueueController>()) {
+        Get.put(KirtanQueueController(), permanent: true);
       }
       if (!_audioBackgroundReady.isCompleted) {
         _audioBackgroundReady.complete();

@@ -24,6 +24,16 @@ class ConnectivityService extends GetxService {
     });
   }
 
+  /// True only when the check succeeds and finds no network at all.
+  Future<bool> isOfflineNow() async {
+    try {
+      final results = await Connectivity().checkConnectivity();
+      return results.every((r) => r == ConnectivityResult.none);
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<bool> checkNow() async {
     try {
       final results = await Connectivity().checkConnectivity();
